@@ -23,7 +23,11 @@ npm test
 npm run hello:build   # apps/hello/dist/hello.html: open it from file://
 ```
 
-The template comes with a `CLAUDE.md` that tells an AI assistant how to build apps from Vibe Prefab components, and a GitHub Actions workflow that runs the typecheck and tests.
+The template comes with a `CLAUDE.md` (and `AGENTS.md`) that tells an AI assistant how to build apps from Vibe Prefab components, and a GitHub Actions workflow that runs the typecheck and tests.
+
+## Building with an AI assistant
+
+The package carries docs written for AI assistants, generated from the component manifests so they match the code you installed: `node_modules/vibe-prefab/llms.txt` says what to read, [`ai-guide.md`](ai-guide.md) explains how to assemble an app, [`components.md`](components.md) lists every component in one line with where to put it, and `docs/components/<name>.md` has each component's properties and actions. The template's `CLAUDE.md` points the assistant there.
 
 ## How an app uses the package
 

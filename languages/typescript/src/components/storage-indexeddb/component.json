@@ -237,5 +237,9 @@
   },
   "lifecycle": [
     "destroy"
+  ],
+  "tags": [
+    "storage",
+    "browser"
   ]
 }

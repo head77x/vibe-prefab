@@ -5,6 +5,9 @@
   "language": "typescript",
   "description": "A renderer that records frames instead of drawing pixels. Implements the renderer interface; for tests and headless runs.",
   "platform": "any",
+  "implements": [
+    "renderer"
+  ],
   "properties": {
     "frames": {
       "type": "SceneFrame[]",
@@ -136,5 +139,10 @@
   },
   "lifecycle": [
     "update"
+  ],
+  "tags": [
+    "rendering",
+    "renderer",
+    "test"
   ]
 }

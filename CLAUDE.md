@@ -2,6 +2,18 @@
 
 이 저장소에서 작업할 때 따르는 개발 방식과 규칙입니다. 코드 규약의 원문은 [`ARCHITECTURE.md`](ARCHITECTURE.md)입니다. 이 문서와 다르면 `ARCHITECTURE.md`를 따른다.
 
+## 이 프레임워크의 목적
+
+수많은 바이브 코더가 코딩을 AI에게 맡기는데, AI는 앱마다 같은 코드를 수없이 다시 만든다. Vibe Prefab은 선배들에게 물려받은 OOP라는 레거시로 이를 개선한다.
+재사용 가능한 코드를 모두 Component로 묶어 두고, 바이브 코딩 때 AI가 필요한 객체를 조합해 서비스를 만들게 한다. 그래서 바이브 코딩의 토큰 소모량을 줄이고 AI 코딩의 효율을 높이는 것이 목적이다.
+모든 작업은 이 목적에 맞춘다: **AI가 레포를 한 번 훑고 바로 Component를 골라 조합할 수 있어야 한다.**
+
+- AI용 진입점은 `llms.txt`, 앱 조립 안내는 `docs/ai-guide.md`(손으로 쓴다)다.
+- `docs/components.md`, `docs/components/<name>.md`, `docs/interfaces.md`, `llms-full.txt`는 `tools/generate-docs.mjs`가 manifest와 인터페이스 정의로 만든다. 손으로 고치지 않는다.
+  Component나 인터페이스를 바꾸면 `npm run docs:generate`를 실행해 함께 커밋한다. `npm test`가 최신인지 검사한다.
+- 문서의 품질은 manifest의 설명(JSDoc)에서 나온다. Component·property·action마다 무엇을 하는지 한 문장으로 분명히 쓰고, `@tags`를 단다.
+- Component가 다른 Component를 기본 주소로 찾게 하면(`Address` property의 기본값), 생성기가 "어디에 두는지"를 계산한다. 이름이나 인터페이스로 찾을 수 없는 키를 새로 쓰면 `KEY_ALIASES`에 추가한다.
+
 ## 저장소 구성과 라이선스
 
 - 이 저장소(**Vibe Prefab**, 바이브 코딩용 프리팹)는 **프레임워크만** 담는다: framework, interfaces, 범용 Component 카탈로그, 공통 빌드 도구(`tools/`), 벤치마크 검증용 예제(`examples/`).
@@ -122,6 +134,7 @@ npm run gallery:smoke:web # 갤러리를 file://로 열어 모든 컨트롤의 �
 node examples/component-gallery/dist/net-demo.mjs        # 갤러리의 Node 쪽: 실제 HTTP 데모 API(CORS), TCP·UDP 에코 서버
 npm run scene:build       # examples/scene-gallery/dist/scene-gallery.html: Unity 벤치마크 씬 갤러리 (오프라인 빌드 가능)
 npm run scene:smoke:web   # 씬 갤러리를 file://로 열어 WebGL·키보드·툴바 스모크 테스트 (Playwright 필요)
+npm run docs:generate     # docs/components.md, docs/components/, docs/interfaces.md, llms-full.txt 재생성 (npm test가 최신인지 검사)
 npm run template:test     # npm pack한 패키지를 templates/app 복사본에 설치해 빌드·테스트 (앱 저장소에서 쓰는 방식 그대로)
 node tools/component-manifest.mjs <컴포넌트 폴더…>  # index.ts(JSDoc)에서 component.json 생성
 node tools/generate-catalog.mjs                    # components 폴더로부터 catalog.ts 재생성

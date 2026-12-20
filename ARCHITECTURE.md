@@ -1,6 +1,6 @@
 # Architecture and conventions
 
-These rules apply to all code in Vibe Prefab, for human contributors and AI assistants alike. The design follows the GameObject-and-Component model of game engines such as Unity. It is used for every kind of program, not only games.
+These rules apply to all code in Vibe Prefab, for human contributors and AI assistants alike. They exist so that an AI can build an app by choosing and combining tested components instead of writing the same code again (see the README). The design follows the GameObject-and-Component model of game engines such as Unity. It is used for every kind of program, not only games.
 
 ## 1. Three levels: Component, Thing, Program
 

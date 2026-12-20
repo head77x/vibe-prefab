@@ -1,8 +1,20 @@
 # Vibe Prefab
 
-**Prefabs for vibe coding.** An open catalog of reusable components that you, or your AI, assemble into programs. Programs are built the way game engines build scenes: **Components** make up **Things**, and Things make up **Programs**. TypeScript is first; other languages will follow.
+**Prefabs for vibe coding.** An open catalog of tested, reusable components that your AI assembles into apps, instead of writing the same code again for every app. Programs are built the way game engines build scenes: **Components** make up **Things**, and Things make up **Programs**. TypeScript is first; other languages will follow.
 
-Vibe coding goes faster and breaks less when the AI picks tested parts instead of writing everything from scratch. Vibe Prefab gives it those parts: small components with strict, checkable contracts that snap together by data.
+## Why it exists
+
+Vibe coders hand their coding to AI, and the AI writes the same code over and over: a position, a timer, a collision check, a list box, a key-value store, a renderer. Every app pays for that code again in tokens, and every rewrite can bring new bugs.
+
+Vibe Prefab improves this with a legacy our predecessors left us: **object-oriented programming**. Reusable code is gathered once into components with strict, tested contracts. When you vibe code, the AI **chooses and combines the objects it needs** to build the service you want, and writes new code only for what is truly specific to your app.
+
+The goal is to **cut the tokens that vibe coding spends**, and so, in the end, to make AI coding more efficient and more reliable.
+
+> **한국어 요약.** 지금 수많은 바이브 코더가 코딩을 AI에게 맡기는데, AI는 앱마다 같은 코드를 수없이 다시 만들고 있습니다. Vibe Prefab은 선배들에게 물려받은 OOP라는 레거시를 적극 활용해 이 상황을 개선하려고 만든 프레임워크입니다. 재사용 가능한 코드를 모두 컴포넌트로 묶어 두고, 바이브 코딩을 할 때 AI가 필요한 객체를 조합해 원하는 서비스를 만들게 합니다. 이렇게 바이브 코딩에 드는 토큰 소모량을 줄여, AI가 코딩하는 효율을 높이는 것이 목적입니다.
+
+## For AI assistants
+
+Start at [`llms.txt`](llms.txt). Read [`docs/ai-guide.md`](docs/ai-guide.md) once (the model, a recipe, a complete example, the rules), pick components from [`docs/components.md`](docs/components.md) (one line each, with where to put them), and open only the pages you need in [`docs/components/`](docs/components/). [`llms-full.txt`](llms-full.txt) has all of it in one file. The component and interface docs are generated from the component manifests and checked in CI, so they always match the code. All of them ship in the package too: `node_modules/vibe-prefab/llms.txt`.
 
 ## What it is
 
@@ -10,13 +22,7 @@ Vibe Prefab collects small components with clear contracts. Each component has *
 
 You build a program by choosing components, putting them on Things, and setting their properties. You do not write or generate all of the code from scratch.
 
-The rules are in [ARCHITECTURE.md](ARCHITECTURE.md).
-
-## Why it exists
-
-Many programs are made of the same pieces: a position, a timer, a collision check, a key-value store, a search, a renderer. If those pieces live in an open catalog with strict contracts, a lightweight decision model can later pick and connect them on a local machine, without a GPU.
-
-This repository is the catalog, the framework, and examples built from it. Apps live in their own repositories. It does not include a decision model yet. The goal is not to assemble every possible program. The goal is: when a program is covered by the catalog, it can be assembled locally and reliably.
+The rules are in [ARCHITECTURE.md](ARCHITECTURE.md). This repository is the framework, the catalog, and examples built from it; apps live in their own repositories.
 
 ## How it fits together
 
@@ -63,6 +69,7 @@ TypeScript is the first language. Other languages will get their own catalogs th
 ├── ARCHITECTURE.md              # the conventions every component, Thing, and Program follows
 ├── CLAUDE.md                    # workflow and rules for AI-assisted development
 ├── LICENSE, NOTICE              # Apache License 2.0 and the copyright notice
+├── llms.txt, llms-full.txt      # entry points for AI assistants (llms-full.txt is generated)
 ├── languages/
 │   └── typescript/
 │       ├── schema/              # JSON Schema for component.json
@@ -80,6 +87,10 @@ TypeScript is the first language. Other languages will get their own catalogs th
 ├── templates/
 │   └── app/                     # a ready-to-copy app repository (0BSD: make it yours)
 ├── docs/
+│   ├── ai-guide.md              # for AI assistants: the model, a recipe, an example, the rules
+│   ├── components.md            # every component in one line, by tag, by interface (generated)
+│   ├── components/              # one page per component (generated)
+│   ├── interfaces.md            # the interfaces and their actions (generated)
 │   ├── building-apps.md         # start your own (private or commercial) app repository
 │   ├── benchmark-delphi.md      # Delphi / C++Builder component → Vibe Prefab mapping
 │   └── benchmark-unity.md       # Unity component → Vibe Prefab mapping
@@ -87,6 +98,7 @@ TypeScript is the first language. Other languages will get their own catalogs th
 │   ├── single-html.mjs          # bundle + inline into one offline HTML file
 │   ├── component-manifest.mjs   # generate component.json from index.ts and its JSDoc
 │   ├── generate-catalog.mjs     # regenerate catalog.ts from the component folders
+│   ├── generate-docs.mjs        # regenerate the AI-ready docs from the manifests (npm test checks them)
 │   └── template-test.mjs        # pack this package and build and test templates/app with it
 └── .github/                     # issue and pull request templates, CI
 ```
@@ -110,6 +122,7 @@ npm run catalog:validate
 
 - `npm run typecheck` checks the types of the catalog and the examples.
 - `npm test` runs the framework and component tests, then builds and tests the examples.
+- `npm run docs:generate` regenerates `docs/components.md`, `docs/components/`, `docs/interfaces.md`, and `llms-full.txt` after a component changes. `npm test` fails when they are out of date.
 - `npm run catalog:validate` checks every `component.json` against its class: properties, defaults, actions, lifecycle hooks, and interfaces.
 - `npm run gallery:build` and `npm run scene:build` build the examples into `examples/*/dist/`. These builds work offline after `npm install`.
 - `npm run template:test` packs this package and builds and tests `templates/app` with it, the way an app repository uses it.

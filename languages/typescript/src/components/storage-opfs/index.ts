@@ -43,6 +43,7 @@ const isMissing = (error: unknown) => (error as { name?: unknown } | null)?.name
  *
  * @implements storage
  * @platform browser
+ * @tags storage, browser
  */
 export class StorageOpfs extends Component {
   /** Folder inside the site's OPFS root that holds one file per entry. Created on first use. */

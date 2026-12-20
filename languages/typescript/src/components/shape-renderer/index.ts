@@ -24,6 +24,7 @@ export function spriteUv(frame: number, columns: number, rows: number, flipX = f
  * Unity's MeshRenderer for primitives, and with a texture on a plane its SpriteRenderer: sprite sheets
  * (columns × rows, frame), flipX / flipY, sortingOrder; with billboard, its BillboardRenderer; with shape
  * "mesh" and a mesh, its MeshFilter + MeshRenderer for custom triangles.
+ * @tags rendering, 3d
  */
 export class ShapeRenderer extends Component {
   shape: SceneShape = "box";

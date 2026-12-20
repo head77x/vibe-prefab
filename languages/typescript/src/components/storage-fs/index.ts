@@ -28,6 +28,7 @@ const isMissing = (error: unknown) => (error as { code?: unknown } | null)?.code
  *
  * @implements storage
  * @platform node
+ * @tags storage, file, node
  */
 export class StorageFs extends Component {
   /** Folder that holds one file per entry. Created on the first write. */

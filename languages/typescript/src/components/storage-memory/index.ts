@@ -23,6 +23,7 @@ import {
  * Storage that keeps entries in memory. Implements storage; for tests and previews.
  *
  * @implements storage
+ * @tags storage, test
  */
 export class StorageMemory extends Component {
   /** Entries to start with, as key -> text. */

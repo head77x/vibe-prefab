@@ -2,7 +2,11 @@
 import { type Address, Component, type Reply } from "../../framework/component.js";
 import { SceneCollector, type SceneFrame } from "../../interfaces/renderer.js";
 
-/** A renderer that records frames instead of drawing pixels. Implements the renderer interface; for tests and headless runs. */
+/**
+ * A renderer that records frames instead of drawing pixels. Implements the renderer interface; for tests and headless runs.
+ * @implements renderer
+ * @tags rendering, renderer, test
+ */
 export class RendererMemory extends Component {
   /** Each drawn frame is copied into this array. */
   frames: SceneFrame[] = [];

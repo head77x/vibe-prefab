@@ -225,5 +225,9 @@
       }
     }
   },
-  "lifecycle": []
+  "lifecycle": [],
+  "tags": [
+    "storage",
+    "browser"
+  ]
 }
