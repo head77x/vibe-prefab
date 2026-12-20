@@ -56,3 +56,17 @@ test("list-box: setItems can change the icons; dragItems makes items draggable a
   await h.dispatch("l", "dragstart", { data: { index: "1" } });
   assert.deepEqual(h.handled("onDragStart"), [{ sender: "l", itemIndex: 1, item: "b" }]);
 });
+
+test("list-box: setItems sets the check boxes' states with the items", async () => {
+  const h = setup({ checkboxes: true, checked: [true, true, true] });
+  await h.t.program.whenIdle();
+  h.t.program.send({ thing: "l", component: "list" }, "setItems", { items: ["a", "b"], checked: [false, true] });
+  await h.t.program.whenIdle();
+  type Node = { tag: string; attrs?: Record<string, string>; children?: Node[] };
+  const checks = async () => (((await h.inspect("l"))?.nodes ?? []) as Node[]).map((li) => li.children?.find((c) => c.tag === "input")?.attrs?.checked !== undefined);
+  assert.deepEqual(await checks(), [false, true]);
+  // Without checked, the states stay for the items that remain.
+  h.t.program.send({ thing: "l", component: "list" }, "setItems", { items: ["x"] });
+  await h.t.program.whenIdle();
+  assert.deepEqual(await checks(), [false]);
+});

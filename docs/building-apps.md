@@ -29,6 +29,10 @@ The template comes with a `CLAUDE.md` (and `AGENTS.md`) that tells an AI assista
 
 The package carries docs written for AI assistants, generated from the component manifests so they match the code you installed: `node_modules/vibe-prefab/llms.txt` says what to read, [`ai-guide.md`](ai-guide.md) explains how to assemble an app, [`components.md`](components.md) lists every component in one line with where to put it, and `docs/components/<name>.md` has each component's properties and actions. The template's `CLAUDE.md` points the assistant there.
 
+## When the framework falls short
+
+**Fix the framework, not the app.** When an app meets a bug or a missing feature in Vibe Prefab, fix it in Vibe Prefab, never around it in the app: no stand-in control for one that does not work (a button instead of a broken check box), no app code doing what a component should (counting what a dataset cannot), and no copied framework code. Fix the component with a test that catches the bug (a browser smoke test when only a browser shows it), or extend the component for the new use; release a new tag; raise the app's `vibe-prefab` tag; and the app uses the fixed feature as intended. If an app truly cannot wait, agree a temporary workaround with the person first, note the framework fix it waits for, and remove it as soon as the tag is out.
+
 ## How an app uses the package
 
 `package.json` takes Vibe Prefab from GitHub at a tag:

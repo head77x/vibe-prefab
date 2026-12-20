@@ -47,13 +47,13 @@ export class ListBox extends Component {
     this.#ui.listen("dragstart", this.#me(), "uiEvent", { selector: "li" });
   }
 
-  /** Show other items (and, when given, their icons). */
-  setItems({ items, itemIndex = -1, icons }: { items: string[]; itemIndex?: number; icons?: string[] }): void {
+  /** Show other items (and, when given, their icons and check boxes' states). */
+  setItems({ items, itemIndex = -1, icons, checked }: { items: string[]; itemIndex?: number; icons?: string[]; checked?: boolean[] }): void {
     this.items = [...items];
     if (icons) this.icons = [...icons];
     this.itemIndex = itemIndex;
     this.selected = itemIndex >= 0 ? [itemIndex] : [];
-    this.checked = this.checked.slice(0, items.length);
+    this.checked = checked ? items.map((_, i) => checked[i] === true) : this.checked.slice(0, items.length);
     this.#draw();
   }
 

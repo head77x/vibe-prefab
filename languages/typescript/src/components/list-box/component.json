@@ -77,7 +77,7 @@
   },
   "actions": {
     "setItems": {
-      "description": "Show other items (and, when given, their icons).",
+      "description": "Show other items (and, when given, their icons and check boxes' states).",
       "payload": {
         "items": {
           "type": "string[]",
@@ -91,6 +91,10 @@
         "icons": {
           "type": "string[] | undefined",
           "description": "The icons."
+        },
+        "checked": {
+          "type": "boolean[] | undefined",
+          "description": "The checked."
         }
       }
     },
@@ -208,7 +212,7 @@
         },
         "data": {
           "type": "Record<string, string> | undefined",
-          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+          "description": "data-* attributes of the element matched by the listen selector (or of the target). With a selector, the data-* of the elements between the target and the matched one are added too, without overriding the matched one's: a click on <li data-index=\"2\"><input data-check></li> with selector \"li\" has { index: \"2\", check: \"\" }."
         },
         "x": {
           "type": "number | undefined",

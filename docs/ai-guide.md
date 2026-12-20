@@ -141,6 +141,7 @@ Inside a component: `this.send`, `this.broadcast(action, payload)` (every compon
 - Read values with reply calls; answer failures with `this.reply(reply, { error })`.
 - Platform I/O (DOM, files, network, rendering, sound) goes through an interface component, never directly from app logic.
 - **One module, one code**: if a catalog component almost fits, ask for it to be extended in Vibe Prefab; do not copy it into the app as a variant.
+- **Fix the framework, not the app.** When an app meets a bug or a missing feature in Vibe Prefab, fix it in Vibe Prefab, never around it in the app: no stand-in control for one that does not work (a button instead of a broken check box), no app code doing what a component should (counting what a dataset cannot), and no copied framework code. Fix the component with a test that catches the bug (a browser smoke test when only a browser shows it), or extend the component for the new use; release a new tag; raise the app's `vibe-prefab` tag; and the app uses the fixed feature as intended. If an app truly cannot wait, agree a temporary workaround with the person first, note the framework fix it waits for, and remove it as soon as the tag is out.
 
 ## Mistakes to avoid
 

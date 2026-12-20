@@ -448,22 +448,47 @@ export class Dataset extends Component {
   }
 
   /**
-   * Answer the records in the view (filtered, sorted, and limited to the master record).
+   * Answer the records in the view (filtered, sorted, and limited to the master record), or, with where, every
+   * record that matches that filter expression whatever the view shows ("" matches every record).
    * @replies records: DataRecord[] - The records.
    * @replies fields: FieldDef[] - The field definitions.
    */
-  getRecords({ reply }: { reply?: Reply }): void {
-    this.reply(reply, { records: this.#view.map((r) => ({ ...r })), fields: this.fields.map((f) => ({ ...f })) });
+  getRecords({ where, reply }: { where?: string; reply?: Reply }): void {
+    const records = this.#matching(where, reply);
+    if (records) this.reply(reply, { records: records.map((r) => ({ ...r })), fields: this.fields.map((f) => ({ ...f })) });
   }
 
   /**
-   * Compute sum, avg, min, max, or count of a field over the view (TAggregateField).
+   * Delete every record that matches a filter expression, whatever the view shows (DELETE … WHERE), and save once.
+   * onAfterDelete is sent for each.
+   * @replies deleted: number - How many records were deleted.
+   */
+  deleteWhere({ where, reply }: { where: string; reply?: Reply }): void {
+    const doomed = this.#matching(where, reply);
+    if (!doomed) return;
+    if (this.#state !== "browse") this.cancel();
+    if (doomed.length > 0) {
+      const current = this.#view[this.#recNo] ?? null;
+      this.records = this.records.filter((r) => !doomed.includes(r));
+      this.#refresh(current && !doomed.includes(current) ? current : null);
+      this.#save();
+      for (const record of doomed) fire((to, a, p) => this.send(to, a, p), this.onAfterDelete, "onAfterDelete", { sender: this.thingId, record: { ...record } });
+    }
+    this.reply(reply, { deleted: doomed.length });
+  }
+
+  /**
+   * Compute sum, avg, min, max, or count of a field over the view (TAggregateField), or, with where, over every
+   * record that matches that filter expression whatever the view shows ("" means every record), such as counting
+   * the tasks left with where "not done" while the view shows only the done ones.
    * @replies value: number | null - The result (null for no values).
    * @replies op: string - The operation.
    * @replies field: string - The field.
    */
-  aggregate({ field, op, reply }: { field: string; op: "sum" | "avg" | "min" | "max" | "count"; reply?: Reply }): void {
-    const values = this.#view.map((r) => r[field]).filter((v) => v !== null && v !== undefined && v !== "");
+  aggregate({ field, op, where, reply }: { field: string; op: "sum" | "avg" | "min" | "max" | "count"; where?: string; reply?: Reply }): void {
+    const records = this.#matching(where, reply);
+    if (!records) return;
+    const values = records.map((r) => r[field]).filter((v) => v !== null && v !== undefined && v !== "");
     const numbers = values.map(Number).filter(Number.isFinite);
     const result =
       op === "count" ? values.length
@@ -473,6 +498,20 @@ export class Dataset extends Component {
       : op === "min" ? Math.min(...numbers)
       : Math.max(...numbers);
     this.reply(reply, { value: result, op, field });
+  }
+
+  /** The view, or with where every record that matches it; null (after answering { error }) when it cannot be read. */
+  #matching(where: string | undefined, reply: Reply | undefined): DataRecord[] | null {
+    if (where === undefined) return this.#view;
+    try {
+      const test = compileFilter(where);
+      return this.records.filter((r) => test(r));
+    } catch (e) {
+      const error = `cannot read the filter: ${(e as Error).message}`;
+      this.reply(reply, { error });
+      this.#error(error);
+      return null;
+    }
   }
 
   /** From the storage: the saved records. */
