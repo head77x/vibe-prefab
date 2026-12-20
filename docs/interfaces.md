@@ -128,7 +128,7 @@ Draws controls as elements keyed by Thing id and reports events. VCL-style align
 - `attrs({ id: string; attrs: Record<string,string|null> })` — Set attributes; null removes one.
 - `style({ id: string; style: Record<string,string|null> })` — Set inline styles; null removes one.
 - `text({ id: string; text: string })` — Replace the element's own content with text.
-- `content({ id: string; nodes: UiNode[] })` — Replace the element's own content with a node tree (child controls stay).
+- `content({ id: string; nodes: UiNode[] })` — Replace the element's own content with a node tree (child controls stay). Where a node keeps its tag, ui-dom updates the element in place, so a redraw keeps focus, typed text, and double-clicks.
 - `layout({ id: string; align?: Align; margins?: Margins; anchors?: Anchor[]; right?: number; bottom?: number; left?: number; top?: number; width?: number; height?: number; visible?: boolean })` — Set the element's bounds, align, and visibility (VCL style).
 - `container({ id: string; container: Container })` — How the element arranges its child controls.
 - `setValue({ id: string; value?: string; checked?: boolean })` — Set a form field's value or checked state.

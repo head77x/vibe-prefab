@@ -60,6 +60,15 @@ assert.equal(await el("phone").locator("input").inputValue(), "010-1234-5678");
 await el("listMulti").locator("li").nth(1).click();
 await el("listMulti").locator("li").nth(3).click({ modifiers: ["Control"] });
 assert.match(await firstLog(), /listMulti\.OnClick .*selected=\[1,3\]/);
+// A check list box: clicking an item's check box fires OnClickCheck (the click lands on the <input> inside the <li>).
+await el("listBox").locator("li").nth(2).locator("input[data-check]").click();
+await page.waitForFunction(() => /listBox\.OnClickCheck /.test(document.querySelector('[data-ui-id="log"] li')?.textContent ?? ""), null, { timeout: 5000 });
+assert.match(await firstLog(), /listBox\.OnClickCheck .*index=2 .*checked=true/);
+assert.equal(await el("listBox").locator("li").nth(2).locator("input[data-check]").isChecked(), true);
+// Double-click fires OnDblClick, though the first click redraws the list (the rows are updated, not replaced).
+await el("listMulti").locator("li").nth(0).dblclick();
+await page.waitForFunction(() => /listMulti\.OnDblClick /.test(document.querySelector('[data-ui-id="log"] li')?.textContent ?? ""), null, { timeout: 5000 });
+assert.match(await firstLog(), /listMulti\.OnDblClick .*itemIndex=0/);
 await el("switch").locator("input").check();
 assert.match(await firstLog(), /switch\.OnClick  checked=true/);
 await el("combo").locator("select").selectOption({ label: "RAD Studio" });

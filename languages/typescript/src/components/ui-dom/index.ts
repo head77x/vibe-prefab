@@ -17,6 +17,8 @@ type Entry = {
 };
 
 const FIELD = "input, select, textarea";
+/** Content elements that content() always builds anew instead of updating in place (their state is not in attributes). */
+const REBUILT = new Set(["canvas", "video", "audio", "iframe"]);
 const MEDIA = "video, audio";
 const SVG = "http://www.w3.org/2000/svg";
 /** Events that do not bubble: listened to in the capture phase, so a control hears them from its inner elements. */
@@ -142,7 +144,8 @@ export class UiDom extends Component {
   }
 
   content({ id, nodes }: { id: string; nodes: UiNode[] }): void {
-    this.#replaceOwn(id, nodes.map((n) => this.#build(n)));
+    const entry = this.#entry(id);
+    entry.own = this.#morph(entry.el, entry.own, nodes, false);
   }
 
   layout({ id, ...layout }: { id: string } & Partial<Layout>): void {
@@ -314,7 +317,14 @@ export class UiDom extends Component {
       const selector = Object.entries(data)
         .map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}="${String(v).replace(/"/g, '\\"')}"]`)
         .join("");
-      target = target.querySelector<HTMLElement>(selector) ?? target;
+      const root = target;
+      // One element with every data attribute, or else the deepest one that has them with its ancestors (inside the
+      // control), such as an <input data-check> in an <li data-index>.
+      const carries = (el: Element) => Object.entries(data).every(([k, v]) => {
+        for (let n: Element | null = el; n && n !== root.parentElement; n = n.parentElement) if ((n as HTMLElement).dataset?.[k] === String(v)) return true;
+        return false;
+      });
+      target = root.querySelector<HTMLElement>(selector) ?? [...root.querySelectorAll<HTMLElement>("*")].reverse().find(carries) ?? root;
     }
     const field = (target.matches(FIELD) ? target : target.querySelector(FIELD)) as HTMLInputElement | null;
     if (field) {
@@ -447,6 +457,51 @@ export class UiDom extends Component {
     entry.el.prepend(...nodes);
   }
 
+  /**
+   * Make the nodes `olds` (at the start of `parent`) look like `specs`. A node whose tag matches the spec at the same
+   * place is kept and updated rather than replaced, so redrawing a control does not swap the element under the
+   * pointer: the browser then still sends dblclick for two clicks on a row that was redrawn in between, and focus,
+   * scroll position, and typed text stay. Canvas and media elements are always built anew, as before.
+   */
+  #morph(parent: Node, olds: Node[], specs: UiNode[], svg: boolean): Node[] {
+    const result = specs.map((spec, i) => {
+      const old = olds[i];
+      if (old && this.#reusable(old, spec, svg)) {
+        if (spec.tag === "#text") {
+          if (old.nodeValue !== (spec.text ?? "")) old.nodeValue = spec.text ?? "";
+        } else this.#patch(old as HTMLElement, spec, svg);
+        return old;
+      }
+      return this.#build(spec, svg);
+    });
+    const kept = new Set(result);
+    for (const old of olds) if (!kept.has(old)) old.parentNode?.removeChild(old);
+    result.forEach((node, i) => {
+      const ref = i === 0 ? parent.firstChild : (result[i - 1] as Node).nextSibling;
+      if (node !== ref) parent.insertBefore(node, ref);
+    });
+    return result;
+  }
+
+  #reusable(old: Node, spec: UiNode, svg: boolean): boolean {
+    if (spec.tag === "#text") return old.nodeType === 3;
+    if (old.nodeType !== 1 || REBUILT.has(spec.tag.toLowerCase())) return false;
+    const el = old as Element;
+    const inSvg = svg || spec.tag === "svg";
+    return el.localName === (inSvg ? spec.tag : spec.tag.toLowerCase()) && (el.namespaceURI === SVG) === inSvg;
+  }
+
+  #patch(el: HTMLElement, spec: UiNode, svg: boolean): void {
+    const attrs = spec.attrs ?? {};
+    for (const name of el.getAttributeNames()) if (!(name in attrs)) el.removeAttribute(name);
+    for (const [k, v] of Object.entries(attrs)) if (el.getAttribute(k) !== v) el.setAttribute(k, v);
+    const inSvg = svg || spec.tag === "svg";
+    const children: UiNode[] = [...(spec.text !== undefined ? [{ tag: "#text", text: spec.text }] : []), ...(spec.children ?? [])];
+    this.#morph(el, Array.from(el.childNodes), children, inSvg && spec.tag !== "foreignObject");
+    if ("checked" in el) (el as HTMLInputElement).checked = "checked" in attrs;
+    if ("value" in attrs && el.matches(FIELD) && (el as HTMLInputElement).value !== attrs.value) (el as HTMLInputElement).value = attrs.value as string;
+  }
+
   #build(node: UiNode, svg = false): Node {
     const doc = this.#doc();
     if (node.tag === "#text") return doc.createTextNode(node.text ?? "");
@@ -480,7 +535,19 @@ export class UiDom extends Component {
     const target = (matched ?? scope) as HTMLElement;
     const field = (target.matches?.(FIELD) ? target : target.closest?.(FIELD)) as HTMLInputElement | null;
     const k = e as KeyboardEvent & MouseEvent;
-    const payload: UiEvent = { id, event: e.type, data: { ...(target.dataset ?? {}) } as Record<string, string> };
+    const data = { ...(target.dataset ?? {}) } as Record<string, string>;
+    // With a selector, the data-* of the elements between the one clicked and the matched one come too (the matched
+    // one's own win): a click on <li data-index="2"><input data-check></li> with selector "li" has { index, check }.
+    if (listener.selector) {
+      for (let n: Element | null = origin; n && n !== target; n = n.parentElement) {
+        for (const { name, value } of Array.from(n.attributes)) {
+          if (!name.startsWith("data-")) continue;
+          const k = name.slice(5).replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+          if (!(k in data)) data[k] = value;
+        }
+      }
+    }
+    const payload: UiEvent = { id, event: e.type, data };
     if (field) {
       payload.value = field.value;
       payload.checked = field.checked;

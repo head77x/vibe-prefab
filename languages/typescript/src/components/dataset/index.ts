@@ -196,11 +196,20 @@ export function coerce(type: FieldType | undefined, value: unknown): unknown {
  * @tags data, dataset
  */
 export class Dataset extends Component {
+  /**
+   * The fields: { name, type?: "string" | "number" | "boolean" | "date", label?, required?, size?, min?, max?,
+   * readOnly?, default? }. A new record starts with each field's default.
+   */
   fields: FieldDef[] = [];
+  /** The records: plain objects keyed by field name, such as { id: 1, title: "Milk", done: false }. */
   records: DataRecord[] = [];
   /** Field that identifies a record; new records get the next number when it is a number field (AutoInc). */
   keyField = "id";
-  /** A Delphi-style filter expression; "" shows every record. */
+  /**
+   * A Delphi-style filter expression; "" shows every record. Fields by name (or [Name With Spaces]), 'text',
+   * numbers, true / false / null; = <> < > <= >= like (% and _ wildcards, case-insensitive), is null, is not null,
+   * and / or / not, parentheses: "Country = 'Korea' and (Amount >= 100 or Vip)", "not done", "Name like 'A%'".
+   */
   filter = "";
   /** Sort order, such as "Country;Amount:D" (":D" descending); "" keeps insertion order. */
   indexFieldNames = "";
@@ -208,9 +217,11 @@ export class Dataset extends Component {
   master: Address | null = null;
   /** Master field(s) and the detail field(s) that must equal them, separated by ";" (MasterFields / IndexFieldNames). */
   masterFields = "";
+  /** The detail field(s), in the same order as masterFields. */
   detailFields = "";
   /** Where records are kept between runs (any storage component), or null. */
   storage: Address | null = null;
+  /** The storage key the records are saved under, as JSON. */
   storageKey = "dataset";
   /** Sent after the cursor moves: { sender, recNo, current }. */
   onAfterScroll: Handler | null = null;
@@ -240,7 +251,11 @@ export class Dataset extends Component {
 
   // ----- subscribers (data links, detail datasets) -----
 
-  /** Hear every change from now on (TDataLink); the subscriber gets the whole state at once. */
+  /**
+   * Hear every change from now on (TDataLink); the subscriber gets the whole state at once. Each change calls
+   * the subscriber's action (default "onDataChange") with { sender, reason, state, fields, recNo, recordCount,
+   * bof, eof, current, records?, field? }; records (the view: filtered and sorted) come only with reason "data".
+   */
   subscribe({ to, action = "onDataChange" }: { to: ResolvedAddress; action?: string }): void {
     this.#subscribers = this.#subscribers.filter((s) => !(s.to.thing === to.thing && s.to.component === to.component));
     this.#subscribers.push({ to, action });

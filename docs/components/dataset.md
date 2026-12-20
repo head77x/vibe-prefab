@@ -14,14 +14,14 @@ use("dataset", Dataset, { /* properties */ })
 
 **Properties**
 
-- `fields: FieldDef[] = []` — The fields.
-- `records: DataRecord[] = []` — The records.
+- `fields: FieldDef[] = []` — The fields: { name, type?: "string" | "number" | "boolean" | "date", label?, required?, size?, min?, max?, readOnly?, default? }. A new record starts with each field's default.
+- `records: DataRecord[] = []` — The records: plain objects keyed by field name, such as { id: 1, title: "Milk", done: false }.
 - `keyField: string = "id"` — Field that identifies a record; new records get the next number when it is a number field (AutoInc).
-- `filter: string = ""` — A Delphi-style filter expression; "" shows every record.
+- `filter: string = ""` — A Delphi-style filter expression; "" shows every record. Fields by name (or [Name With Spaces]), 'text', numbers, true / false / null; = <> < > <= >= like (% and _ wildcards, case-insensitive), is null, is not null, and / or / not, parentheses: "Country = 'Korea' and (Amount >= 100 or Vip)", "not done", "Name like 'A%'".
 - `indexFieldNames: string = ""` — Sort order, such as "Country;Amount:D" (":D" descending); "" keeps insertion order.
 - `masterFields: string = ""` — Master field(s) and the detail field(s) that must equal them, separated by ";" (MasterFields / IndexFieldNames).
-- `detailFields: string = ""` — The detail fields.
-- `storageKey: string = "dataset"` — The storage key.
+- `detailFields: string = ""` — The detail field(s), in the same order as masterFields.
+- `storageKey: string = "dataset"` — The storage key the records are saved under, as JSON.
 
 **Addresses**
 
@@ -37,7 +37,7 @@ use("dataset", Dataset, { /* properties */ })
 
 **Actions**
 
-- `subscribe({ to: ResolvedAddress; action?: string | undefined })` — Hear every change from now on (TDataLink); the subscriber gets the whole state at once.
+- `subscribe({ to: ResolvedAddress; action?: string | undefined })` — Hear every change from now on (TDataLink); the subscriber gets the whole state at once. Each change calls the subscriber's action (default "onDataChange") with { sender, reason, state, fields, recNo, recordCount, bof, eof, current, records?, field? }; records (the view: filtered and sorted) come only with reason "data".
 - `unsubscribe({ to: ResolvedAddress })` — unsubscribe.
 - `first()` — first.
 - `last()` — last.

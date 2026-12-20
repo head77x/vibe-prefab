@@ -58,8 +58,13 @@ export class DataLink extends Component {
   dataset: Address | null = null;
   /** The field shown (DataField); grids and navigators use none. */
   field = "";
+  /** What the widget is: "edit", "memo", "label", "check", "combo", "date", "slider", "progress", "radio", "color", "image", "grid", "list", or "navigator". */
   kind: LinkKind = "edit";
-  /** The widget component on this Thing; null means the usual key for the kind (edit, check, grid, buttons…). */
+  /**
+   * The widget component on this Thing; null means the key for the kind: edit → "edit", memo → "memo", label →
+   * "label", check → "check", combo → "combo", date → "date", slider → "slider", progress → "progress", radio →
+   * "group", color → "color", image → "image", grid → "grid", list → "list", navigator → "buttons".
+   */
   widget: Address | null = null;
   /** Fields shown as grid columns, in order; empty means every field. */
   columns: string[] = [];

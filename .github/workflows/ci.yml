@@ -32,3 +32,20 @@ jobs:
       - run: npm install
       # Packs this package, installs it into a copy of templates/app, and builds and tests the app there.
       - run: npm run template:test
+
+  browser:
+    name: Galleries in the browser (Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      # Playwright is not a dependency of the repo; the browser smoke tests load it when it is there.
+      # Real clicks, double-clicks, and focus, which ui-memory cannot show (the list-box check box and double-click).
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: npm run gallery:smoke:web
+      - run: npm run scene:smoke:web

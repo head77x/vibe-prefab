@@ -310,7 +310,7 @@
       }
     },
     "dispatch": {
-      "description": "dispatch.",
+      "description": "Act as if the person did something: send the event to every listener of that type on the element. Use the event a control listens for, with the data its content carries: a button \"click\"; an edit \"input\" with value, then \"keydown\" with key \"Enter\"; a list-box row \"click\" with data { index: \"2\" }, its check box with data { index: \"2\", check: \"\" }; a radio-group \"change\" with data { index: \"1\" }; a message-dialog button \"click\" with data { button: \"OK\" } and its text field \"input\" with value.",
       "payload": {
         "event": {
           "type": "string",
@@ -420,7 +420,7 @@
       }
     },
     "inspect": {
-      "description": "inspect.",
+      "description": "Answer everything recorded for one element, for tests to check what a control shows.",
       "payload": {
         "id": {
           "type": "string",
@@ -430,6 +430,12 @@
         "reply": {
           "type": "Reply | undefined",
           "description": "The reply."
+        }
+      },
+      "replies": {
+        "element": {
+          "type": "MemoryElement | null",
+          "description": "{ id, tag, parent, children, attrs, style, text, nodes, value, checked, layout, container, listeners, drawn, focused, media }; text is the element's own text (or its content nodes' text), nodes the content tree ({ tag, attrs?, text?, children? }), null for an unknown id."
         }
       }
     }
