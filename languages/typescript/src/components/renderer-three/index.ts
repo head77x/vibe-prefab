@@ -61,6 +61,8 @@ type MeshEntry = { mesh: Mesh<BufferGeometry, Material>; kind: "mesh" | "instanc
 /**
  * A renderer that draws with three.js (WebGL). Implements the renderer interface.
  * It is the only module that imports three.js: to switch engines, replace this component.
+ * @implements renderer
+ * @tags rendering, renderer, 3d
  */
 export class RendererThree extends Component {
   /** Element the canvas is added to; null means document.body (or the containerSelector element). */

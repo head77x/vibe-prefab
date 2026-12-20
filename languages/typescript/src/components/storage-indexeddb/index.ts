@@ -54,6 +54,7 @@ const blobOf = (bytes: Uint8Array) => new Blob([bytes.slice() as Uint8Array<Arra
  *
  * @implements storage
  * @platform browser
+ * @tags storage, browser
  */
 export class StorageIndexedDb extends Component {
   /** IndexedDB database name. */

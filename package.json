@@ -40,13 +40,20 @@
     "LICENSE",
     "NOTICE",
     "README.md",
-    "ARCHITECTURE.md"
+    "ARCHITECTURE.md",
+    "llms.txt",
+    "llms-full.txt",
+    "docs/ai-guide.md",
+    "docs/components.md",
+    "docs/components",
+    "docs/interfaces.md",
+    "docs/building-apps.md"
   ],
   "scripts": {
     "prepare": "npm run build",
     "build": "tsc -p languages/typescript/tsconfig.json",
     "typecheck": "tsc -p languages/typescript/tsconfig.json --noEmit && tsc -p examples/component-gallery/tsconfig.json && tsc -p examples/scene-gallery/tsconfig.json",
-    "test": "npm run build && node --test \"languages/typescript/dist/**/*.test.js\" tools/single-html.test.mjs tools/license-headers.test.mjs && npm run gallery:test && npm run scene:test",
+    "test": "npm run build && node tools/generate-docs.mjs --check && node --test \"languages/typescript/dist/**/*.test.js\" tools/single-html.test.mjs tools/license-headers.test.mjs && npm run gallery:test && npm run scene:test",
     "catalog:validate": "npm run build && node languages/typescript/dist/validate-catalog.js",
     "gallery:build": "node examples/component-gallery/build.mjs",
     "gallery:test": "npm run gallery:build && node --test examples/component-gallery/dist/app.test.mjs",
@@ -54,7 +61,8 @@
     "scene:build": "node examples/scene-gallery/build.mjs",
     "scene:test": "npm run scene:build && node --test examples/scene-gallery/dist/app.test.mjs",
     "scene:smoke:web": "npm run scene:build && node examples/scene-gallery/test/web.smoke.mjs",
-    "template:test": "node tools/template-test.mjs"
+    "template:test": "node tools/template-test.mjs",
+    "docs:generate": "npm run build && node tools/generate-docs.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

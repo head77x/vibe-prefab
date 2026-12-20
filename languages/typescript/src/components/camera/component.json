@@ -109,5 +109,9 @@
   },
   "lifecycle": [
     "start"
+  ],
+  "tags": [
+    "rendering",
+    "camera"
   ]
 }

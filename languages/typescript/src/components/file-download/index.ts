@@ -4,6 +4,7 @@ import { Component, type Reply } from "../../framework/component.js";
 /**
  * Hands text to the browser as a file (a Blob URL): save downloads it (a link with the download attribute), open
  * shows it in a new tab (an editor's Launch, Unity's Application.OpenURL for a page it made). Works from file:// pages.
+ * @tags file, browser
  */
 export class FileDownload extends Component {
   /** The page; null means globalThis.document. */

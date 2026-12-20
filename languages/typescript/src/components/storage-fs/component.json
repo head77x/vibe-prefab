@@ -225,5 +225,10 @@
       }
     }
   },
-  "lifecycle": []
+  "lifecycle": [],
+  "tags": [
+    "storage",
+    "file",
+    "node"
+  ]
 }

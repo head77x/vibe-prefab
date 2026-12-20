@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { type Address, Component, type Reply } from "../../framework/component.js";
 
-/** Sets the renderer's camera and background color (like a Unity Camera with a clear color), at start and on setView. */
+/**
+ * Sets the renderer's camera and background color (like a Unity Camera with a clear color), at start and on setView.
+ * @tags rendering, camera
+ */
 export class Camera extends Component {
   kind: "perspective" | "orthographic" = "perspective";
   /** Vertical field of view in degrees (perspective). */

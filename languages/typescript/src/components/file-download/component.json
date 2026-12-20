@@ -65,5 +65,9 @@
       }
     }
   },
-  "lifecycle": []
+  "lifecycle": [],
+  "tags": [
+    "file",
+    "browser"
+  ]
 }

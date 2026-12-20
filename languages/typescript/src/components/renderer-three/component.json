@@ -5,6 +5,9 @@
   "language": "typescript",
   "description": "A renderer that draws with three.js (WebGL). Implements the renderer interface. It is the only module that imports three.js: to switch engines, replace this component.",
   "platform": "any",
+  "implements": [
+    "renderer"
+  ],
   "properties": {
     "container": {
       "type": "RendererContainer | null",
@@ -148,5 +151,10 @@
     "start",
     "update",
     "destroy"
+  ],
+  "tags": [
+    "rendering",
+    "renderer",
+    "3d"
   ]
 }

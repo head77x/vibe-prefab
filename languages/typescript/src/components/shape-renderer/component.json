@@ -268,5 +268,9 @@
   },
   "lifecycle": [
     "update"
+  ],
+  "tags": [
+    "rendering",
+    "3d"
   ]
 }

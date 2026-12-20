@@ -56,6 +56,7 @@ export function toLocalPoint(parent: Omit<Pose, "thing">, world: V3): V3 {
  * Position and rotation of a Thing (like Unity's Transform). Other components move it and ask for it by message.
  * With a parent (another Thing with a Transform), its values are local to the parent's, and it moves and turns
  * with the parent: getPose answers where it is in the world, worked out through the chain of parents.
+ * @tags core, motion
  */
 export class Transform extends Component {
   x = 0;

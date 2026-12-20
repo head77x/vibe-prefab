@@ -3,6 +3,16 @@
 이 저장소는 [Vibe Prefab](https://github.com/head77x/vibe-prefab)(`vibe-prefab` 패키지)으로 만드는 앱을 담는다.
 Component·Thing·Program 코드 규약의 원문은 `node_modules/vibe-prefab/ARCHITECTURE.md`이고, 이 문서와 다르면 그쪽을 따른다. 처음 작업할 때 읽는다.
 
+## 먼저 읽을 것 (AI용)
+
+Vibe Prefab의 목적은 AI가 같은 코드를 다시 쓰지 않고 검증된 Component를 골라 조합해 앱을 만들게 하는 것이다. 새 코드는 이 앱에만 있는 부분에만 쓴다.
+
+1. `node_modules/vibe-prefab/llms.txt`: 무엇을 어떤 순서로 읽는지
+2. `node_modules/vibe-prefab/docs/ai-guide.md`: 모델, 조립 순서, 완성된 작은 예제, 규칙, 흔한 실수
+3. `node_modules/vibe-prefab/docs/components.md`: 모든 Component 한 줄 요약과 둘 위치(Thing·key), 태그별·인터페이스별 목록
+4. 고른 Component만 `node_modules/vibe-prefab/docs/components/<name>.md`에서 properties·actions·회신을 확인한다.
+   문서에 없는 Component·property·action 이름을 지어내지 않는다.
+
 ## 저장소와 라이선스
 
 - 이 저장소의 앱 코드는 저장소 소유자의 것이다(`LICENSE`). 비공개로 두고 상용으로 쓸 수 있다.
