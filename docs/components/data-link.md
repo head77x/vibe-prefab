@@ -15,7 +15,7 @@ use("data-link", DataLink, { /* properties */ })
 **Properties**
 
 - `field: string = ""` — The field shown (DataField); grids and navigators use none.
-- `kind: LinkKind = "edit"` — The kind.
+- `kind: LinkKind = "edit"` — What the widget is: "edit", "memo", "label", "check", "combo", "date", "slider", "progress", "radio", "color", "image", "grid", "list", or "navigator".
 - `columns: string[] = []` — Fields shown as grid columns, in order; empty means every field.
 - `values: string[] = []` — Stored value for each radio item, in item order (TDBRadioGroup.Values).
 - `readOnly: boolean = false` — Ignore the person's changes (ReadOnly).
@@ -23,7 +23,7 @@ use("data-link", DataLink, { /* properties */ })
 **Addresses**
 
 - `dataset: Address | null = null` — The dataset (DataSource.DataSet).
-- `widget: Address | null = null` — The widget component on this Thing; null means the usual key for the kind (edit, check, grid, buttons…).
+- `widget: Address | null = null` — The widget component on this Thing; null means the key for the kind: edit → "edit", memo → "memo", label → "label", check → "check", combo → "combo", date → "date", slider → "slider", progress → "progress", radio → "group", color → "color", image → "image", grid → "grid", list → "list", navigator → "buttons".
 
 **Actions**
 

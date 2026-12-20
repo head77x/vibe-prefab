@@ -8,12 +8,12 @@
   "properties": {
     "fields": {
       "type": "FieldDef[]",
-      "description": "The fields.",
+      "description": "The fields: { name, type?: \"string\" | \"number\" | \"boolean\" | \"date\", label?, required?, size?, min?, max?, readOnly?, default? }. A new record starts with each field's default.",
       "default": []
     },
     "records": {
       "type": "DataRecord[]",
-      "description": "The records.",
+      "description": "The records: plain objects keyed by field name, such as { id: 1, title: \"Milk\", done: false }.",
       "default": []
     },
     "keyField": {
@@ -23,7 +23,7 @@
     },
     "filter": {
       "type": "string",
-      "description": "A Delphi-style filter expression; \"\" shows every record.",
+      "description": "A Delphi-style filter expression; \"\" shows every record. Fields by name (or [Name With Spaces]), 'text', numbers, true / false / null; = <> < > <= >= like (% and _ wildcards, case-insensitive), is null, is not null, and / or / not, parentheses: \"Country = 'Korea' and (Amount >= 100 or Vip)\", \"not done\", \"Name like 'A%'\".",
       "default": ""
     },
     "indexFieldNames": {
@@ -43,7 +43,7 @@
     },
     "detailFields": {
       "type": "string",
-      "description": "The detail fields.",
+      "description": "The detail field(s), in the same order as masterFields.",
       "default": ""
     },
     "storage": {
@@ -53,7 +53,7 @@
     },
     "storageKey": {
       "type": "string",
-      "description": "The storage key.",
+      "description": "The storage key the records are saved under, as JSON.",
       "default": "dataset"
     },
     "onAfterScroll": {
@@ -79,7 +79,7 @@
   },
   "actions": {
     "subscribe": {
-      "description": "Hear every change from now on (TDataLink); the subscriber gets the whole state at once.",
+      "description": "Hear every change from now on (TDataLink); the subscriber gets the whole state at once. Each change calls the subscriber's action (default \"onDataChange\") with { sender, reason, state, fields, recNo, recordCount, bof, eof, current, records?, field? }; records (the view: filtered and sorted) come only with reason \"data\".",
       "payload": {
         "to": {
           "type": "ResolvedAddress",

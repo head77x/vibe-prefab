@@ -63,7 +63,11 @@ export type UiEvent = {
   key?: string;
   /** Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field. */
   editable?: boolean;
-  /** data-* attributes of the element matched by the listen selector (or of the target). */
+  /**
+   * data-* attributes of the element matched by the listen selector (or of the target). With a selector, the
+   * data-* of the elements between the target and the matched one are added too, without overriding the matched
+   * one's: a click on <li data-index="2"><input data-check></li> with selector "li" has { index: "2", check: "" }.
+   */
   data?: Record<string, string>;
   x?: number;
   y?: number;
@@ -260,7 +264,7 @@ export const uiInterface: InterfaceDefinition = {
     attrs: { description: "Set attributes; null removes one.", payload: { id, attrs: { type: "Record<string,string|null>", description: "Attributes.", required: true } } },
     style: { description: "Set inline styles; null removes one.", payload: { id, style: { type: "Record<string,string|null>", description: "CSS properties.", required: true } } },
     text: { description: "Replace the element's own content with text.", payload: { id, text: { type: "string", description: "Text.", required: true } } },
-    content: { description: "Replace the element's own content with a node tree (child controls stay).", payload: { id, nodes: { type: "UiNode[]", description: "Nodes.", required: true } } },
+    content: { description: "Replace the element's own content with a node tree (child controls stay). Where a node keeps its tag, ui-dom updates the element in place, so a redraw keeps focus, typed text, and double-clicks.", payload: { id, nodes: { type: "UiNode[]", description: "Nodes.", required: true } } },
     layout: {
       description: "Set the element's bounds, align, and visibility (VCL style).",
       payload: { id, align: { type: "Align", description: "none, top, bottom, left, right, client, center, fit, scale, contents." }, margins: { type: "Margins", description: "Space around aligned controls." }, anchors: { type: "Anchor[]", description: "Edges kept for align none." }, right: { type: "number", description: "px from the right edge (anchored right)" }, bottom: { type: "number", description: "px from the bottom edge (anchored bottom)" }, left: { type: "number", description: "px" }, top: { type: "number", description: "px" }, width: { type: "number", description: "px" }, height: { type: "number", description: "px" }, visible: { type: "boolean", description: "Shown." } },

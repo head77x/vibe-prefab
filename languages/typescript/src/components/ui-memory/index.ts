@@ -162,6 +162,13 @@ export class UiMemory extends Component {
     list.push(selector ? { event, to, action, selector } : { event, to, action });
   }
 
+  /**
+   * Act as if the person did something: send the event to every listener of that type on the element. Use the
+   * event a control listens for, with the data its content carries: a button "click"; an edit "input" with
+   * value, then "keydown" with key "Enter"; a list-box row "click" with data { index: "2" }, its check box with
+   * data { index: "2", check: "" }; a radio-group "change" with data { index: "1" }; a message-dialog button "click"
+   * with data { button: "OK" } and its text field "input" with value.
+   */
   dispatch({ id, event, value, checked, key, data, ...pointer }: Omit<UiEvent, "id"> & { id: string }): void {
     const list = id === ROOT ? this.#rootListeners : this.#elements.get(id)?.listeners;
     if (!list) return;
@@ -222,6 +229,10 @@ export class UiMemory extends Component {
     return boxOf(id, (i) => this.#elements.get(i)?.parent ?? null, (i) => this.#bounds(i));
   }
 
+  /**
+   * Answer everything recorded for one element, for tests to check what a control shows.
+   * @replies element: MemoryElement | null - { id, tag, parent, children, attrs, style, text, nodes, value, checked, layout, container, listeners, drawn, focused, media }; text is the element's own text (or its content nodes' text), nodes the content tree ({ tag, attrs?, text?, children? }), null for an unknown id.
+   */
   inspect({ id, reply }: { id: string; reply?: Reply }): void {
     const el = this.#elements.get(id);
     this.reply(reply, el ? { element: structuredClone({ ...el, listeners: el.listeners.map((l) => ({ ...l })) }) } : { element: null });

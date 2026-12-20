@@ -96,3 +96,57 @@ test("ui-dom: a control's own padding stays when it is laid out (only a containe
   assert.equal(el("box").style.padding, "0px 0px 0px 4px");
   t.program.end();
 });
+
+test("ui-dom: content() updates elements in place, so a redraw keeps the nodes, focus, and typed text", async () => {
+  const document = page();
+  const t = createTestProgram([{ id: "s", components: [{ key: "ui", type: UiDom, props: { document } }] }]);
+  const UI = { thing: "s", component: "ui" };
+  const rows = (picked: number, items: string[]) =>
+    items.map((text, i) => ({ tag: "li", attrs: { "data-index": String(i), "aria-selected": String(i === picked) }, children: [{ tag: "input", attrs: { type: "checkbox", ...(i === 0 ? { checked: "" } : {}) } }, { tag: "span", text }] }));
+  t.program.send(UI, "mount", { id: "list", tag: "ul" });
+  t.program.send(UI, "content", { id: "list", nodes: rows(-1, ["a", "b"]) });
+  await t.program.whenIdle();
+  const ul = document.querySelector('[data-ui-id="list"]') as HTMLElement;
+  const [first, second] = [...ul.querySelectorAll("li")];
+  t.program.send(UI, "content", { id: "list", nodes: rows(1, ["a", "b2", "c"]) });
+  await t.program.whenIdle();
+  const after = [...ul.querySelectorAll("li")];
+  assert.equal(after[0], first);
+  assert.equal(after[1], second);
+  assert.deepEqual(after.map((li) => [li.getAttribute("aria-selected"), li.textContent]), [["false", "a"], ["true", "b2"], ["false", "c"]]);
+  assert.deepEqual(after.map((li) => (li.querySelector("input") as HTMLInputElement).checked), [true, false, false]);
+  // A different tag is built anew; fewer nodes remove the rest.
+  t.program.send(UI, "content", { id: "list", nodes: [{ tag: "p", text: "empty" }] });
+  await t.program.whenIdle();
+  assert.equal(ul.innerHTML, "<p>empty</p>");
+  // Typed text in a field whose spec has no value stays.
+  t.program.send(UI, "mount", { id: "box", tag: "div" });
+  t.program.send(UI, "content", { id: "box", nodes: [{ tag: "input", attrs: { type: "text" } }] });
+  await t.program.whenIdle();
+  const input = document.querySelector('[data-ui-id="box"] input') as HTMLInputElement;
+  input.value = "typed";
+  t.program.send(UI, "content", { id: "box", nodes: [{ tag: "input", attrs: { type: "text", placeholder: "x" } }] });
+  await t.program.whenIdle();
+  assert.equal(document.querySelector('[data-ui-id="box"] input'), input);
+  assert.equal(input.value, "typed");
+});
+
+test("ui-dom: with a selector, an event carries the data-* of the clicked element inside the matched one", async () => {
+  const document = page();
+  const t = createTestProgram([{ id: "s", components: [{ key: "ui", type: UiDom, props: { document } }] }]);
+  const UI = { thing: "s", component: "ui" };
+  t.program.send(UI, "mount", { id: "list", tag: "ul" });
+  t.program.send(UI, "content", { id: "list", nodes: [{ tag: "li", attrs: { "data-index": "2" }, children: [{ tag: "input", attrs: { type: "checkbox", "data-check": "", "data-index": "9" } }, { tag: "span", text: "row" }] }] });
+  t.program.send(UI, "listen", { id: "list", event: "click", to: PROBE, action: "onClick", selector: "li" });
+  await t.program.whenIdle();
+  const click = (el: Element) => (el as HTMLElement).click();
+  click(document.querySelector('[data-ui-id="list"] input') as Element);
+  click(document.querySelector('[data-ui-id="list"] span') as Element);
+  await t.program.whenIdle();
+  // The matched <li>'s own data wins (index 2, not the input's 9); the input adds check.
+  assert.deepEqual(t.payloads("onClick").map((p) => p.data), [{ index: "2", check: "" }, { index: "2" }]);
+  // dispatch finds the element that has the data with its ancestors.
+  t.program.send(UI, "dispatch", { id: "list", event: "click", data: { index: "2", check: "" } });
+  await t.program.whenIdle();
+  assert.deepEqual(t.payloads("onClick")[2]?.data, { index: "2", check: "" });
+});

@@ -14,8 +14,8 @@ So your job is to assemble, not to write: find the components that cover the nee
 - A **Thing** is an id plus a list of components, each under a **key**: `{ id: "ship", components: [use("transform", Transform, { y: -9 }), use("velocity", Velocity, { vy: 2 })] }`.
 - A **Program** runs Things. All communication is messages through its FIFO queue: a component asks another to run an action (`this.send(address, action, payload)`). Nothing returns a value across components.
 - An **Address** is `{ thing?, component }`: a Thing id (omit it for the same Thing) and a component key. Components find their partners through Address properties with sensible defaults, so if you use the expected keys, most wiring is automatic. Each component's expected place is in [components.md](components.md) ("Put it at").
-- To **read** a value, send a request that carries a reply: `this.send(target, "getPose", { reply: this.replyTo("onPose") })`; the target answers by calling your `onPose(payload)`. Failures answer `{ error }`.
-- **Events** are `Handler` properties (`onClick`, `onChange`…). Set one to `{ thing, component, action }` and the event's payload is sent to that action.
+- To **read** a value, send a request that carries a reply: `this.send(target, "getPose", { reply: this.replyTo("onPose") })`; the target answers by calling your `onPose(payload)`. Failures answer `{ error }`. `this.replyTo("onPose", context)` adds `context` (any value, such as which item you asked about) to the answer's payload, so `onPose({ ..., context })` knows what it answers.
+- **Events** are `Handler` properties (`onClick`, `onChange`…). Set one to `{ thing, component, action }` and the event's payload is sent to that action. Types: `Address`, `ResolvedAddress` (`{ thing, component }`, both set), `Reply`, and `Component` come from `vibe-prefab/framework/component.js`; `Handler` from `vibe-prefab/interfaces/ui.js`.
 - **Lifecycle**: `start()` once, `update(dt)` every tick, `destroy()` at the end. The Program calls them.
 - **Interfaces** (`ui`, `renderer`, `storage`, `input`, `audio`, `physics`, `http`, `llm`, `stage`) have interchangeable implementations. The host entry picks one per platform (`ui-dom` in the browser, `ui-memory` in tests); nothing else changes. See [interfaces.md](interfaces.md).
 
@@ -26,8 +26,9 @@ So your job is to assemble, not to write: find the components that cover the nee
 3. **Write the app's own components** (usually one or two: the app's flow or rules). Put them in `apps/<app>/components/<name>/index.ts`, follow the rules below, and generate `component.json` with `npm run manifest -- apps/<app>/components/<name>`.
 4. **Assemble in `apps/<app>/things.ts`** as data: a function that builds the Program from Things and takes the platform components (ui, storage, renderer…) as parameters, so tests can pass memory implementations.
 5. **Write the host entry** (`apps/<app>/web/main.ts`): pick the platform components, build the Program, and call `program.tick(dt)` every animation frame.
-6. **Test headlessly** (`apps/<app>/test/app.test.ts`): build the Program with `ui-memory`, `storage-memory`, `renderer-memory`; send messages; `await program.whenIdle()`; check with reply calls (for example `ui-memory`'s `inspect`). `createTestProgram()` from `vibe-prefab/framework/testing.js` gives a Program with a recording probe and `request`/`replyTo` helpers. Check your own components against their manifests with `checkComponent`.
-7. **Build one HTML file** with `buildSingleHtml` from `vibe-prefab/tools/single-html.mjs`. It works from `file://`, and with `offline` it also writes a Service Worker for https.
+6. **Test headlessly** (`apps/<app>/test/app.test.ts`): build the Program with `ui-memory`, `storage-memory`, `renderer-memory`; send messages; `await program.whenIdle()`; check with reply calls (for example `ui-memory`'s `inspect`). `createTestProgram()` from `vibe-prefab/framework/testing.js` gives a Program with a recording probe and `request`/`replyTo` helpers. Check your own components against their manifests with `checkComponent`. See [Testing like the person](#testing-like-the-person) below.
+7. **Build one HTML file** with `buildSingleHtml({ entry, template, outfile, offline? })` from `vibe-prefab/tools/single-html.mjs`. The template is an HTML file with `<script>/*APP_SCRIPT*/</script>` where the bundle goes. The page works from `file://`. With `offline: { name, shortName?, themeColor?, backgroundColor?, icons?: [{ src, sizes, type? }], files? }` it also writes `sw.js` and `<name>.webmanifest` beside the HTML (the template then needs a `</head>`), and the host entry adds an `offline-shell` Thing when the page is served over http(s), so the page opens again without a network. `files` lists more files for the worker to keep, such as the icons.
+8. **Check it in a real browser.** `ui-memory` does not run the DOM, so a smoke test that opens the built HTML in a browser (Playwright, from `file://`) catches what headless tests cannot: real clicks, focus, and double-clicks.
 
 The app template (`templates/app` in the Vibe Prefab repository) has all of these files for a small app; copy its shape.
 
@@ -96,6 +97,27 @@ requestAnimationFrame(function frame(now) {
 });
 ```
 
+## Testing like the person
+
+`ui-memory`'s `dispatch` sends an event to a control as if the person did it, and `inspect` answers what the control shows. Ask with a reply, as for any value:
+
+```ts
+// The Things under test with ui-memory as the ui (or your app's Program with a Probe Thing added, as the template's test does).
+const t = createTestProgram([{ id: "ui", components: [use("ui", UiMemory)] }, ...appThings]);
+const UI = { thing: "ui", component: "ui" };
+t.program.send(UI, "dispatch", { id: "add", event: "click" });                                   // a button (the id is the Thing id)
+t.program.send(UI, "dispatch", { id: "name", event: "input", value: "Milk" });                    // typing in an edit
+t.program.send(UI, "dispatch", { id: "name", event: "keydown", key: "Enter" });                   // Enter: the edit's onSubmit
+t.program.send(UI, "dispatch", { id: "list", event: "click", data: { index: "2" } });             // a list-box row
+t.program.send(UI, "dispatch", { id: "list", event: "click", data: { index: "2", check: "" } });  // that row's check box
+t.program.send(UI, "dispatch", { id: "list", event: "dblclick", data: { index: "2" } });          // a double-click
+t.program.send(UI, "dispatch", { id: "filter", event: "change", data: { index: "1" } });          // a radio-group item
+t.program.send(UI, "dispatch", { id: "dialog", event: "click", data: { button: "OK" } });         // a message-dialog button
+await t.request(UI, "inspect", { id: "title", reply: t.replyTo("seen") });
+// t.payloads("seen")[0].element: { tag, attrs, text, nodes, value, checked, layout, ... }; text is what a label
+// or button shows, nodes the content tree ({ tag, attrs?, text?, children? }), such as a list's <li> rows.
+```
+
 ## Program API
 
 | Call | What it does |
@@ -121,6 +143,8 @@ Inside a component: `this.send`, `this.broadcast(action, payload)` (every compon
 - **One module, one code**: if a catalog component almost fits, ask for it to be extended in Vibe Prefab; do not copy it into the app as a variant.
 
 ## Mistakes to avoid
+
+- Testing only headlessly. `ui-memory` takes the data you dispatch at its word; only a browser shows that a real click on a control produces that data. Keep one browser smoke test per app.
 
 - Inventing component names, actions, or properties. Use only what the component pages in [components/](components/) list; check the exact names.
 - Putting a platform component under a different key or Thing than the others expect (the `ui` must be at Thing `ui`, key `ui`, unless you change every control's `ui` property). "Put it at" in [components.md](components.md) tells you where.

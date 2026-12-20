@@ -18,8 +18,8 @@ So your job is to assemble, not to write: find the components that cover the nee
 - A **Thing** is an id plus a list of components, each under a **key**: `{ id: "ship", components: [use("transform", Transform, { y: -9 }), use("velocity", Velocity, { vy: 2 })] }`.
 - A **Program** runs Things. All communication is messages through its FIFO queue: a component asks another to run an action (`this.send(address, action, payload)`). Nothing returns a value across components.
 - An **Address** is `{ thing?, component }`: a Thing id (omit it for the same Thing) and a component key. Components find their partners through Address properties with sensible defaults, so if you use the expected keys, most wiring is automatic. Each component's expected place is in [components.md](components.md) ("Put it at").
-- To **read** a value, send a request that carries a reply: `this.send(target, "getPose", { reply: this.replyTo("onPose") })`; the target answers by calling your `onPose(payload)`. Failures answer `{ error }`.
-- **Events** are `Handler` properties (`onClick`, `onChange`…). Set one to `{ thing, component, action }` and the event's payload is sent to that action.
+- To **read** a value, send a request that carries a reply: `this.send(target, "getPose", { reply: this.replyTo("onPose") })`; the target answers by calling your `onPose(payload)`. Failures answer `{ error }`. `this.replyTo("onPose", context)` adds `context` (any value, such as which item you asked about) to the answer's payload, so `onPose({ ..., context })` knows what it answers.
+- **Events** are `Handler` properties (`onClick`, `onChange`…). Set one to `{ thing, component, action }` and the event's payload is sent to that action. Types: `Address`, `ResolvedAddress` (`{ thing, component }`, both set), `Reply`, and `Component` come from `vibe-prefab/framework/component.js`; `Handler` from `vibe-prefab/interfaces/ui.js`.
 - **Lifecycle**: `start()` once, `update(dt)` every tick, `destroy()` at the end. The Program calls them.
 - **Interfaces** (`ui`, `renderer`, `storage`, `input`, `audio`, `physics`, `http`, `llm`, `stage`) have interchangeable implementations. The host entry picks one per platform (`ui-dom` in the browser, `ui-memory` in tests); nothing else changes. See [interfaces.md](interfaces.md).
 
@@ -30,8 +30,9 @@ So your job is to assemble, not to write: find the components that cover the nee
 3. **Write the app's own components** (usually one or two: the app's flow or rules). Put them in `apps/<app>/components/<name>/index.ts`, follow the rules below, and generate `component.json` with `npm run manifest -- apps/<app>/components/<name>`.
 4. **Assemble in `apps/<app>/things.ts`** as data: a function that builds the Program from Things and takes the platform components (ui, storage, renderer…) as parameters, so tests can pass memory implementations.
 5. **Write the host entry** (`apps/<app>/web/main.ts`): pick the platform components, build the Program, and call `program.tick(dt)` every animation frame.
-6. **Test headlessly** (`apps/<app>/test/app.test.ts`): build the Program with `ui-memory`, `storage-memory`, `renderer-memory`; send messages; `await program.whenIdle()`; check with reply calls (for example `ui-memory`'s `inspect`). `createTestProgram()` from `vibe-prefab/framework/testing.js` gives a Program with a recording probe and `request`/`replyTo` helpers. Check your own components against their manifests with `checkComponent`.
-7. **Build one HTML file** with `buildSingleHtml` from `vibe-prefab/tools/single-html.mjs`. It works from `file://`, and with `offline` it also writes a Service Worker for https.
+6. **Test headlessly** (`apps/<app>/test/app.test.ts`): build the Program with `ui-memory`, `storage-memory`, `renderer-memory`; send messages; `await program.whenIdle()`; check with reply calls (for example `ui-memory`'s `inspect`). `createTestProgram()` from `vibe-prefab/framework/testing.js` gives a Program with a recording probe and `request`/`replyTo` helpers. Check your own components against their manifests with `checkComponent`. See [Testing like the person](#testing-like-the-person) below.
+7. **Build one HTML file** with `buildSingleHtml({ entry, template, outfile, offline? })` from `vibe-prefab/tools/single-html.mjs`. The template is an HTML file with `<script>/*APP_SCRIPT*/</script>` where the bundle goes. The page works from `file://`. With `offline: { name, shortName?, themeColor?, backgroundColor?, icons?: [{ src, sizes, type? }], files? }` it also writes `sw.js` and `<name>.webmanifest` beside the HTML (the template then needs a `</head>`), and the host entry adds an `offline-shell` Thing when the page is served over http(s), so the page opens again without a network. `files` lists more files for the worker to keep, such as the icons.
+8. **Check it in a real browser.** `ui-memory` does not run the DOM, so a smoke test that opens the built HTML in a browser (Playwright, from `file://`) catches what headless tests cannot: real clicks, focus, and double-clicks.
 
 The app template (`templates/app` in the Vibe Prefab repository) has all of these files for a small app; copy its shape.
 
@@ -100,6 +101,27 @@ requestAnimationFrame(function frame(now) {
 });
 ```
 
+## Testing like the person
+
+`ui-memory`'s `dispatch` sends an event to a control as if the person did it, and `inspect` answers what the control shows. Ask with a reply, as for any value:
+
+```ts
+// The Things under test with ui-memory as the ui (or your app's Program with a Probe Thing added, as the template's test does).
+const t = createTestProgram([{ id: "ui", components: [use("ui", UiMemory)] }, ...appThings]);
+const UI = { thing: "ui", component: "ui" };
+t.program.send(UI, "dispatch", { id: "add", event: "click" });                                   // a button (the id is the Thing id)
+t.program.send(UI, "dispatch", { id: "name", event: "input", value: "Milk" });                    // typing in an edit
+t.program.send(UI, "dispatch", { id: "name", event: "keydown", key: "Enter" });                   // Enter: the edit's onSubmit
+t.program.send(UI, "dispatch", { id: "list", event: "click", data: { index: "2" } });             // a list-box row
+t.program.send(UI, "dispatch", { id: "list", event: "click", data: { index: "2", check: "" } });  // that row's check box
+t.program.send(UI, "dispatch", { id: "list", event: "dblclick", data: { index: "2" } });          // a double-click
+t.program.send(UI, "dispatch", { id: "filter", event: "change", data: { index: "1" } });          // a radio-group item
+t.program.send(UI, "dispatch", { id: "dialog", event: "click", data: { button: "OK" } });         // a message-dialog button
+await t.request(UI, "inspect", { id: "title", reply: t.replyTo("seen") });
+// t.payloads("seen")[0].element: { tag, attrs, text, nodes, value, checked, layout, ... }; text is what a label
+// or button shows, nodes the content tree ({ tag, attrs?, text?, children? }), such as a list's <li> rows.
+```
+
 ## Program API
 
 | Call | What it does |
@@ -125,6 +147,8 @@ Inside a component: `this.send`, `this.broadcast(action, payload)` (every compon
 - **One module, one code**: if a catalog component almost fits, ask for it to be extended in Vibe Prefab; do not copy it into the app as a variant.
 
 ## Mistakes to avoid
+
+- Testing only headlessly. `ui-memory` takes the data you dispatch at its word; only a browser shows that a real click on a control produces that data. Keep one browser smoke test per app.
 
 - Inventing component names, actions, or properties. Use only what the component pages in [components/](components/) list; check the exact names.
 - Putting a platform component under a different key or Thing than the others expect (the `ui` must be at Thing `ui`, key `ui`, unless you change every control's `ui` property). "Put it at" in [components.md](components.md) tells you where.
@@ -500,7 +524,7 @@ Draws controls as elements keyed by Thing id and reports events. VCL-style align
 - `attrs({ id: string; attrs: Record<string,string|null> })` — Set attributes; null removes one.
 - `style({ id: string; style: Record<string,string|null> })` — Set inline styles; null removes one.
 - `text({ id: string; text: string })` — Replace the element's own content with text.
-- `content({ id: string; nodes: UiNode[] })` — Replace the element's own content with a node tree (child controls stay).
+- `content({ id: string; nodes: UiNode[] })` — Replace the element's own content with a node tree (child controls stay). Where a node keeps its tag, ui-dom updates the element in place, so a redraw keeps focus, typed text, and double-clicks.
 - `layout({ id: string; align?: Align; margins?: Margins; anchors?: Anchor[]; right?: number; bottom?: number; left?: number; top?: number; width?: number; height?: number; visible?: boolean })` — Set the element's bounds, align, and visibility (VCL style).
 - `container({ id: string; container: Container })` — How the element arranges its child controls.
 - `setValue({ id: string; value?: string; checked?: boolean })` — Set a form field's value or checked state.
@@ -1476,7 +1500,7 @@ use("data-link", DataLink, { /* properties */ })
 **Properties**
 
 - `field: string = ""` — The field shown (DataField); grids and navigators use none.
-- `kind: LinkKind = "edit"` — The kind.
+- `kind: LinkKind = "edit"` — What the widget is: "edit", "memo", "label", "check", "combo", "date", "slider", "progress", "radio", "color", "image", "grid", "list", or "navigator".
 - `columns: string[] = []` — Fields shown as grid columns, in order; empty means every field.
 - `values: string[] = []` — Stored value for each radio item, in item order (TDBRadioGroup.Values).
 - `readOnly: boolean = false` — Ignore the person's changes (ReadOnly).
@@ -1484,7 +1508,7 @@ use("data-link", DataLink, { /* properties */ })
 **Addresses**
 
 - `dataset: Address | null = null` — The dataset (DataSource.DataSet).
-- `widget: Address | null = null` — The widget component on this Thing; null means the usual key for the kind (edit, check, grid, buttons…).
+- `widget: Address | null = null` — The widget component on this Thing; null means the key for the kind: edit → "edit", memo → "memo", label → "label", check → "check", combo → "combo", date → "date", slider → "slider", progress → "progress", radio → "group", color → "color", image → "image", grid → "grid", list → "list", navigator → "buttons".
 
 **Actions**
 
@@ -1505,14 +1529,14 @@ use("dataset", Dataset, { /* properties */ })
 
 **Properties**
 
-- `fields: FieldDef[] = []` — The fields.
-- `records: DataRecord[] = []` — The records.
+- `fields: FieldDef[] = []` — The fields: { name, type?: "string" | "number" | "boolean" | "date", label?, required?, size?, min?, max?, readOnly?, default? }. A new record starts with each field's default.
+- `records: DataRecord[] = []` — The records: plain objects keyed by field name, such as { id: 1, title: "Milk", done: false }.
 - `keyField: string = "id"` — Field that identifies a record; new records get the next number when it is a number field (AutoInc).
-- `filter: string = ""` — A Delphi-style filter expression; "" shows every record.
+- `filter: string = ""` — A Delphi-style filter expression; "" shows every record. Fields by name (or [Name With Spaces]), 'text', numbers, true / false / null; = <> < > <= >= like (% and _ wildcards, case-insensitive), is null, is not null, and / or / not, parentheses: "Country = 'Korea' and (Amount >= 100 or Vip)", "not done", "Name like 'A%'".
 - `indexFieldNames: string = ""` — Sort order, such as "Country;Amount:D" (":D" descending); "" keeps insertion order.
 - `masterFields: string = ""` — Master field(s) and the detail field(s) that must equal them, separated by ";" (MasterFields / IndexFieldNames).
-- `detailFields: string = ""` — The detail fields.
-- `storageKey: string = "dataset"` — The storage key.
+- `detailFields: string = ""` — The detail field(s), in the same order as masterFields.
+- `storageKey: string = "dataset"` — The storage key the records are saved under, as JSON.
 
 **Addresses**
 
@@ -1528,7 +1552,7 @@ use("dataset", Dataset, { /* properties */ })
 
 **Actions**
 
-- `subscribe({ to: ResolvedAddress; action?: string | undefined })` — Hear every change from now on (TDataLink); the subscriber gets the whole state at once.
+- `subscribe({ to: ResolvedAddress; action?: string | undefined })` — Hear every change from now on (TDataLink); the subscriber gets the whole state at once. Each change calls the subscriber's action (default "onDataChange") with { sender, reason, state, fields, recNo, recordCount, bof, eof, current, records?, field? }; records (the view: filtered and sorted) come only with reason "data".
 - `unsubscribe({ to: ResolvedAddress })` — unsubscribe.
 - `first()` — first.
 - `last()` — last.
@@ -4652,10 +4676,10 @@ use("ui", UiMemory, { /* properties */ }) // on Thing "ui"
 - `draw({ id: string; commands: DrawCommand[] })` — draw.
 - `media({ id: string; command: MediaCommand; time?: number | undefined; volume?: number | undefined; muted?: boolean | undefined; facing?: string | undefined; reply?: Reply })` — Records media commands; capture answers a tiny fixed image, camera always succeeds.
 - `listen({ id: string; event: string; to: ResolvedAddress; action: string; selector?: string | undefined; prevent?: boolean | undefined; preventKeys?: string[] | undefined })` — Keep a listener (prevent and preventKeys mean nothing without a browser).
-- `dispatch({ event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined; id: string })` — dispatch.
+- `dispatch({ event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined; id: string })` — Act as if the person did something: send the event to every listener of that type on the element. Use the event a control listens for, with the data its content carries: a button "click"; an edit "input" with value, then "keydown" with key "Enter"; a list-box row "click" with data { index: "2" }, its check box with data { index: "2", check: "" }; a radio-group "change" with data { index: "1" }; a message-dialog button "click" with data { button: "OK" } and its text field "input" with value.
 - `get({ id: string; reply?: Reply })` — get.
 - `hitTest({ x: number; y: number; reply?: Reply })` → `{ ids }` — The elements under a point, by their boxes (see the ui interface).
-- `inspect({ id: string; reply?: Reply })` — inspect.
+- `inspect({ id: string; reply?: Reply })` → `{ element }` — Answer everything recorded for one element, for tests to check what a control shows.
 ## velocity
 
 Moves the Thing's Transform at a constant velocity (units per second).
