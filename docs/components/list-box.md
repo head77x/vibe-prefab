@@ -36,7 +36,7 @@ use("list-box", ListBox, { /* properties */ })
 
 **Actions**
 
-- `setItems({ items: string[]; itemIndex?: number | undefined; icons?: string[] | undefined })` — Show other items (and, when given, their icons).
+- `setItems({ items: string[]; itemIndex?: number | undefined; icons?: string[] | undefined; checked?: boolean[] | undefined })` — Show other items (and, when given, their icons and check boxes' states).
 - `add({ item: string; index?: number | undefined; icon?: string | undefined })` — Add an item at the end, or at index (Items.Add / Items.Insert).
 - `remove({ index: number })` — Remove the item at index (Items.Delete).
 - `clear()` — clear.

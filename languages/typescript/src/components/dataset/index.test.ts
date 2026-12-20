@@ -172,3 +172,30 @@ test("dataset: loads from and saves to a storage component", async () => {
   const saved = JSON.parse((d.t.payloads("saved")[0]?.entries as { text: string }[])[0]?.text ?? "[]") as { name: string }[];
   assert.deepEqual(saved.map((r) => r.name), ["Linus"]);
 });
+
+test("dataset: where counts, lists, and deletes over every record, whatever the filter shows", async () => {
+  const d = setup({ filter: "vip" });
+  assert.deepEqual(await d.names(), ["Ada", "Grace"]);
+  await d.call("aggregate", { field: "id", op: "count", where: "not vip", reply: d.t.replyTo("notVip") });
+  await d.call("aggregate", { field: "id", op: "count", where: "", reply: d.t.replyTo("all") });
+  await d.call("aggregate", { field: "id", op: "count", reply: d.t.replyTo("view") });
+  assert.deepEqual([d.t.payloads("notVip")[0]?.value, d.t.payloads("all")[0]?.value, d.t.payloads("view")[0]?.value], [1, 3, 2]);
+  await d.call("getRecords", { where: "amount < 100", reply: d.t.replyTo("cheap") });
+  assert.deepEqual((d.t.payloads("cheap")[0]?.records as { name: string }[]).map((r) => r.name), ["Linus"]);
+  await d.call("getRecords", { where: "amount <", reply: d.t.replyTo("bad") });
+  assert.match(String(d.t.payloads("bad")[0]?.error), /cannot read the filter/);
+
+  // deleteWhere removes matching records the view does not show, keeps the cursor's record, and saves once.
+  const storage = { thing: "store", component: "storage" };
+  const s = setup({ filter: "vip", storage, storageKey: "people" }, [{ id: "store", components: [{ key: "storage", type: StorageMemory as never }] }]);
+  await s.t.program.whenIdle();
+  await s.call("last");
+  await s.call("deleteWhere", { where: "amount < 200", reply: s.t.replyTo("deleted") });
+  assert.equal(s.t.payloads("deleted")[0]?.deleted, 2);
+  assert.deepEqual(await s.names(), ["Grace"]);
+  assert.equal((await s.current()).current?.name, "Grace");
+  assert.deepEqual(s.t.payloads("onAfterDelete").map((p) => (p.record as { name: string }).name), ["Ada", "Linus"]);
+  await s.t.request(storage, "read", { keys: ["people"], reply: s.t.replyTo("saved") });
+  const saved = JSON.parse((s.t.payloads("saved")[0]?.entries as { text: string }[])[0]?.text ?? "[]") as { name: string }[];
+  assert.deepEqual(saved.map((r) => r.name), ["Grace"]);
+});

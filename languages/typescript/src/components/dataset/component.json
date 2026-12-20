@@ -338,8 +338,12 @@
       }
     },
     "getRecords": {
-      "description": "Answer the records in the view (filtered, sorted, and limited to the master record).",
+      "description": "Answer the records in the view (filtered, sorted, and limited to the master record), or, with where, every record that matches that filter expression whatever the view shows (\"\" matches every record).",
       "payload": {
+        "where": {
+          "type": "string | undefined",
+          "description": "The where."
+        },
         "reply": {
           "type": "Reply | undefined",
           "description": "The reply."
@@ -356,8 +360,28 @@
         }
       }
     },
+    "deleteWhere": {
+      "description": "Delete every record that matches a filter expression, whatever the view shows (DELETE … WHERE), and save once. onAfterDelete is sent for each.",
+      "payload": {
+        "where": {
+          "type": "string",
+          "description": "The where.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "deleted": {
+          "type": "number",
+          "description": "How many records were deleted."
+        }
+      }
+    },
     "aggregate": {
-      "description": "Compute sum, avg, min, max, or count of a field over the view (TAggregateField).",
+      "description": "Compute sum, avg, min, max, or count of a field over the view (TAggregateField), or, with where, over every record that matches that filter expression whatever the view shows (\"\" means every record), such as counting the tasks left with where \"not done\" while the view shows only the done ones.",
       "payload": {
         "field": {
           "type": "string",
@@ -368,6 +392,10 @@
           "type": "\"sum\" | \"avg\" | \"min\" | \"max\" | \"count\"",
           "description": "The op.",
           "required": true
+        },
+        "where": {
+          "type": "string | undefined",
+          "description": "The where."
         },
         "reply": {
           "type": "Reply | undefined",
