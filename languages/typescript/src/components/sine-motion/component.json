@@ -1,0 +1,40 @@
+{
+  "name": "sine-motion",
+  "class": "SineMotion",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Sets one velocity axis to amplitude * cos(age * frequency), swinging the Thing.",
+  "platform": "any",
+  "properties": {
+    "axis": {
+      "type": "\"x\" | \"y\"",
+      "description": "Axis to swing.",
+      "default": "x"
+    },
+    "amplitude": {
+      "type": "number",
+      "description": "Peak speed.",
+      "default": 4
+    },
+    "frequency": {
+      "type": "number",
+      "description": "Radians per second.",
+      "default": 2
+    },
+    "velocity": {
+      "type": "Address",
+      "description": "The Velocity to set.",
+      "default": {
+        "component": "velocity"
+      }
+    }
+  },
+  "actions": {},
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "game",
+    "motion"
+  ]
+}

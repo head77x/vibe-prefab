@@ -1,0 +1,152 @@
+{
+  "name": "renderer-three",
+  "class": "RendererThree",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A renderer that draws with three.js (WebGL). Implements the renderer interface. It is the only module that imports three.js: to switch engines, replace this component.",
+  "platform": "any",
+  "properties": {
+    "container": {
+      "type": "RendererContainer | null",
+      "description": "Element the canvas is added to; null means document.body (or the containerSelector element).",
+      "default": null
+    },
+    "containerSelector": {
+      "type": "string",
+      "description": "CSS selector of the element to draw in, such as '[data-ui-id=\"viewport\"]' for a viewport-3d control. The renderer waits until the element exists and follows its size. Used when container is null.",
+      "default": ""
+    },
+    "pixelRatio": {
+      "type": "number",
+      "description": "Device pixel ratio; 0 means min(devicePixelRatio, 2).",
+      "default": 0
+    },
+    "createRenderer": {
+      "type": "(() => ThreeRendererLike) | null",
+      "description": "Makes the three.js renderer; null means a WebGLRenderer with antialiasing.",
+      "default": null
+    },
+    "listeners": {
+      "type": "Address[]",
+      "description": "Notified with onDrawn({ objects }) after each draw.",
+      "default": []
+    }
+  },
+  "actions": {
+    "submit": {
+      "description": "submit.",
+      "payload": {
+        "object": {
+          "type": "unknown",
+          "description": "The object.",
+          "required": true
+        }
+      }
+    },
+    "setCamera": {
+      "description": "set camera.",
+      "payload": {
+        "camera": {
+          "type": "unknown",
+          "description": "The camera.",
+          "required": true
+        }
+      }
+    },
+    "setLight": {
+      "description": "set light.",
+      "payload": {
+        "id": {
+          "type": "unknown",
+          "description": "The id.",
+          "required": true
+        },
+        "light": {
+          "type": "unknown",
+          "description": "The light.",
+          "required": true
+        }
+      }
+    },
+    "removeLight": {
+      "description": "remove light.",
+      "payload": {
+        "id": {
+          "type": "unknown",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "setBackground": {
+      "description": "set background.",
+      "payload": {
+        "color": {
+          "type": "unknown",
+          "description": "The color.",
+          "required": true
+        }
+      }
+    },
+    "setFog": {
+      "description": "Set distance fog ({ color, near, far }), or null for none.",
+      "payload": {
+        "fog": {
+          "type": "unknown",
+          "description": "The fog.",
+          "required": true
+        }
+      }
+    },
+    "pick": {
+      "description": "Find the nearest object of the last draw under a point of the view (x, y from 0 to 1; aspect defaults to the canvas's).",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "aspect": {
+          "type": "number | undefined",
+          "description": "The aspect."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "hit": {
+          "type": "boolean",
+          "description": "Whether an object is there."
+        },
+        "id": {
+          "type": "string",
+          "description": "The object's id."
+        },
+        "point": {
+          "type": "[number, number, number]",
+          "description": "Where the ray meets its box."
+        },
+        "distance": {
+          "type": "number",
+          "description": "How far from the camera."
+        },
+        "instance": {
+          "type": "number",
+          "description": "Which instance, for instanced objects."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update",
+    "destroy"
+  ]
+}

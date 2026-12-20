@@ -1,0 +1,92 @@
+{
+  "name": "joint",
+  "class": "Joint",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Connects this Thing's rigidbody to another (or to a point in the world) — Unity's joints: \"fixed\" (FixedJoint), \"hinge\" (HingeJoint / HingeJoint2D: turns around the anchor), \"distance\" (DistanceJoint2D: keeps a length; with maxDistanceOnly, a rope), and \"spring\" (SpringJoint: pulls toward a rest length with frequency and damping). A joint with breakForce breaks when pulled harder.",
+  "platform": "any",
+  "properties": {
+    "kind": {
+      "type": "\"fixed\" | \"hinge\" | \"distance\" | \"spring\"",
+      "description": "The kind.",
+      "default": "hinge"
+    },
+    "connectedBody": {
+      "type": "string",
+      "description": "Thing id of the other body (connectedBody); \"\" connects to the world at connectedAnchor.",
+      "default": ""
+    },
+    "anchor": {
+      "type": "Vec3",
+      "description": "Attachment point on this body (local) and on the other one (local; world position without one).",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "connectedAnchor": {
+      "type": "Vec3",
+      "description": "The connected anchor.",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "distance": {
+      "type": "number",
+      "description": "Rest length; -1 means the distance when the joint starts.",
+      "default": -1
+    },
+    "maxDistanceOnly": {
+      "type": "boolean",
+      "description": "The max distance only.",
+      "default": false
+    },
+    "frequency": {
+      "type": "number",
+      "description": "Spring stiffness as oscillations per second, and damping (0 bounces, 1 settles without bouncing).",
+      "default": 2
+    },
+    "dampingRatio": {
+      "type": "number",
+      "description": "The damping ratio.",
+      "default": 0.5
+    },
+    "breakForce": {
+      "type": "number",
+      "description": "Force that breaks the joint; 0 never breaks.",
+      "default": 0
+    },
+    "onJointBreak": {
+      "type": "Handler | null",
+      "description": "Sent when the joint breaks: { sender }.",
+      "default": null
+    },
+    "world": {
+      "type": "Address",
+      "description": "The world.",
+      "default": {
+        "thing": "physics",
+        "component": "world"
+      }
+    }
+  },
+  "actions": {
+    "disconnect": {
+      "description": "Remove the joint now."
+    },
+    "onBreak": {
+      "description": "From the world: the joint broke. Broadcast to the Thing as onJointBreak too (OnJointBreak)."
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "physics",
+    "unity"
+  ]
+}

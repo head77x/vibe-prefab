@@ -1,0 +1,133 @@
+{
+  "name": "nav-obstacle",
+  "class": "NavObstacle",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Cuts a hole in the navmesh where the Thing stands (Unity's NavMeshObstacle with carving), so agents walk around it. It follows the Thing: when it moves farther than moveThreshold (or turns), the hole moves too.",
+  "platform": "any",
+  "properties": {
+    "shape": {
+      "type": "\"box\" | \"circle\"",
+      "description": "The shape.",
+      "default": "box"
+    },
+    "size": {
+      "type": "[number, number]",
+      "description": "Box width and depth (in the navmesh plane).",
+      "default": [
+        1,
+        1
+      ]
+    },
+    "radius": {
+      "type": "number",
+      "description": "The radius.",
+      "default": 0.5
+    },
+    "carve": {
+      "type": "boolean",
+      "description": "Carve the navmesh (off: agents only avoid it by their own steering, which here means not at all).",
+      "default": true
+    },
+    "moveThreshold": {
+      "type": "number",
+      "description": "The move threshold.",
+      "default": 0.1
+    },
+    "plane": {
+      "type": "\"xz\" | \"xy\"",
+      "description": "\"xz\" (3D) or \"xy\" (2D), like the navmesh.",
+      "default": "xz"
+    },
+    "navMesh": {
+      "type": "Address",
+      "description": "The nav mesh.",
+      "default": {
+        "thing": "navmesh",
+        "component": "navmesh"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change the shape or switch carving.",
+      "payload": {
+        "shape": {
+          "type": "\"box\" | \"circle\" | undefined",
+          "description": "The shape."
+        },
+        "size": {
+          "type": "[number, number] | undefined",
+          "description": "Box width and depth (in the navmesh plane)."
+        },
+        "radius": {
+          "type": "number | undefined",
+          "description": "The radius."
+        },
+        "carve": {
+          "type": "boolean | undefined",
+          "description": "Carve the navmesh (off: agents only avoid it by their own steering, which here means not at all)."
+        },
+        "moveThreshold": {
+          "type": "number | undefined",
+          "description": "The move threshold."
+        }
+      }
+    },
+    "onPose": {
+      "description": "From the transform: move the hole if the Thing moved.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update",
+    "destroy"
+  ],
+  "tags": [
+    "navigation",
+    "unity"
+  ]
+}

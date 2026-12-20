@@ -1,0 +1,413 @@
+{
+  "name": "dataset",
+  "class": "Dataset",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Records in memory with a cursor (Delphi's TDataSet: TFDMemTable, TClientDataSet). Field definitions, navigation (First, Prior, Next, Last, Locate), editing (Append / Insert, Edit, SetField, Post, Cancel, Delete; moving the cursor posts first, like Delphi), Filter expressions, IndexFieldNames (\"Country;Amount:D\"), aggregates, and master-detail (master + masterFields + detailFields). With a storage component it loads its records at start and saves them after every post and delete (as JSON under storageKey). Data-aware controls do not read the dataset: they subscribe, and the dataset tells them about every change (TDataSource + TDataLink). See data-link.",
+  "platform": "any",
+  "properties": {
+    "fields": {
+      "type": "FieldDef[]",
+      "description": "The fields.",
+      "default": []
+    },
+    "records": {
+      "type": "DataRecord[]",
+      "description": "The records.",
+      "default": []
+    },
+    "keyField": {
+      "type": "string",
+      "description": "Field that identifies a record; new records get the next number when it is a number field (AutoInc).",
+      "default": "id"
+    },
+    "filter": {
+      "type": "string",
+      "description": "A Delphi-style filter expression; \"\" shows every record.",
+      "default": ""
+    },
+    "indexFieldNames": {
+      "type": "string",
+      "description": "Sort order, such as \"Country;Amount:D\" (\":D\" descending); \"\" keeps insertion order.",
+      "default": ""
+    },
+    "master": {
+      "type": "Address | null",
+      "description": "The master dataset (MasterSource), or null.",
+      "default": null
+    },
+    "masterFields": {
+      "type": "string",
+      "description": "Master field(s) and the detail field(s) that must equal them, separated by \";\" (MasterFields / IndexFieldNames).",
+      "default": ""
+    },
+    "detailFields": {
+      "type": "string",
+      "description": "The detail fields.",
+      "default": ""
+    },
+    "storage": {
+      "type": "Address | null",
+      "description": "Where records are kept between runs (any storage component), or null.",
+      "default": null
+    },
+    "storageKey": {
+      "type": "string",
+      "description": "The storage key.",
+      "default": "dataset"
+    },
+    "onAfterScroll": {
+      "type": "Handler | null",
+      "description": "Sent after the cursor moves: { sender, recNo, current }.",
+      "default": null
+    },
+    "onAfterPost": {
+      "type": "Handler | null",
+      "description": "Sent after a record is saved: { sender, record, inserted }.",
+      "default": null
+    },
+    "onAfterDelete": {
+      "type": "Handler | null",
+      "description": "Sent after a record is deleted: { sender, record }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "Sent when a post is refused or a filter cannot be read: { sender, error }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "subscribe": {
+      "description": "Hear every change from now on (TDataLink); the subscriber gets the whole state at once.",
+      "payload": {
+        "to": {
+          "type": "ResolvedAddress",
+          "description": "The to.",
+          "required": true
+        },
+        "action": {
+          "type": "string | undefined",
+          "description": "The action."
+        }
+      }
+    },
+    "unsubscribe": {
+      "description": "unsubscribe.",
+      "payload": {
+        "to": {
+          "type": "ResolvedAddress",
+          "description": "The to.",
+          "required": true
+        }
+      }
+    },
+    "first": {
+      "description": "first."
+    },
+    "last": {
+      "description": "last."
+    },
+    "next": {
+      "description": "next."
+    },
+    "prior": {
+      "description": "prior."
+    },
+    "moveBy": {
+      "description": "move by.",
+      "payload": {
+        "distance": {
+          "type": "number",
+          "description": "The distance.",
+          "required": true
+        }
+      }
+    },
+    "goto": {
+      "description": "Move to a record by its position in the current view (RecNo, from 0).",
+      "payload": {
+        "recNo": {
+          "type": "number",
+          "description": "The rec no.",
+          "required": true
+        }
+      }
+    },
+    "locate": {
+      "description": "Move to the first record whose field equals the value (Locate).",
+      "payload": {
+        "field": {
+          "type": "string",
+          "description": "The field.",
+          "required": true
+        },
+        "value": {
+          "type": "unknown",
+          "description": "The value.",
+          "required": true
+        },
+        "partial": {
+          "type": "boolean | undefined",
+          "description": "The partial."
+        },
+        "caseInsensitive": {
+          "type": "boolean | undefined",
+          "description": "The case insensitive."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "found": {
+          "type": "boolean",
+          "description": "A record was found and is now current."
+        },
+        "recNo": {
+          "type": "number",
+          "description": "Its position."
+        }
+      }
+    },
+    "edit": {
+      "description": "Start editing the current record (Edit)."
+    },
+    "append": {
+      "description": "Add a new record at the end (Append) and start editing it."
+    },
+    "insert": {
+      "description": "Add a new record before the current one (Insert) and start editing it."
+    },
+    "setField": {
+      "description": "Change one field of the current record, starting an edit if needed (FieldByName(...).Value := …, AutoEdit).",
+      "payload": {
+        "field": {
+          "type": "string",
+          "description": "The field.",
+          "required": true
+        },
+        "value": {
+          "type": "unknown",
+          "description": "The value.",
+          "required": true
+        }
+      }
+    },
+    "post": {
+      "description": "Save the edited record (Post). Required, size, min, and max are checked first.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "record": {
+          "type": "DataRecord",
+          "description": "The saved record."
+        }
+      }
+    },
+    "cancel": {
+      "description": "Drop the changes (Cancel)."
+    },
+    "delete": {
+      "description": "Delete the current record (Delete)."
+    },
+    "emptyDataSet": {
+      "description": "Remove every record (EmptyDataSet)."
+    },
+    "loadRecords": {
+      "description": "Replace every record (LoadFromStream / Data := …).",
+      "payload": {
+        "records": {
+          "type": "DataRecord[]",
+          "description": "The records.",
+          "required": true
+        }
+      }
+    },
+    "refresh": {
+      "description": "Show the view again (Refresh)."
+    },
+    "setFilter": {
+      "description": "set filter.",
+      "payload": {
+        "filter": {
+          "type": "string",
+          "description": "The filter.",
+          "required": true
+        }
+      }
+    },
+    "setIndex": {
+      "description": "set index.",
+      "payload": {
+        "indexFieldNames": {
+          "type": "string",
+          "description": "The index field names.",
+          "required": true
+        }
+      }
+    },
+    "onMasterChange": {
+      "description": "From the master dataset (detail datasets only).",
+      "payload": {
+        "sender": {
+          "type": "string",
+          "description": "The sender.",
+          "required": true
+        },
+        "reason": {
+          "type": "\"data\" | \"scroll\" | \"state\" | \"field\"",
+          "description": "The reason.",
+          "required": true
+        },
+        "state": {
+          "type": "DataState",
+          "description": "The state.",
+          "required": true
+        },
+        "fields": {
+          "type": "FieldDef[]",
+          "description": "The fields.",
+          "required": true
+        },
+        "recNo": {
+          "type": "number",
+          "description": "The rec no.",
+          "required": true
+        },
+        "recordCount": {
+          "type": "number",
+          "description": "The record count.",
+          "required": true
+        },
+        "bof": {
+          "type": "boolean",
+          "description": "The bof.",
+          "required": true
+        },
+        "eof": {
+          "type": "boolean",
+          "description": "The eof.",
+          "required": true
+        },
+        "current": {
+          "type": "DataRecord | null",
+          "description": "The current.",
+          "required": true
+        },
+        "records": {
+          "type": "DataRecord[] | undefined",
+          "description": "The records."
+        },
+        "field": {
+          "type": "string | undefined",
+          "description": "The field."
+        }
+      }
+    },
+    "getCurrent": {
+      "description": "Answer the current record and state.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "current": {
+          "type": "DataRecord | null",
+          "description": "The current record (with unsaved changes while editing)."
+        },
+        "recNo": {
+          "type": "number",
+          "description": "Its position."
+        },
+        "recordCount": {
+          "type": "number",
+          "description": "Records in the view."
+        },
+        "state": {
+          "type": "DataState",
+          "description": "browse, edit, or insert."
+        }
+      }
+    },
+    "getRecords": {
+      "description": "Answer the records in the view (filtered, sorted, and limited to the master record).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "records": {
+          "type": "DataRecord[]",
+          "description": "The records."
+        },
+        "fields": {
+          "type": "FieldDef[]",
+          "description": "The field definitions."
+        }
+      }
+    },
+    "aggregate": {
+      "description": "Compute sum, avg, min, max, or count of a field over the view (TAggregateField).",
+      "payload": {
+        "field": {
+          "type": "string",
+          "description": "The field.",
+          "required": true
+        },
+        "op": {
+          "type": "\"sum\" | \"avg\" | \"min\" | \"max\" | \"count\"",
+          "description": "The op.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "value": {
+          "type": "number | null",
+          "description": "The result (null for no values)."
+        },
+        "op": {
+          "type": "string",
+          "description": "The operation."
+        },
+        "field": {
+          "type": "string",
+          "description": "The field."
+        }
+      }
+    },
+    "onLoaded": {
+      "description": "From the storage: the saved records.",
+      "payload": {
+        "entries": {
+          "type": "{ key: string; text: string; }[] | undefined",
+          "description": "The entries."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "data",
+    "dataset"
+  ]
+}

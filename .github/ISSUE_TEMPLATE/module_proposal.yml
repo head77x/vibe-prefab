@@ -1,0 +1,59 @@
+name: Component proposal
+description: Suggest a new catalog component before you write the code.
+title: "[Component] "
+labels: ["module-proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please propose a component before opening a pull request. This keeps names, properties, and actions easy to discuss. See ARCHITECTURE.md for the rules every component follows.
+  - type: input
+    id: name
+    attributes:
+      label: Proposed name
+      description: Lowercase kebab-case, for example circle-collider.
+      placeholder: circle-collider
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language catalog
+      options:
+        - TypeScript
+        - Other (please describe)
+    validations:
+      required: true
+  - type: textarea
+    id: job
+    attributes:
+      label: What does this component do?
+      description: One or two short sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: Properties, actions, and lifecycle
+      description: List its properties (with defaults), its actions (payload and any reply), the lifecycle hooks it uses, and any interface it implements.
+      placeholder: |
+        Properties: radius (number, 0.5), layer (string, "default")
+        Actions: onCollide({ other, otherLayer }) -> broadcasts onHit
+        Lifecycle: update
+        Implements: none
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Example use
+      description: A Thing that would use it, and what messages go in and out.
+    validations:
+      required: true
+  - type: textarea
+    id: overlap
+    attributes:
+      label: Similar components
+      description: Could an existing component be refactored to cover this instead? If you are not sure, say so.
+    validations:
+      required: false

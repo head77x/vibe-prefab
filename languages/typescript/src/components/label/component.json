@@ -1,0 +1,72 @@
+{
+  "name": "label",
+  "class": "Label",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Text on a form (Delphi's TLabel, TStaticText, and TLinkLabel when href is set). Alignment and layout place the text horizontally and vertically inside the label's bounds; wordWrap lets it wrap onto more lines.",
+  "platform": "any",
+  "properties": {
+    "caption": {
+      "type": "string",
+      "description": "The caption.",
+      "default": "Label"
+    },
+    "alignment": {
+      "type": "\"left\" | \"center\" | \"right\"",
+      "description": "Horizontal placement: \"left\", \"center\", \"right\".",
+      "default": "left"
+    },
+    "layout": {
+      "type": "\"top\" | \"center\" | \"bottom\"",
+      "description": "Vertical placement: \"top\", \"center\", \"bottom\".",
+      "default": "center"
+    },
+    "wordWrap": {
+      "type": "boolean",
+      "description": "The word wrap.",
+      "default": false
+    },
+    "href": {
+      "type": "string",
+      "description": "A link target; the caption becomes a link (TLinkLabel).",
+      "default": ""
+    },
+    "onClick": {
+      "type": "Handler | null",
+      "description": "Sent on click: { sender }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setCaption": {
+      "description": "set caption.",
+      "payload": {
+        "caption": {
+          "type": "string",
+          "description": "The caption.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a click."
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard"
+  ]
+}

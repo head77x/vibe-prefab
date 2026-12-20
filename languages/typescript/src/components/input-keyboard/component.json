@@ -1,0 +1,49 @@
+{
+  "name": "input-keyboard",
+  "class": "InputKeyboard",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Keyboard input for browsers. Arrows/WASD move, Space/J/Z fire, Enter starts, P/Escape pauses (KeyboardEvent.code). Implements input.",
+  "platform": "browser",
+  "implements": [
+    "input"
+  ],
+  "properties": {
+    "target": {
+      "type": "EventTarget | null",
+      "description": "Where key events are heard; null means globalThis.",
+      "default": null
+    },
+    "bindings": {
+      "type": "Record<string, string>",
+      "description": "KeyboardEvent.code -> control name."
+    }
+  },
+  "actions": {
+    "read": {
+      "description": "Answer with this tick's controls snapshot.",
+      "payload": {
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer.",
+          "required": true
+        }
+      },
+      "replies": {
+        "controls": {
+          "type": "Controls",
+          "description": "{ move: { x, y }, fire, start, pause }"
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update",
+    "destroy"
+  ],
+  "tags": [
+    "input",
+    "keyboard"
+  ]
+}

@@ -1,0 +1,9 @@
+Copyright (c) <YEAR> <YOUR NAME OR COMPANY>. All rights reserved.
+
+This software is proprietary and confidential. No part of it may be copied,
+modified, distributed or used without the written permission of the copyright
+holder.
+
+This software uses Vibe Prefab (https://github.com/head77x/vibe-prefab),
+Copyright 2026 Brandon Chung, licensed under the Apache License, Version 2.0.
+See node_modules/vibe-prefab/LICENSE and node_modules/vibe-prefab/NOTICE.

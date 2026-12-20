@@ -1,0 +1,183 @@
+{
+  "name": "menu",
+  "class": "Menu",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Menus (Delphi's TMainMenu, a bar along the top of a form, and TPopupMenu with kind \"popup\", a context menu shown by popup at a point). Submenus open on hover. Shortcuts work anywhere on the page, except that while the person types in a text field only Ctrl / Alt shortcuts other than the text-editing ones run. OnClick names the item (its name, or its caption), so one handler serves the whole menu. A main menu goes on a Thing with a control (usually aligned \"top\"). A popup menu needs no control: it places itself.",
+  "platform": "any",
+  "properties": {
+    "items": {
+      "type": "MenuItem[]",
+      "description": "The items.",
+      "default": []
+    },
+    "kind": {
+      "type": "\"main\" | \"popup\"",
+      "description": "The kind.",
+      "default": "main"
+    },
+    "onClick": {
+      "type": "Handler | null",
+      "description": "Sent when an item is picked: { sender, name, caption, checked }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setItems": {
+      "description": "set items.",
+      "payload": {
+        "items": {
+          "type": "MenuItem[]",
+          "description": "The items.",
+          "required": true
+        }
+      }
+    },
+    "popup": {
+      "description": "Show a popup menu at a point of the page (Popup(X, Y)).",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        }
+      }
+    },
+    "closeMenu": {
+      "description": "Hide a popup menu."
+    },
+    "setChecked": {
+      "description": "set checked.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "The checked.",
+          "required": true
+        }
+      }
+    },
+    "setItemEnabled": {
+      "description": "set item enabled.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "The enabled.",
+          "required": true
+        }
+      }
+    },
+    "click": {
+      "description": "Act as if an item was picked.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: item clicks, shortcut keys, and presses elsewhere (which close a popup).",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard"
+  ]
+}

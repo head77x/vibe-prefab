@@ -1,0 +1,138 @@
+{
+  "name": "spline",
+  "class": "Spline",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A curve through knots, in world space (Unity's SplineContainer): Catmull-Rom (with tension) or straight segments, open or closed. It answers points by normalized distance along it (0 at the first knot, 1 at the end), so things moving along it go at an even speed, and it can draw itself through a line-renderer.",
+  "platform": "any",
+  "properties": {
+    "knots": {
+      "type": "V3[]",
+      "description": "The knots.",
+      "default": []
+    },
+    "closed": {
+      "type": "boolean",
+      "description": "The closed.",
+      "default": false
+    },
+    "kind": {
+      "type": "\"catmullRom\" | \"linear\"",
+      "description": "The kind.",
+      "default": "catmullRom"
+    },
+    "tension": {
+      "type": "number",
+      "description": "0 is a round Catmull-Rom curve; 1 pulls it tight to straight lines.",
+      "default": 0
+    },
+    "line": {
+      "type": "Address | null",
+      "description": "A line-renderer that draws the curve (null: not drawn).",
+      "default": null
+    },
+    "resolution": {
+      "type": "number",
+      "description": "Points per segment when drawn.",
+      "default": 12
+    }
+  },
+  "actions": {
+    "setKnots": {
+      "description": "Replace every knot (and optionally whether it closes).",
+      "payload": {
+        "knots": {
+          "type": "V3[]",
+          "description": "The knots.",
+          "required": true
+        },
+        "closed": {
+          "type": "boolean | undefined",
+          "description": "The closed."
+        }
+      }
+    },
+    "setKnot": {
+      "description": "Move one knot.",
+      "payload": {
+        "index": {
+          "type": "number",
+          "description": "The index.",
+          "required": true
+        },
+        "position": {
+          "type": "V3",
+          "description": "The position.",
+          "required": true
+        }
+      }
+    },
+    "evaluate": {
+      "description": "The point at a normalized distance along the curve (EvaluatePosition / EvaluateTangent).",
+      "payload": {
+        "t": {
+          "type": "number",
+          "description": "The t.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "position": {
+          "type": "[number, number, number]",
+          "description": "The point."
+        },
+        "tangent": {
+          "type": "[number, number, number]",
+          "description": "The unit direction of travel there."
+        },
+        "length": {
+          "type": "number",
+          "description": "The curve's whole length."
+        },
+        "t": {
+          "type": "number",
+          "description": "The distance asked for, wrapped (closed) or clamped (open) to 0–1."
+        }
+      }
+    },
+    "getNearest": {
+      "description": "The point of the curve nearest to a position (SplineUtility.GetNearestPoint), found on the drawing table.",
+      "payload": {
+        "position": {
+          "type": "V3",
+          "description": "The position.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "t": {
+          "type": "number",
+          "description": "Its normalized distance."
+        },
+        "position": {
+          "type": "[number, number, number]",
+          "description": "The point."
+        },
+        "distance": {
+          "type": "number",
+          "description": "How far the position is from it."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "animation",
+    "unity"
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "name": "nav-agent",
+  "class": "NavAgent",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Walks the Thing to a destination over a navmesh (Unity's NavMeshAgent): it asks the navmesh for a path, follows its corners at speed with acceleration, turns to face where it goes, keeps to the ground height, steps aside from nearby agents (avoidance), and asks for a new path now and then so moving obstacles are walked around. It stops within stoppingDistance and calls onArrived.",
+  "platform": "any",
+  "properties": {
+    "speed": {
+      "type": "number",
+      "description": "The speed.",
+      "default": 3.5
+    },
+    "acceleration": {
+      "type": "number",
+      "description": "The acceleration.",
+      "default": 8
+    },
+    "angularSpeed": {
+      "type": "number",
+      "description": "Degrees per second it turns.",
+      "default": 360
+    },
+    "stoppingDistance": {
+      "type": "number",
+      "description": "The stopping distance.",
+      "default": 0.2
+    },
+    "radius": {
+      "type": "number",
+      "description": "The radius.",
+      "default": 0.4
+    },
+    "baseOffset": {
+      "type": "number",
+      "description": "Height of the Thing's position above the ground.",
+      "default": 0
+    },
+    "repathInterval": {
+      "type": "number",
+      "description": "Seconds between new paths while walking.",
+      "default": 0.5
+    },
+    "avoidance": {
+      "type": "number",
+      "description": "How hard it steps aside from other agents (0: never).",
+      "default": 1
+    },
+    "destination": {
+      "type": "Vec3 | null",
+      "description": "Where to go at start (null: stand).",
+      "default": null
+    },
+    "onArrived": {
+      "type": "Handler | null",
+      "description": "Called onArrived({ sender, position }) when it reaches its destination.",
+      "default": null
+    },
+    "navMesh": {
+      "type": "Address",
+      "description": "The nav mesh.",
+      "default": {
+        "thing": "navmesh",
+        "component": "navmesh"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "setDestination": {
+      "description": "Go somewhere (SetDestination).",
+      "payload": {
+        "position": {
+          "type": "Vec3",
+          "description": "The position.",
+          "required": true
+        }
+      }
+    },
+    "stop": {
+      "description": "Stop where it is (isStopped = true), or go on (resume)."
+    },
+    "resume": {
+      "description": "resume."
+    },
+    "warp": {
+      "description": "Jump to a point without walking (Warp).",
+      "payload": {
+        "position": {
+          "type": "Vec3",
+          "description": "The position.",
+          "required": true
+        }
+      }
+    },
+    "setProps": {
+      "description": "Change speed, acceleration, stopping distance, avoidance…",
+      "payload": {
+        "speed": {
+          "type": "number | undefined",
+          "description": "The speed."
+        },
+        "acceleration": {
+          "type": "number | undefined",
+          "description": "The acceleration."
+        },
+        "angularSpeed": {
+          "type": "number | undefined",
+          "description": "Degrees per second it turns."
+        },
+        "stoppingDistance": {
+          "type": "number | undefined",
+          "description": "The stopping distance."
+        },
+        "radius": {
+          "type": "number | undefined",
+          "description": "The radius."
+        },
+        "baseOffset": {
+          "type": "number | undefined",
+          "description": "Height of the Thing's position above the ground."
+        },
+        "repathInterval": {
+          "type": "number | undefined",
+          "description": "Seconds between new paths while walking."
+        },
+        "avoidance": {
+          "type": "number | undefined",
+          "description": "How hard it steps aside from other agents (0: never)."
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer the agent's state.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "hasPath": {
+          "type": "boolean",
+          "description": "It has a path to follow."
+        },
+        "pathPending": {
+          "type": "boolean",
+          "description": "A path was asked for and has not come yet."
+        },
+        "isStopped": {
+          "type": "boolean",
+          "description": "Stopped."
+        },
+        "remainingDistance": {
+          "type": "number",
+          "description": "Distance left along the path."
+        },
+        "velocity": {
+          "type": "Vec3",
+          "description": "Current velocity."
+        },
+        "destination": {
+          "type": "Vec3",
+          "description": "Where it goes (or null)."
+        },
+        "partial": {
+          "type": "boolean",
+          "description": "The path stops short of the destination."
+        },
+        "path": {
+          "type": "Vec3[]",
+          "description": "The corners left."
+        }
+      }
+    },
+    "onPose": {
+      "description": "From the transform: walk one step.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "onPath": {
+      "description": "From the navmesh: the path.",
+      "payload": {
+        "found": {
+          "type": "boolean",
+          "description": "The found.",
+          "required": true
+        },
+        "path": {
+          "type": "Vec3[]",
+          "description": "The path.",
+          "required": true
+        },
+        "partial": {
+          "type": "boolean",
+          "description": "The partial.",
+          "required": true
+        },
+        "plane": {
+          "type": "\"xz\" | \"xy\" | undefined",
+          "description": "The plane."
+        },
+        "context": {
+          "type": "number | undefined",
+          "description": "The context."
+        }
+      }
+    },
+    "onNeighbors": {
+      "description": "From the navmesh: agents nearby (to step aside from) and the ground height here.",
+      "payload": {
+        "neighbors": {
+          "type": "{ position: Vec3; radius: number; }[]",
+          "description": "The neighbors.",
+          "required": true
+        },
+        "ground": {
+          "type": "number | null",
+          "description": "The ground.",
+          "required": true
+        },
+        "plane": {
+          "type": "\"xz\" | \"xy\" | undefined",
+          "description": "The plane."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update",
+    "destroy"
+  ],
+  "tags": [
+    "navigation",
+    "unity"
+  ]
+}

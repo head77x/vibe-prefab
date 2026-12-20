@@ -1,0 +1,258 @@
+{
+  "name": "control",
+  "class": "Control",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "What every control has (Delphi's TControl, and FireMonkey's TControl): its parent control, position and size, alignment (VCL and FMX aligns), margins and anchors, rotation, scale, and opacity, visibility, enabled state, hint, and style overrides (Color, Font…). Put it on every control Thing together with the component that says what the control is (button, edit, panel…). The ui element's id is the Thing id.",
+  "platform": "any",
+  "properties": {
+    "parent": {
+      "type": "string",
+      "description": "Thing id of the parent control (a form, panel, tab page…); \"\" means the top level.",
+      "default": ""
+    },
+    "align": {
+      "type": "Align",
+      "description": "\"none\" keeps left/top/width/height; \"top\", \"bottom\", \"left\", \"right\", \"client\" dock inside the parent; \"center\", \"fit\", \"scale\" (TScaledLayout), and \"contents\" are FireMonkey's.",
+      "default": "none"
+    },
+    "margins": {
+      "type": "Margins",
+      "description": "Space kept around the control when it is aligned (FMX Margins).",
+      "default": {}
+    },
+    "anchors": {
+      "type": "Anchor[]",
+      "description": "Edges kept for align \"none\" (Anchors). With \"right\", `right` is the distance to the right edge.",
+      "default": [
+        "left",
+        "top"
+      ]
+    },
+    "right": {
+      "type": "number",
+      "description": "The right.",
+      "default": 0
+    },
+    "bottom": {
+      "type": "number",
+      "description": "The bottom.",
+      "default": 0
+    },
+    "rotationAngle": {
+      "type": "number",
+      "description": "Degrees, clockwise, around the center (FMX RotationAngle).",
+      "default": 0
+    },
+    "scale": {
+      "type": "number",
+      "description": "Size multiplier around the center (FMX Scale).",
+      "default": 1
+    },
+    "opacity": {
+      "type": "number",
+      "description": "0 (invisible, still taking space) to 1 (FMX Opacity).",
+      "default": 1
+    },
+    "left": {
+      "type": "number",
+      "description": "The left.",
+      "default": 0
+    },
+    "top": {
+      "type": "number",
+      "description": "The top.",
+      "default": 0
+    },
+    "width": {
+      "type": "number",
+      "description": "The width.",
+      "default": 120
+    },
+    "height": {
+      "type": "number",
+      "description": "The height.",
+      "default": 28
+    },
+    "visible": {
+      "type": "boolean",
+      "description": "The visible.",
+      "default": true
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "The enabled.",
+      "default": true
+    },
+    "hint": {
+      "type": "string",
+      "description": "Tooltip text.",
+      "default": ""
+    },
+    "style": {
+      "type": "Record<string, string>",
+      "description": "CSS overrides, such as { color: \"#c00\", \"font-weight\": \"600\", background: \"#ffe\" }.",
+      "default": {}
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setBounds": {
+      "description": "set bounds.",
+      "payload": {
+        "left": {
+          "type": "number | undefined",
+          "description": "The left."
+        },
+        "top": {
+          "type": "number | undefined",
+          "description": "The top."
+        },
+        "width": {
+          "type": "number | undefined",
+          "description": "The width."
+        },
+        "height": {
+          "type": "number | undefined",
+          "description": "The height."
+        }
+      }
+    },
+    "setAlign": {
+      "description": "set align.",
+      "payload": {
+        "align": {
+          "type": "Align",
+          "description": "The align.",
+          "required": true
+        }
+      }
+    },
+    "setVisible": {
+      "description": "set visible.",
+      "payload": {
+        "visible": {
+          "type": "boolean",
+          "description": "The visible.",
+          "required": true
+        }
+      }
+    },
+    "show": {
+      "description": "show."
+    },
+    "hide": {
+      "description": "hide."
+    },
+    "setEnabled": {
+      "description": "set enabled.",
+      "payload": {
+        "enabled": {
+          "type": "boolean",
+          "description": "The enabled.",
+          "required": true
+        }
+      }
+    },
+    "setParent": {
+      "description": "set parent.",
+      "payload": {
+        "parent": {
+          "type": "string",
+          "description": "The parent.",
+          "required": true
+        }
+      }
+    },
+    "setMargins": {
+      "description": "set margins.",
+      "payload": {
+        "margins": {
+          "type": "Margins",
+          "description": "The margins.",
+          "required": true
+        }
+      }
+    },
+    "setAnchors": {
+      "description": "set anchors.",
+      "payload": {
+        "anchors": {
+          "type": "Anchor[]",
+          "description": "The anchors.",
+          "required": true
+        },
+        "right": {
+          "type": "number | undefined",
+          "description": "The right."
+        },
+        "bottom": {
+          "type": "number | undefined",
+          "description": "The bottom."
+        }
+      }
+    },
+    "setTransform": {
+      "description": "Change rotation, scale, or opacity (animations drive these).",
+      "payload": {
+        "rotationAngle": {
+          "type": "number | undefined",
+          "description": "The rotation angle."
+        },
+        "scale": {
+          "type": "number | undefined",
+          "description": "The scale."
+        },
+        "opacity": {
+          "type": "number | undefined",
+          "description": "The opacity."
+        }
+      }
+    },
+    "setHint": {
+      "description": "set hint.",
+      "payload": {
+        "hint": {
+          "type": "string",
+          "description": "The hint.",
+          "required": true
+        }
+      }
+    },
+    "setStyle": {
+      "description": "set style.",
+      "payload": {
+        "style": {
+          "type": "Record<string, string | null>",
+          "description": "The style.",
+          "required": true
+        }
+      }
+    },
+    "getBounds": {
+      "description": "Answer the laid-out bounds, visibility, and value (asks the ui, which answers the reply directly).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl"
+  ]
+}

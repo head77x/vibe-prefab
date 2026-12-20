@@ -1,0 +1,100 @@
+{
+  "name": "offline-shell",
+  "class": "OfflineShell",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Makes a page open without a network. It registers the Service Worker an offline build ships beside its HTML (sw.js; see tools/single-html.mjs), which keeps the app's files cached, and reports how that stands: offline ready, a newer build waiting (applyUpdate switches to it and reloads the page), and whether the browser offers to install the page as an app (install). Service Workers need a page over http or https; opened from file:// it reports supported: false and does nothing, since the HTML is already a local file there.",
+  "platform": "browser",
+  "properties": {
+    "scriptURL": {
+      "type": "string",
+      "description": "The worker script, relative to the page.",
+      "default": "sw.js"
+    },
+    "reloadOnUpdate": {
+      "type": "boolean",
+      "description": "Reload the page when applyUpdate has switched to the newer build.",
+      "default": true
+    },
+    "onStatus": {
+      "type": "Handler | null",
+      "description": "Sent whenever the status changes: { sender, supported, reason?, offlineReady, updateReady, installable }.",
+      "default": null
+    },
+    "serviceWorker": {
+      "type": "ServiceWorkerContainerLike | null",
+      "description": "navigator.serviceWorker; null means the browser's. Tests pass a fake.",
+      "default": null
+    },
+    "page": {
+      "type": "PageLike | null",
+      "description": "The page (location and events); null means the browser's window. Tests pass a fake.",
+      "default": null
+    }
+  },
+  "actions": {
+    "getStatus": {
+      "description": "Answer where the shell stands.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "supported": {
+          "type": "boolean",
+          "description": "Service Workers can run here."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why not, when unsupported."
+        },
+        "offlineReady": {
+          "type": "boolean",
+          "description": "The app's files are cached; the page opens offline."
+        },
+        "updateReady": {
+          "type": "boolean",
+          "description": "A newer build waits for applyUpdate."
+        },
+        "installable": {
+          "type": "boolean",
+          "description": "The browser offers to install the page as an app."
+        }
+      }
+    },
+    "checkForUpdate": {
+      "description": "Ask the server for a newer build now (browsers also check on their own)."
+    },
+    "applyUpdate": {
+      "description": "Switch to the newer build that waits; the page reloads into it when reloadOnUpdate is true."
+    },
+    "install": {
+      "description": "Show the browser's install prompt, when it offers one.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "outcome": {
+          "type": "string",
+          "description": "\"accepted\" or \"dismissed\"."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead when the browser offers no install prompt now."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "offline",
+    "pwa"
+  ]
+}

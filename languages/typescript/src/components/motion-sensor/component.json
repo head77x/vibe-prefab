@@ -1,0 +1,70 @@
+{
+  "name": "motion-sensor",
+  "class": "MotionSensor",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "How the device moves (FireMonkey's TMotionSensor): acceleration with and without gravity (m/s²) and rotation rate (°/s), from devicemotion. While active it reports at most every `interval` ms. On iOS, call requestPermission from a button click first.",
+  "platform": "browser",
+  "properties": {
+    "active": {
+      "type": "boolean",
+      "description": "The active.",
+      "default": false
+    },
+    "interval": {
+      "type": "number",
+      "description": "Smallest time between reports, in ms (UpdateInterval).",
+      "default": 100
+    },
+    "target": {
+      "type": "Target | null",
+      "description": "Where devicemotion events come from; null means the window.",
+      "default": null
+    },
+    "onDataChanged": {
+      "type": "Handler | null",
+      "description": "{ sender, acceleration: {x,y,z}, gravity: {x,y,z}, rotation: {alpha,beta,gamma} }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "The on error.",
+      "default": null
+    }
+  },
+  "actions": {
+    "setActive": {
+      "description": "set active.",
+      "payload": {
+        "active": {
+          "type": "boolean",
+          "description": "The active.",
+          "required": true
+        }
+      }
+    },
+    "requestPermission": {
+      "description": "Ask to read motion (needed on iOS, from a click).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "granted": {
+          "type": "boolean",
+          "description": "Allowed."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "fmx",
+    "sensor"
+  ]
+}

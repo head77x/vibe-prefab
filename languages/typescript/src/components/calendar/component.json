@@ -1,0 +1,147 @@
+{
+  "name": "calendar",
+  "class": "Calendar",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A month of days to pick a date from (Delphi's TMonthCalendar and TCalendarView). The arrows show the month before and after. Dates are ISO text, such as \"2026-11-29\".",
+  "platform": "any",
+  "properties": {
+    "date": {
+      "type": "string",
+      "description": "The picked date; \"\" means today is shown and none is picked.",
+      "default": ""
+    },
+    "firstDayOfWeek": {
+      "type": "number",
+      "description": "First day of the week: 0 Sunday, 1 Monday.",
+      "default": 0
+    },
+    "dayNames": {
+      "type": "string[]",
+      "description": "Short day names, Sunday first.",
+      "default": [
+        "Su",
+        "Mo",
+        "Tu",
+        "We",
+        "Th",
+        "Fr",
+        "Sa"
+      ]
+    },
+    "monthNames": {
+      "type": "string[]",
+      "description": "Month names, January first.",
+      "default": [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December"
+      ]
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent when a date is picked: { sender, date }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setDate": {
+      "description": "set date.",
+      "payload": {
+        "date": {
+          "type": "string",
+          "description": "The date.",
+          "required": true
+        }
+      }
+    },
+    "nextMonth": {
+      "description": "next month."
+    },
+    "prevMonth": {
+      "description": "prev month."
+    },
+    "uiEvent": {
+      "description": "From the ui: a day or an arrow was clicked.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "win32",
+    "win10"
+  ]
+}

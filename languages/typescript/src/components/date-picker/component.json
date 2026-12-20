@@ -1,0 +1,120 @@
+{
+  "name": "date-picker",
+  "class": "DatePicker",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A field that picks a date, a time, or both (Delphi's TDateTimePicker; TDatePicker and TTimePicker from Windows 10 controls). Values are ISO text: \"2026-11-29\", \"14:30\", \"2026-11-29T14:30\".",
+  "platform": "any",
+  "properties": {
+    "kind": {
+      "type": "\"date\" | \"time\" | \"datetime\"",
+      "description": "The kind.",
+      "default": "date"
+    },
+    "value": {
+      "type": "string",
+      "description": "The picked value as ISO text; \"\" means none.",
+      "default": ""
+    },
+    "min": {
+      "type": "string",
+      "description": "Earliest and latest allowed values; \"\" means no limit.",
+      "default": ""
+    },
+    "max": {
+      "type": "string",
+      "description": "The max.",
+      "default": ""
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent when the value changes: { sender, value }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setValue": {
+      "description": "set value.",
+      "payload": {
+        "value": {
+          "type": "string",
+          "description": "The value.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a value was picked.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "win32",
+    "win10"
+  ]
+}

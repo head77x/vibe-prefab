@@ -1,0 +1,88 @@
+{
+  "name": "progress",
+  "class": "Progress",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Shows how far along something is (Delphi's TProgressBar; style \"marquee\" for an unknown amount, and \"spinner\" for TActivityIndicator).",
+  "platform": "any",
+  "properties": {
+    "min": {
+      "type": "number",
+      "description": "The min.",
+      "default": 0
+    },
+    "max": {
+      "type": "number",
+      "description": "The max.",
+      "default": 100
+    },
+    "position": {
+      "type": "number",
+      "description": "The position.",
+      "default": 0
+    },
+    "step": {
+      "type": "number",
+      "description": "How far stepIt moves (Step).",
+      "default": 10
+    },
+    "style": {
+      "type": "\"normal\" | \"marquee\" | \"spinner\"",
+      "description": "The style.",
+      "default": "normal"
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setPosition": {
+      "description": "set position.",
+      "payload": {
+        "position": {
+          "type": "number",
+          "description": "The position.",
+          "required": true
+        }
+      }
+    },
+    "stepBy": {
+      "description": "Move by delta (StepBy).",
+      "payload": {
+        "delta": {
+          "type": "number",
+          "description": "The delta.",
+          "required": true
+        }
+      }
+    },
+    "stepIt": {
+      "description": "Move by step (StepIt)."
+    },
+    "setStyle": {
+      "description": "set style.",
+      "payload": {
+        "style": {
+          "type": "\"normal\" | \"marquee\" | \"spinner\"",
+          "description": "The style.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "win32",
+    "win10"
+  ]
+}

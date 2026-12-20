@@ -1,0 +1,105 @@
+{
+  "name": "color-picker",
+  "class": "ColorPicker",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Picks a color (Delphi's TColorBox, TColorListBox, and TColorDialog). Colors are \"#rrggbb\".",
+  "platform": "any",
+  "properties": {
+    "color": {
+      "type": "string",
+      "description": "The color.",
+      "default": "#000000"
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent when a color is picked: { sender, color }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setColor": {
+      "description": "set color.",
+      "payload": {
+        "color": {
+          "type": "string",
+          "description": "The color.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a color was picked.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "additional",
+    "dialogs"
+  ]
+}

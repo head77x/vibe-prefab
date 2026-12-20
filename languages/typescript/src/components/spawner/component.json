@@ -1,0 +1,99 @@
+{
+  "name": "spawner",
+  "class": "Spawner",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Spawns weighted random prefabs along a line, faster as difficulty rises over rampTime. Uses a Random component.",
+  "platform": "any",
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "description": "Spawning on.",
+      "default": true
+    },
+    "choices": {
+      "type": "{ prefab, weight, grow? }[]",
+      "description": "Prefabs and weights (grow is added at full difficulty).",
+      "default": []
+    },
+    "xMin": {
+      "type": "number",
+      "description": "Left end.",
+      "default": -5
+    },
+    "xMax": {
+      "type": "number",
+      "description": "Right end.",
+      "default": 5
+    },
+    "y": {
+      "type": "number",
+      "description": "Spawn height.",
+      "default": 10
+    },
+    "startInterval": {
+      "type": "number",
+      "description": "Seconds between spawns at difficulty 0.",
+      "default": 1.1
+    },
+    "minInterval": {
+      "type": "number",
+      "description": "Seconds at full difficulty.",
+      "default": 0.3
+    },
+    "rampTime": {
+      "type": "number",
+      "description": "Seconds to reach full difficulty.",
+      "default": 90
+    },
+    "jitter": {
+      "type": "number",
+      "description": "Random interval variation (0 to 1).",
+      "default": 0.3
+    },
+    "firstDelay": {
+      "type": "number",
+      "description": "Seconds before the first spawn.",
+      "default": 1
+    },
+    "random": {
+      "type": "Address",
+      "description": "The Random component.",
+      "default": {
+        "component": "random"
+      }
+    }
+  },
+  "actions": {
+    "setEnabled": {
+      "description": "Turn spawning on or off.",
+      "payload": {
+        "enabled": {
+          "type": "boolean",
+          "description": "On or off.",
+          "required": true
+        }
+      }
+    },
+    "restart": {
+      "description": "Back to difficulty 0 and the first delay."
+    },
+    "onRandom": {
+      "description": "Internal reply handler: random numbers for one spawn.",
+      "payload": {
+        "values": {
+          "type": "number[]",
+          "description": "Three numbers."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "game",
+    "spawn"
+  ]
+}

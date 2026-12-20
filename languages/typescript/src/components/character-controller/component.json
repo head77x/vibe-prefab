@@ -1,0 +1,196 @@
+{
+  "name": "character-controller",
+  "class": "CharacterController",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Moves a character that walks into walls instead of through them and is not pushed around by physics (Unity's CharacterController). It is a kinematic capsule in the physics world. move goes a distance now (Move); simpleMove walks at a speed with gravity, in m/s (SimpleMove); jump leaves the ground. It knows whether it stands on something (isGrounded), and broadcasts onControllerColliderHit({ other }) to its Thing when it bumps into a collider.",
+  "platform": "any",
+  "properties": {
+    "radius": {
+      "type": "number",
+      "description": "The radius.",
+      "default": 0.4
+    },
+    "height": {
+      "type": "number",
+      "description": "The height.",
+      "default": 1.8
+    },
+    "stepOffset": {
+      "type": "number",
+      "description": "Highest step it walks up (stepOffset).",
+      "default": 0.3
+    },
+    "layer": {
+      "type": "string",
+      "description": "The layer.",
+      "default": "player"
+    },
+    "gravity": {
+      "type": "number",
+      "description": "Fall acceleration for simpleMove and jump.",
+      "default": 9.81
+    },
+    "world": {
+      "type": "Address",
+      "description": "The world.",
+      "default": {
+        "thing": "physics",
+        "component": "world"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "onPose": {
+      "description": "From the transform: the starting pose; the character joins the world.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "move": {
+      "description": "Move by a distance now (Move).",
+      "payload": {
+        "motion": {
+          "type": "Vec3",
+          "description": "The motion.",
+          "required": true
+        }
+      }
+    },
+    "simpleMove": {
+      "description": "Walk at a speed (x and z, m/s) with gravity, every update until changed (SimpleMove).",
+      "payload": {
+        "speed": {
+          "type": "Vec3",
+          "description": "The speed.",
+          "required": true
+        }
+      }
+    },
+    "jump": {
+      "description": "Leave the ground with an upward speed (only while grounded).",
+      "payload": {
+        "speed": {
+          "type": "number | undefined",
+          "description": "The speed."
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer whether the character stands on something.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "grounded": {
+          "type": "boolean",
+          "description": "isGrounded."
+        }
+      }
+    },
+    "onMoved": {
+      "description": "From the world: where the move ended.",
+      "payload": {
+        "position": {
+          "type": "Vec3",
+          "description": "The position.",
+          "required": true
+        },
+        "grounded": {
+          "type": "boolean",
+          "description": "The grounded.",
+          "required": true
+        },
+        "ceiling": {
+          "type": "boolean | undefined",
+          "description": "The ceiling."
+        },
+        "hits": {
+          "type": "string[] | undefined",
+          "description": "The hits."
+        }
+      }
+    },
+    "onContact": {
+      "description": "From the world: contacts with triggers and bodies (passed on like a collider's).",
+      "payload": {
+        "kind": {
+          "type": "string",
+          "description": "The kind.",
+          "required": true
+        },
+        "trigger": {
+          "type": "boolean",
+          "description": "The trigger.",
+          "required": true
+        },
+        "other": {
+          "type": "string",
+          "description": "The other.",
+          "required": true
+        },
+        "otherLayer": {
+          "type": "string",
+          "description": "The other layer.",
+          "required": true
+        }
+      }
+    },
+    "onBodyState": {
+      "description": "From the world: a body state (kinematic: unchanged)."
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update",
+    "destroy"
+  ],
+  "tags": [
+    "physics",
+    "unity"
+  ]
+}

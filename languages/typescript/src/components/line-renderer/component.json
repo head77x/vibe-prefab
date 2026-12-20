@@ -1,0 +1,174 @@
+{
+  "name": "line-renderer",
+  "class": "LineRenderer",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Draws a line through points (Unity's LineRenderer), or the path the Thing just moved along (its TrailRenderer, with trail on): the trail keeps positions for trailTime seconds, adding one each time the Thing moves minVertexDistance. Points are in world space, or relative to the Thing with useWorldSpace off.",
+  "platform": "any",
+  "properties": {
+    "points": {
+      "type": "Vec3[]",
+      "description": "The points.",
+      "default": []
+    },
+    "useWorldSpace": {
+      "type": "boolean",
+      "description": "The use world space.",
+      "default": true
+    },
+    "loop": {
+      "type": "boolean",
+      "description": "Join the last point back to the first (Loop).",
+      "default": false
+    },
+    "width": {
+      "type": "number",
+      "description": "The width.",
+      "default": 0.1
+    },
+    "color": {
+      "type": "string",
+      "description": "The color.",
+      "default": "#ffffff"
+    },
+    "emissive": {
+      "type": "string",
+      "description": "The emissive.",
+      "default": "#000000"
+    },
+    "opacity": {
+      "type": "number",
+      "description": "The opacity.",
+      "default": 1
+    },
+    "unlit": {
+      "type": "boolean",
+      "description": "The unlit.",
+      "default": true
+    },
+    "trail": {
+      "type": "boolean",
+      "description": "Follow the Thing's motion instead of drawing points (TrailRenderer).",
+      "default": false
+    },
+    "trailTime": {
+      "type": "number",
+      "description": "How long a trail point lasts, in seconds (Time).",
+      "default": 1
+    },
+    "minVertexDistance": {
+      "type": "number",
+      "description": "Distance the Thing moves before the trail adds a point.",
+      "default": 0.1
+    },
+    "renderer": {
+      "type": "Address",
+      "description": "The renderer.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "setPoints": {
+      "description": "set points.",
+      "payload": {
+        "points": {
+          "type": "Vec3[]",
+          "description": "The points.",
+          "required": true
+        }
+      }
+    },
+    "setPosition": {
+      "description": "Move one point (SetPosition).",
+      "payload": {
+        "index": {
+          "type": "number",
+          "description": "The index.",
+          "required": true
+        },
+        "position": {
+          "type": "Vec3",
+          "description": "The position.",
+          "required": true
+        }
+      }
+    },
+    "clearTrail": {
+      "description": "Forget the trail so far (TrailRenderer.Clear)."
+    },
+    "setLook": {
+      "description": "set look.",
+      "payload": {
+        "color": {
+          "type": "string | undefined",
+          "description": "The color."
+        },
+        "width": {
+          "type": "number | undefined",
+          "description": "The width."
+        },
+        "opacity": {
+          "type": "number | undefined",
+          "description": "The opacity."
+        }
+      }
+    },
+    "onPose": {
+      "description": "From the transform: draw.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "rendering",
+    "unity"
+  ]
+}

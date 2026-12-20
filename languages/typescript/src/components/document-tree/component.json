@@ -1,0 +1,115 @@
+{
+  "name": "document-tree",
+  "version": "0.1.0",
+  "language": "typescript",
+  "class": "DocumentTree",
+  "description": "An editable tree of typed nodes with properties. Operations apply all-or-nothing as one undo step; listeners hear onChanged({ tree, canUndo, canRedo }).",
+  "platform": "any",
+  "properties": {
+    "root": {
+      "type": "NewNode",
+      "description": "The starting tree.",
+      "default": {
+        "id": "root",
+        "type": "root"
+      }
+    },
+    "historyLimit": {
+      "type": "number",
+      "description": "Undo steps kept.",
+      "default": 100
+    },
+    "listeners": {
+      "type": "Address[]",
+      "description": "Told onChanged({ tree, canUndo, canRedo }) after every change.",
+      "default": []
+    }
+  },
+  "actions": {
+    "apply": {
+      "description": "Apply insert / remove / move / update operations as one step.",
+      "payload": {
+        "ops": {
+          "type": "TreeOp[]",
+          "description": "Operations, applied in order.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer."
+        }
+      },
+      "replies": {
+        "ids": {
+          "type": "string[]",
+          "description": "Ids of inserted nodes, in order."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead of the result on failure."
+        }
+      }
+    },
+    "get": {
+      "description": "A snapshot of a subtree (the whole tree by default).",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "Node id."
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer."
+        }
+      },
+      "replies": {
+        "node": {
+          "type": "TreeNode",
+          "description": "Nested snapshot."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead of the result on failure."
+        }
+      }
+    },
+    "load": {
+      "description": "Replace the whole tree and clear the undo history.",
+      "payload": {
+        "tree": {
+          "type": "NewNode",
+          "description": "The new tree.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer."
+        }
+      },
+      "replies": {
+        "loaded": {
+          "type": "boolean",
+          "description": "True when loaded."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead of the result on failure."
+        }
+      }
+    },
+    "undo": {
+      "description": "Go back one step."
+    },
+    "redo": {
+      "description": "Go forward one step."
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "document",
+    "editor",
+    "undo"
+  ]
+}

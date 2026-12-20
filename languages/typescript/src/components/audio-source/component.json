@@ -1,0 +1,277 @@
+{
+  "name": "audio-source",
+  "class": "AudioSource",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Plays a sound from the Thing (Unity's AudioSource, with its filter components folded in as `filters`: AudioLowPassFilter, AudioHighPassFilter, AudioEchoFilter, AudioDistortionFilter, AudioReverbFilter). With spatialBlend 1 the sound comes from the Thing's position, fading between minDistance and maxDistance; with 0 it plays flat. It follows the transform while it moves.",
+  "platform": "any",
+  "properties": {
+    "clip": {
+      "type": "string",
+      "description": "The sound: a URL, a data: URL, or an \"asset:<id>\" reference resolved through assets.",
+      "default": ""
+    },
+    "volume": {
+      "type": "number",
+      "description": "The volume.",
+      "default": 1
+    },
+    "pitch": {
+      "type": "number",
+      "description": "Playback speed (and so pitch); 2 is an octave up.",
+      "default": 1
+    },
+    "loop": {
+      "type": "boolean",
+      "description": "The loop.",
+      "default": false
+    },
+    "mute": {
+      "type": "boolean",
+      "description": "The mute.",
+      "default": false
+    },
+    "playOnAwake": {
+      "type": "boolean",
+      "description": "The play on awake.",
+      "default": true
+    },
+    "spatialBlend": {
+      "type": "number",
+      "description": "0: 2D (flat), 1: 3D (positioned).",
+      "default": 0
+    },
+    "minDistance": {
+      "type": "number",
+      "description": "The min distance.",
+      "default": 1
+    },
+    "maxDistance": {
+      "type": "number",
+      "description": "The max distance.",
+      "default": 500
+    },
+    "rolloff": {
+      "type": "\"linear\" | \"logarithmic\"",
+      "description": "The rolloff.",
+      "default": "logarithmic"
+    },
+    "group": {
+      "type": "string",
+      "description": "The mixer group it plays through (AudioMixerGroup).",
+      "default": "master"
+    },
+    "filters": {
+      "type": "AudioFilter[]",
+      "description": "The filters.",
+      "default": []
+    },
+    "clipLength": {
+      "type": "number",
+      "description": "Seconds, when known in advance (otherwise the audio output finds it).",
+      "default": 0
+    },
+    "onEnded": {
+      "type": "Handler | null",
+      "description": "Called when a clip that does not loop finishes: onEnded({ sender }).",
+      "default": null
+    },
+    "audio": {
+      "type": "Address",
+      "description": "The audio.",
+      "default": {
+        "thing": "audio",
+        "component": "audio"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    },
+    "assets": {
+      "type": "Address | null",
+      "description": "The asset library that resolves \"asset:<id>\" clips.",
+      "default": {
+        "thing": "assets",
+        "component": "assets"
+      }
+    }
+  },
+  "actions": {
+    "onPose": {
+      "description": "From the transform: where the sound comes from.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "play": {
+      "description": "play.",
+      "payload": {
+        "time": {
+          "type": "number | undefined",
+          "description": "The time."
+        }
+      }
+    },
+    "pause": {
+      "description": "pause."
+    },
+    "unpause": {
+      "description": "Continue after pause (UnPause)."
+    },
+    "stop": {
+      "description": "stop."
+    },
+    "playOneShot": {
+      "description": "Play a clip once on top of whatever plays (PlayOneShot), from this Thing's position when 3D.",
+      "payload": {
+        "clip": {
+          "type": "string | undefined",
+          "description": "The clip."
+        },
+        "volume": {
+          "type": "number | undefined",
+          "description": "The volume."
+        }
+      }
+    },
+    "setProps": {
+      "description": "Change any properties (volume, pitch, mute, filters, clip…); a new clip restarts if it was playing.",
+      "payload": {
+        "clip": {
+          "type": "string | undefined",
+          "description": "The sound: a URL, a data: URL, or an \"asset:<id>\" reference resolved through assets."
+        },
+        "volume": {
+          "type": "number | undefined",
+          "description": "The volume."
+        },
+        "pitch": {
+          "type": "number | undefined",
+          "description": "Playback speed (and so pitch); 2 is an octave up."
+        },
+        "loop": {
+          "type": "boolean | undefined",
+          "description": "The loop."
+        },
+        "mute": {
+          "type": "boolean | undefined",
+          "description": "The mute."
+        },
+        "spatialBlend": {
+          "type": "number | undefined",
+          "description": "0: 2D (flat), 1: 3D (positioned)."
+        },
+        "minDistance": {
+          "type": "number | undefined",
+          "description": "The min distance."
+        },
+        "maxDistance": {
+          "type": "number | undefined",
+          "description": "The max distance."
+        },
+        "rolloff": {
+          "type": "\"linear\" | \"logarithmic\" | undefined",
+          "description": "The rolloff."
+        },
+        "group": {
+          "type": "string | undefined",
+          "description": "The mixer group it plays through (AudioMixerGroup)."
+        },
+        "filters": {
+          "type": "AudioFilter[] | undefined",
+          "description": "The filters."
+        },
+        "clipLength": {
+          "type": "number | undefined",
+          "description": "Seconds, when known in advance (otherwise the audio output finds it)."
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer whether it plays and how loud it is where the listener is.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "playing": {
+          "type": "boolean",
+          "description": "Playing."
+        },
+        "time": {
+          "type": "number",
+          "description": "Seconds played."
+        },
+        "gain": {
+          "type": "number",
+          "description": "Effective gain."
+        },
+        "pan": {
+          "type": "number",
+          "description": "−1 … 1."
+        }
+      }
+    },
+    "onAsset": {
+      "description": "From the asset library: the URL behind an \"asset:<id>\" clip. A clip that was waiting to play starts now.",
+      "payload": {
+        "urls": {
+          "type": "Record<string, string> | undefined",
+          "description": "The urls."
+        }
+      }
+    },
+    "onSourceEnded": {
+      "description": "From the audio output: the clip finished."
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update",
+    "destroy"
+  ],
+  "tags": [
+    "audio",
+    "unity"
+  ]
+}

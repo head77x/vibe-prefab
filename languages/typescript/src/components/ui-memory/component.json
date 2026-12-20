@@ -1,0 +1,442 @@
+{
+  "name": "ui-memory",
+  "class": "UiMemory",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A ui that keeps the element tree in memory instead of drawing. Implements the ui interface; for headless tests of controls. Layout is computed with the same alignLayout rules as ui-dom. inspect answers the whole recorded element so tests can check attributes, styles, content nodes, and drawing commands.",
+  "platform": "any",
+  "implements": [
+    "ui"
+  ],
+  "properties": {
+    "width": {
+      "type": "number",
+      "description": "Size of the top level (the \"screen\"), in pixels.",
+      "default": 1024
+    },
+    "height": {
+      "type": "number",
+      "description": "The height.",
+      "default": 768
+    }
+  },
+  "actions": {
+    "mount": {
+      "description": "mount.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "tag": {
+          "type": "string",
+          "description": "The tag.",
+          "required": true
+        },
+        "attrs": {
+          "type": "Record<string, string> | undefined",
+          "description": "The attrs."
+        }
+      }
+    },
+    "unmount": {
+      "description": "unmount.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "setParent": {
+      "description": "set parent.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "parent": {
+          "type": "string | null",
+          "description": "The parent.",
+          "required": true
+        }
+      }
+    },
+    "attrs": {
+      "description": "attrs.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "attrs": {
+          "type": "Record<string, string | null>",
+          "description": "The attrs.",
+          "required": true
+        }
+      }
+    },
+    "style": {
+      "description": "style.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "style": {
+          "type": "Record<string, string | null>",
+          "description": "The style.",
+          "required": true
+        }
+      }
+    },
+    "text": {
+      "description": "text.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "content": {
+      "description": "content.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "nodes": {
+          "type": "UiNode[]",
+          "description": "The nodes.",
+          "required": true
+        }
+      }
+    },
+    "layout": {
+      "description": "layout.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "left": {
+          "type": "number | undefined",
+          "description": "The left."
+        },
+        "top": {
+          "type": "number | undefined",
+          "description": "The top."
+        },
+        "width": {
+          "type": "number | undefined",
+          "description": "The width."
+        },
+        "height": {
+          "type": "number | undefined",
+          "description": "The height."
+        },
+        "scale": {
+          "type": "number | undefined",
+          "description": "The scale."
+        },
+        "align": {
+          "type": "Align | undefined",
+          "description": "The align."
+        },
+        "visible": {
+          "type": "boolean | undefined",
+          "description": "The visible."
+        },
+        "margins": {
+          "type": "Margins | undefined",
+          "description": "The margins."
+        },
+        "anchors": {
+          "type": "Anchor[] | undefined",
+          "description": "Default left and top. With right (and not left), the control keeps `right` px from the right edge; with both, it stretches. Same for top / bottom."
+        },
+        "right": {
+          "type": "number | undefined",
+          "description": "The right."
+        },
+        "bottom": {
+          "type": "number | undefined",
+          "description": "The bottom."
+        }
+      }
+    },
+    "container": {
+      "description": "container.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "container": {
+          "type": "Container",
+          "description": "The container.",
+          "required": true
+        }
+      }
+    },
+    "setValue": {
+      "description": "set value.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "The value."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        }
+      }
+    },
+    "focus": {
+      "description": "focus.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "draw": {
+      "description": "draw.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "commands": {
+          "type": "DrawCommand[]",
+          "description": "The commands.",
+          "required": true
+        }
+      }
+    },
+    "media": {
+      "description": "Records media commands; capture answers a tiny fixed image, camera always succeeds.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "command": {
+          "type": "MediaCommand",
+          "description": "The command.",
+          "required": true
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "The time."
+        },
+        "volume": {
+          "type": "number | undefined",
+          "description": "The volume."
+        },
+        "muted": {
+          "type": "boolean | undefined",
+          "description": "The muted."
+        },
+        "facing": {
+          "type": "string | undefined",
+          "description": "The facing."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "listen": {
+      "description": "Keep a listener (prevent and preventKeys mean nothing without a browser).",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "to": {
+          "type": "ResolvedAddress",
+          "description": "The to.",
+          "required": true
+        },
+        "action": {
+          "type": "string",
+          "description": "The action.",
+          "required": true
+        },
+        "selector": {
+          "type": "string | undefined",
+          "description": "The selector."
+        },
+        "prevent": {
+          "type": "boolean | undefined",
+          "description": "The prevent."
+        },
+        "preventKeys": {
+          "type": "string[] | undefined",
+          "description": "The prevent keys."
+        }
+      }
+    },
+    "dispatch": {
+      "description": "dispatch.",
+      "payload": {
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        },
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "get": {
+      "description": "get.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "hitTest": {
+      "description": "The elements under a point, by their boxes (see the ui interface).",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "ids": {
+          "type": "string[]",
+          "description": "Element ids, topmost first."
+        }
+      }
+    },
+    "inspect": {
+      "description": "inspect.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "ui",
+    "test"
+  ]
+}

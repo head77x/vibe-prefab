@@ -1,0 +1,267 @@
+{
+  "name": "asset-library",
+  "class": "AssetLibrary",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "An app's resources by id. It reads an asset manifest (a separate JSON file, or given inline) and answers the URL to use for each id, so the rest of the program names resources as \"asset:<id>\" and never needs to know where they live. Requests that arrive before the manifest has loaded wait for it. An asset resolves to its remote URL, or, when storage holds a finished copy made from the same manifest entry (same url, size, and hash), to a blob: URL that reads that copy from local storage. So an app works from the network as it is, and once the user has downloaded its assets it reads them from disk; a file whose entry changed in a newer manifest goes back to its remote URL until it is downloaded again. A download also saves the manifest, so a page that opens without a network still finds its assets. download saves copies of the assets into a storage component (storage-opfs over https, storage-indexeddb from file://): it asks the storage to keep its data, checks there is room, fetches each file in ranges of chunkSize bytes, appends them, reports progress, picks up an interrupted file where it stopped, and checks each finished file's size and SHA-256 against the manifest. Files already saved and unchanged are skipped.",
+  "platform": "any",
+  "properties": {
+    "manifestURL": {
+      "type": "string",
+      "description": "Where the manifest JSON is; loaded at start through the http component. \"\" means use manifest.",
+      "default": ""
+    },
+    "manifest": {
+      "type": "AssetManifest | null",
+      "description": "The manifest itself, when it is not loaded from manifestURL.",
+      "default": null
+    },
+    "http": {
+      "type": "Address",
+      "description": "The http component that loads manifestURL (http-fetch for the network, http-memory offline).",
+      "default": {
+        "component": "http"
+      }
+    },
+    "onReady": {
+      "type": "Handler | null",
+      "description": "Sent when a manifest is ready: { sender, version, count, stored? } (stored: the saved one, because the URL could not be loaded).",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "Sent when a manifest cannot be loaded or is invalid: { sender, url, error }.",
+      "default": null
+    },
+    "storage": {
+      "type": "Address | null",
+      "description": "The storage component that holds downloaded copies; null means download is not available.",
+      "default": null
+    },
+    "chunkSize": {
+      "type": "number",
+      "description": "Bytes fetched per range request while downloading.",
+      "default": 4194304
+    },
+    "onProgress": {
+      "type": "Handler | null",
+      "description": "Sent after every downloaded piece: { sender, id, loaded, total, done, need } (bytes; total is null when the manifest has no size).",
+      "default": null
+    },
+    "onDownloaded": {
+      "type": "Handler | null",
+      "description": "Sent when a download ends: { sender, downloaded, skipped, error? }.",
+      "default": null
+    },
+    "useLocalCopies": {
+      "type": "boolean",
+      "description": "Use finished local copies (as blob: URLs) when storage has them; false always answers remote URLs.",
+      "default": true
+    }
+  },
+  "actions": {
+    "load": {
+      "description": "Load a manifest from a URL, or use one given inline; it replaces the current one. When the URL cannot be loaded and storage holds the manifest saved by an earlier download, that one is used (stored: true).",
+      "payload": {
+        "url": {
+          "type": "string | undefined",
+          "description": "The url."
+        },
+        "manifest": {
+          "type": "AssetManifest | undefined",
+          "description": "The manifest."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "version": {
+          "type": "string",
+          "description": "The manifest version."
+        },
+        "count": {
+          "type": "number",
+          "description": "How many assets it lists."
+        },
+        "stored": {
+          "type": "boolean",
+          "description": "True when it is the saved manifest because the URL could not be loaded."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead when it could not be loaded or is invalid."
+        }
+      }
+    },
+    "onManifestResponse": {
+      "description": "The http component's answer to a manifest request.",
+      "payload": {
+        "status": {
+          "type": "number | undefined",
+          "description": "The status."
+        },
+        "ok": {
+          "type": "boolean | undefined",
+          "description": "The ok."
+        },
+        "body": {
+          "type": "string | undefined",
+          "description": "The body."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "{ url: string; reply?: Reply | undefined; }",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "resolve": {
+      "description": "The URLs to use for some references. An \"asset:<id>\" reference becomes a blob: URL of its finished local copy when there is one, otherwise its remote URL; anything else is an ordinary URL and passes through unchanged, so a URL property may hold either. Unknown ids are listed in missing. While the manifest is loading, the answer waits for it.",
+      "payload": {
+        "refs": {
+          "type": "string[]",
+          "description": "The refs.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "urls": {
+          "type": "Record<string, string>",
+          "description": "The URL to use, by the reference that was asked for."
+        },
+        "missing": {
+          "type": "string[]",
+          "description": "Ids the manifest does not list."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead when an asset was asked for and there is no manifest."
+        }
+      }
+    },
+    "removeDownloads": {
+      "description": "Remove local copies: those of some ids, every copy (all), or by default the stale ones (made from another manifest entry, or of assets no longer listed). Their blob: URLs stop working.",
+      "payload": {
+        "ids": {
+          "type": "string[] | undefined",
+          "description": "The ids."
+        },
+        "all": {
+          "type": "boolean | undefined",
+          "description": "The all."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "removed": {
+          "type": "number",
+          "description": "How many copies were removed."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead when there is no storage."
+        }
+      }
+    },
+    "list": {
+      "description": "The manifest's version and entries, with each URL made absolute. While the manifest is loading, the answer waits for it.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "version": {
+          "type": "string",
+          "description": "The manifest version."
+        },
+        "assets": {
+          "type": "AssetEntry[]",
+          "description": "Every asset, in manifest order."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead when there is no manifest."
+        }
+      }
+    },
+    "download": {
+      "description": "Save copies of assets (all of them, or those ids) into storage, resuming files that were cut off and skipping those already saved. It answers when every file is done, or at the first failure; what was saved stays, and the next download goes on from there.",
+      "payload": {
+        "ids": {
+          "type": "string[] | undefined",
+          "description": "The ids."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "downloaded": {
+          "type": "string[]",
+          "description": "Ids saved by this download."
+        },
+        "skipped": {
+          "type": "string[]",
+          "description": "Ids that were already saved and unchanged."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set when a file could not be saved (the lists say what was done before it)."
+        }
+      }
+    },
+    "cancel": {
+      "description": "Stop a running download before its next piece; it answers { error: \"cancelled\" }. What was saved stays."
+    },
+    "downloads": {
+      "description": "What is saved locally for each asset (all of them, or those ids).",
+      "payload": {
+        "ids": {
+          "type": "string[] | undefined",
+          "description": "The ids."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "assets": {
+          "type": "{ id: string; size: number | null; stored: number; complete: boolean }[]",
+          "description": "Per asset: the manifest size, bytes saved, and whether the copy is finished and checked."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead when there is no manifest or no storage."
+        }
+      }
+    },
+    "onAnswer": {
+      "description": "Answers to this component's own requests (storage, http) made while downloading."
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "assets",
+    "resources"
+  ]
+}

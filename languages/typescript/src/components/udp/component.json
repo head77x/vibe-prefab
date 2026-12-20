@@ -1,0 +1,88 @@
+{
+  "name": "udp",
+  "class": "Udp",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "UDP datagrams in Node.js (Delphi's TIdUDPClient and TIdUDPServer in one: every socket can both send and receive). It binds to port (0 picks a free one) and reports each datagram with who sent it.",
+  "platform": "node",
+  "properties": {
+    "port": {
+      "type": "number",
+      "description": "Port to receive on; 0 picks a free one (see onListening).",
+      "default": 0
+    },
+    "host": {
+      "type": "string",
+      "description": "The host.",
+      "default": "127.0.0.1"
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Bind at start.",
+      "default": true
+    },
+    "onListening": {
+      "type": "Handler | null",
+      "description": "Sent once bound: { sender, port }.",
+      "default": null
+    },
+    "onData": {
+      "type": "Handler | null",
+      "description": "Sent for each datagram: { sender, text, host, port }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "The on error.",
+      "default": null
+    }
+  },
+  "actions": {
+    "open": {
+      "description": "Bind and start receiving.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "port": {
+          "type": "number",
+          "description": "The bound port."
+        }
+      }
+    },
+    "sendText": {
+      "description": "Send one datagram (Send / SendBuffer).",
+      "payload": {
+        "host": {
+          "type": "string | undefined",
+          "description": "The host."
+        },
+        "port": {
+          "type": "number",
+          "description": "The port.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "close": {
+      "description": "close."
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "network",
+    "udp",
+    "node"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "name": "velocity",
+  "class": "Velocity",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Moves the Thing's Transform at a constant velocity (units per second).",
+  "platform": "any",
+  "properties": {
+    "vx": {
+      "type": "number",
+      "description": "Velocity x.",
+      "default": 0
+    },
+    "vy": {
+      "type": "number",
+      "description": "Velocity y.",
+      "default": 0
+    },
+    "vz": {
+      "type": "number",
+      "description": "Velocity z.",
+      "default": 0
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The Transform to use.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "set": {
+      "description": "Set any of vx, vy, vz.",
+      "payload": {
+        "vx": {
+          "type": "number",
+          "description": "New vx."
+        },
+        "vy": {
+          "type": "number",
+          "description": "New vy."
+        },
+        "vz": {
+          "type": "number",
+          "description": "New vz."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "game",
+    "physics"
+  ]
+}

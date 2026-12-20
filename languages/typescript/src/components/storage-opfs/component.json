@@ -1,0 +1,229 @@
+{
+  "name": "storage-opfs",
+  "class": "StorageOpfs",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Storage in the Origin Private File System (OPFS): one file per key in a folder of the site's private, disk-backed file system. It suits large files: bytes are appended in place, ranges are read straight from the file, and blob answers the File itself, which reads from disk. Needs a page served over http(s) (OPFS does not work from file://; use storage-indexeddb there). Implements storage.",
+  "platform": "browser",
+  "implements": [
+    "storage"
+  ],
+  "properties": {
+    "directory": {
+      "type": "string",
+      "description": "Folder inside the site's OPFS root that holds one file per entry. Created on first use.",
+      "default": "prefab"
+    },
+    "storageManager": {
+      "type": "OpfsStorageManager | null",
+      "description": "Where the OPFS root comes from; null means navigator.storage. Tests pass a fake.",
+      "default": null
+    }
+  },
+  "actions": {
+    "list": {
+      "description": "list.",
+      "payload": {
+        "prefix": {
+          "type": "string | undefined",
+          "description": "The prefix."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "read": {
+      "description": "read.",
+      "payload": {
+        "keys": {
+          "type": "string[]",
+          "description": "The keys.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "write": {
+      "description": "write.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "remove": {
+      "description": "remove.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "writeBytes": {
+      "description": "Write bytes: replace the file, or with append add them to its end in place.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "bytes": {
+          "type": "Uint8Array<ArrayBufferLike>",
+          "description": "The bytes.",
+          "required": true
+        },
+        "append": {
+          "type": "boolean | undefined",
+          "description": "The append."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "key": {
+          "type": "string",
+          "description": "The written key."
+        },
+        "size": {
+          "type": "number",
+          "description": "The entry's size in bytes after the write."
+        }
+      }
+    },
+    "readBytes": {
+      "description": "Read a range of a file's bytes.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "offset": {
+          "type": "number | undefined",
+          "description": "The offset."
+        },
+        "length": {
+          "type": "number | undefined",
+          "description": "The length."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "bytes": {
+          "type": "Uint8Array",
+          "description": "The bytes read."
+        },
+        "size": {
+          "type": "number",
+          "description": "The whole entry's size in bytes."
+        }
+      }
+    },
+    "stat": {
+      "description": "The size in bytes of several entries; missing keys are left out.",
+      "payload": {
+        "keys": {
+          "type": "string[]",
+          "description": "The keys.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "entries": {
+          "type": "StorageStat[]",
+          "description": "Found { key, size } entries, in the requested order."
+        }
+      }
+    },
+    "blob": {
+      "description": "The file itself as a Blob, which reads from disk.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "type": {
+          "type": "string | undefined",
+          "description": "The type."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "blob": {
+          "type": "Blob",
+          "description": "The entry's bytes."
+        }
+      }
+    },
+    "space": {
+      "description": "The site's remaining quota, and whether the browser keeps its data under storage pressure.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "available": {
+          "type": "number | null",
+          "description": "Bytes the site can still store, or null when the browser does not say."
+        },
+        "persisted": {
+          "type": "boolean",
+          "description": "Kept under storage pressure."
+        }
+      }
+    },
+    "persist": {
+      "description": "Ask the browser to keep the site's data under storage pressure (navigator.storage.persist).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "persisted": {
+          "type": "boolean",
+          "description": "Whether the data is now kept."
+        }
+      }
+    }
+  },
+  "lifecycle": []
+}

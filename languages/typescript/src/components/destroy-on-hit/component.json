@@ -1,0 +1,35 @@
+{
+  "name": "destroy-on-hit",
+  "class": "DestroyOnHit",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Destroys its Thing when hit by one of the listed layers.",
+  "platform": "any",
+  "properties": {
+    "layers": {
+      "type": "string[]",
+      "description": "Layers that destroy this Thing.",
+      "default": []
+    }
+  },
+  "actions": {
+    "onHit": {
+      "description": "A collision.",
+      "payload": {
+        "otherLayer": {
+          "type": "string",
+          "description": "Layer that hit.",
+          "required": true
+        },
+        "other": {
+          "type": "string",
+          "description": "Id of the other Thing."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "game"
+  ]
+}

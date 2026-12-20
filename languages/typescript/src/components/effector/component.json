@@ -1,0 +1,96 @@
+{
+  "name": "effector",
+  "class": "Effector",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Pushes bodies inside this Thing's trigger collider (Unity's AreaEffector2D, PointEffector2D, and BuoyancyEffector2D, and wind zones): \"area\" adds a steady force, \"point\" pushes away from (positive magnitude) or pulls toward (negative) the center, and \"buoyancy\" floats bodies up to surfaceLevel by the fluid's density. drag slows bodies inside the area.",
+  "platform": "any",
+  "properties": {
+    "kind": {
+      "type": "\"area\" | \"point\" | \"buoyancy\"",
+      "description": "The kind.",
+      "default": "area"
+    },
+    "force": {
+      "type": "Vec3",
+      "description": "area: the force.",
+      "default": [
+        0,
+        10,
+        0
+      ]
+    },
+    "magnitude": {
+      "type": "number",
+      "description": "point: push (+) or pull (−) strength.",
+      "default": 10
+    },
+    "surfaceLevel": {
+      "type": "number",
+      "description": "buoyancy: the fluid surface height (world y) and density.",
+      "default": 0
+    },
+    "density": {
+      "type": "number",
+      "description": "The density.",
+      "default": 1
+    },
+    "drag": {
+      "type": "number",
+      "description": "Extra drag inside the area (Linear Drag).",
+      "default": 0
+    },
+    "collider": {
+      "type": "string",
+      "description": "The trigger collider component on this Thing that marks the area.",
+      "default": "collider"
+    },
+    "world": {
+      "type": "Address",
+      "description": "The world.",
+      "default": {
+        "thing": "physics",
+        "component": "world"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change the effector (any of kind, force, magnitude, surfaceLevel, density, drag).",
+      "payload": {
+        "kind": {
+          "type": "\"area\" | \"point\" | \"buoyancy\" | undefined",
+          "description": "The kind."
+        },
+        "force": {
+          "type": "Vec3 | undefined",
+          "description": "area: the force."
+        },
+        "magnitude": {
+          "type": "number | undefined",
+          "description": "point: push (+) or pull (−) strength."
+        },
+        "surfaceLevel": {
+          "type": "number | undefined",
+          "description": "buoyancy: the fluid surface height (world y) and density."
+        },
+        "density": {
+          "type": "number | undefined",
+          "description": "The density."
+        },
+        "drag": {
+          "type": "number | undefined",
+          "description": "Extra drag inside the area (Linear Drag)."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "physics",
+    "unity"
+  ]
+}

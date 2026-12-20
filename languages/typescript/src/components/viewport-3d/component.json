@@ -1,0 +1,106 @@
+{
+  "name": "viewport-3d",
+  "class": "Viewport3d",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A control a 3D scene is drawn in (FireMonkey's TViewport3D). It only makes the place: point a renderer at it (renderer-three's containerSelector '[data-ui-id=\"<this Thing id>\"]'), then build the scene with the renderer components (shape-renderer for TCube, TSphere, TCylinder, TCone, TPlane, TDisk, TCapsule, TTorus; transform for TDummy; camera; light). Pointer events report positions in the viewport, for picking or orbiting.",
+  "platform": "any",
+  "properties": {
+    "color": {
+      "type": "string",
+      "description": "Background behind the scene until the renderer draws (the renderer's own background covers it).",
+      "default": "#202530"
+    },
+    "onMouseDown": {
+      "type": "Handler | null",
+      "description": "Pointer events: { sender, x, y, button }.",
+      "default": null
+    },
+    "onMouseMove": {
+      "type": "Handler | null",
+      "description": "The on mouse move.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "uiEvent": {
+      "description": "From the ui: pointer events.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "fmx",
+    "3d"
+  ]
+}

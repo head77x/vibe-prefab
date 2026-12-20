@@ -1,0 +1,43 @@
+{
+  "name": "input-scripted",
+  "class": "InputScripted",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Input that replays a fixed list of controls, one frame per tick. Implements input; for tests, demos, and replays.",
+  "platform": "any",
+  "implements": [
+    "input"
+  ],
+  "properties": {
+    "frames": {
+      "type": "ScriptedFrame[]",
+      "description": "Controls per tick; missing fields are idle; after the last frame, idle.",
+      "default": []
+    }
+  },
+  "actions": {
+    "read": {
+      "description": "Answer with this tick's controls snapshot.",
+      "payload": {
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer.",
+          "required": true
+        }
+      },
+      "replies": {
+        "controls": {
+          "type": "Controls",
+          "description": "{ move: { x, y }, fire, start, pause }"
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "input",
+    "test"
+  ]
+}

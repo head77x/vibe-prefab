@@ -1,0 +1,160 @@
+{
+  "name": "button-group",
+  "class": "ButtonGroup",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A row (or column) of buttons that one component draws (Delphi's TToolBar with TToolButton; TButtonGroup; TCategoryButtons; TActionToolBar). OnClick names the button, so one handler serves all of them; a button's name can also be an action-list action name (see action-list's execute).",
+  "platform": "any",
+  "properties": {
+    "buttons": {
+      "type": "GroupButton[]",
+      "description": "The buttons.",
+      "default": []
+    },
+    "orientation": {
+      "type": "\"horizontal\" | \"vertical\"",
+      "description": "The orientation.",
+      "default": "horizontal"
+    },
+    "showCaptions": {
+      "type": "boolean",
+      "description": "Show captions (ShowCaptions); off shows icons only.",
+      "default": true
+    },
+    "wrap": {
+      "type": "boolean",
+      "description": "Wrap onto more rows when the buttons do not fit (Wrapable).",
+      "default": false
+    },
+    "onClick": {
+      "type": "Handler | null",
+      "description": "Sent when a button is clicked: { sender, name, index, down }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setButtons": {
+      "description": "set buttons.",
+      "payload": {
+        "buttons": {
+          "type": "GroupButton[]",
+          "description": "The buttons.",
+          "required": true
+        }
+      }
+    },
+    "setDown": {
+      "description": "Press or release a check button (Down).",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "down": {
+          "type": "boolean",
+          "description": "The down.",
+          "required": true
+        }
+      }
+    },
+    "setButtonEnabled": {
+      "description": "set button enabled.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "The enabled.",
+          "required": true
+        }
+      }
+    },
+    "click": {
+      "description": "Act as if a button was clicked.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a button was clicked.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "win32",
+    "additional"
+  ]
+}

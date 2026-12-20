@@ -1,0 +1,233 @@
+{
+  "name": "collider",
+  "class": "Collider",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A collision shape (Unity's BoxCollider, SphereCollider, CapsuleCollider, and their 2D versions CircleCollider2D, BoxCollider2D, CapsuleCollider2D, PolygonCollider2D, and TerrainCollider as a heightfield). With a rigidbody on the same Thing it moves with the body; without one it follows the transform. A trigger only reports, it does not push. Contacts are broadcast to every component of the Thing as Unity's messages — onCollisionEnter / Stay / Exit and onTriggerEnter / Stay / Exit with { other, otherLayer, point, normal, relativeSpeed } — and as onHit({ other, otherLayer }) on enter and stay, for simple games.",
+  "platform": "any",
+  "properties": {
+    "shape": {
+      "type": "\"circle\" | \"box\" | \"capsule\" | \"polygon\" | \"sphere\" | \"heightfield\"",
+      "description": "circle / box / capsule / polygon in 2D worlds; sphere / box / capsule / heightfield in 3D worlds.",
+      "default": "circle"
+    },
+    "radius": {
+      "type": "number",
+      "description": "The radius.",
+      "default": 0.5
+    },
+    "size": {
+      "type": "Vec3",
+      "description": "Box size (x, y, z).",
+      "default": [
+        1,
+        1,
+        1
+      ]
+    },
+    "height": {
+      "type": "number",
+      "description": "Capsule length from end to end, along y.",
+      "default": 2
+    },
+    "points": {
+      "type": "[number, number][]",
+      "description": "Convex polygon corners (2D), around the Thing's position.",
+      "default": []
+    },
+    "heights": {
+      "type": "number[][]",
+      "description": "Heightfield samples heights[row][col] from 0 to 1 (times size[1]); rows run along z, columns along x, centered on the Thing. A terrain sets them.",
+      "default": []
+    },
+    "offset": {
+      "type": "Vec3",
+      "description": "Center of the shape relative to the Thing.",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "isTrigger": {
+      "type": "boolean",
+      "description": "The is trigger.",
+      "default": false
+    },
+    "layer": {
+      "type": "string",
+      "description": "The layer.",
+      "default": "default"
+    },
+    "friction": {
+      "type": "number",
+      "description": "Physic material: friction (0 slides forever) and bounciness (0 to 1).",
+      "default": 0.4
+    },
+    "bounciness": {
+      "type": "number",
+      "description": "The bounciness.",
+      "default": 0
+    },
+    "isStatic": {
+      "type": "boolean",
+      "description": "A collider that never moves (static scenery): its pose is sent once.",
+      "default": false
+    },
+    "world": {
+      "type": "Address",
+      "description": "The world.",
+      "default": {
+        "thing": "physics",
+        "component": "world"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change the shape or material (any of shape, radius, size, height, points, heights, offset, isTrigger, layer, friction, bounciness).",
+      "payload": {
+        "shape": {
+          "type": "\"circle\" | \"box\" | \"capsule\" | \"polygon\" | \"sphere\" | \"heightfield\" | undefined",
+          "description": "circle / box / capsule / polygon in 2D worlds; sphere / box / capsule / heightfield in 3D worlds."
+        },
+        "radius": {
+          "type": "number | undefined",
+          "description": "The radius."
+        },
+        "size": {
+          "type": "Vec3 | undefined",
+          "description": "Box size (x, y, z)."
+        },
+        "height": {
+          "type": "number | undefined",
+          "description": "Capsule length from end to end, along y."
+        },
+        "points": {
+          "type": "[number, number][] | undefined",
+          "description": "Convex polygon corners (2D), around the Thing's position."
+        },
+        "heights": {
+          "type": "number[][] | undefined",
+          "description": "Heightfield samples heights[row][col] from 0 to 1 (times size[1]); rows run along z, columns along x, centered on the Thing. A terrain sets them."
+        },
+        "offset": {
+          "type": "Vec3 | undefined",
+          "description": "Center of the shape relative to the Thing."
+        },
+        "isTrigger": {
+          "type": "boolean | undefined",
+          "description": "The is trigger."
+        },
+        "layer": {
+          "type": "string | undefined",
+          "description": "The layer."
+        },
+        "friction": {
+          "type": "number | undefined",
+          "description": "Physic material: friction (0 slides forever) and bounciness (0 to 1)."
+        },
+        "bounciness": {
+          "type": "number | undefined",
+          "description": "The bounciness."
+        }
+      }
+    },
+    "onPose": {
+      "description": "From the transform: where the Thing is.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "onContact": {
+      "description": "From the world: something touched this collider.",
+      "payload": {
+        "kind": {
+          "type": "ContactKind",
+          "description": "The kind.",
+          "required": true
+        },
+        "trigger": {
+          "type": "boolean",
+          "description": "The trigger.",
+          "required": true
+        },
+        "other": {
+          "type": "string",
+          "description": "The other.",
+          "required": true
+        },
+        "otherLayer": {
+          "type": "string",
+          "description": "The other layer.",
+          "required": true
+        },
+        "point": {
+          "type": "Vec3",
+          "description": "The point.",
+          "required": true
+        },
+        "normal": {
+          "type": "Vec3",
+          "description": "The normal.",
+          "required": true
+        },
+        "relativeSpeed": {
+          "type": "number",
+          "description": "The relative speed.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update",
+    "destroy"
+  ],
+  "tags": [
+    "physics",
+    "unity"
+  ]
+}

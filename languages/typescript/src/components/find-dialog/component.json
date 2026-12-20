@@ -1,0 +1,139 @@
+{
+  "name": "find-dialog",
+  "class": "FindDialog",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A small floating box that asks what to find, and with replace on, what to replace it with (Delphi's TFindDialog and TReplaceDialog). It does not search by itself: OnFind and OnReplace carry what the person asked for, and the handler searches. The Thing needs no control; left and top place the box on the page.",
+  "platform": "any",
+  "properties": {
+    "replace": {
+      "type": "boolean",
+      "description": "The replace.",
+      "default": false
+    },
+    "findText": {
+      "type": "string",
+      "description": "The find text.",
+      "default": ""
+    },
+    "replaceText": {
+      "type": "string",
+      "description": "The replace text.",
+      "default": ""
+    },
+    "matchCase": {
+      "type": "boolean",
+      "description": "The match case.",
+      "default": false
+    },
+    "wholeWord": {
+      "type": "boolean",
+      "description": "The whole word.",
+      "default": false
+    },
+    "up": {
+      "type": "boolean",
+      "description": "Search towards the start (frDown off).",
+      "default": false
+    },
+    "left": {
+      "type": "number",
+      "description": "The left.",
+      "default": 16
+    },
+    "top": {
+      "type": "number",
+      "description": "The top.",
+      "default": 16
+    },
+    "onFind": {
+      "type": "Handler | null",
+      "description": "Sent by Find Next and Enter: { sender, findText, matchCase, wholeWord, up }.",
+      "default": null
+    },
+    "onReplace": {
+      "type": "Handler | null",
+      "description": "Sent by Replace and Replace All: { sender, findText, replaceText, matchCase, wholeWord, up, all }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "execute": {
+      "description": "Open the box (Execute)."
+    },
+    "closeDialog": {
+      "description": "close dialog."
+    },
+    "uiEvent": {
+      "description": "From the ui: typing, ticking options, buttons, Enter and Escape.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "system",
+    "vcl",
+    "dialogs"
+  ]
+}

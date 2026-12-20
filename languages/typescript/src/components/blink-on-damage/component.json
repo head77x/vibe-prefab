@@ -1,0 +1,52 @@
+{
+  "name": "blink-on-damage",
+  "class": "BlinkOnDamage",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Blinks the Thing's shapes while it is invincible after damage.",
+  "platform": "any",
+  "properties": {
+    "targets": {
+      "type": "Address[]",
+      "description": "Shape renderers to blink.",
+      "default": [
+        {
+          "component": "shape"
+        }
+      ]
+    },
+    "rate": {
+      "type": "number",
+      "description": "Blinks per second.",
+      "default": 12
+    },
+    "dimOpacity": {
+      "type": "number",
+      "description": "Opacity while dim.",
+      "default": 0.3
+    }
+  },
+  "actions": {
+    "onDamaged": {
+      "description": "Start blinking for the invincible time.",
+      "payload": {
+        "invincible": {
+          "type": "number",
+          "description": "Seconds.",
+          "required": true
+        },
+        "hp": {
+          "type": "number",
+          "description": "Remaining hp."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "game",
+    "effect"
+  ]
+}

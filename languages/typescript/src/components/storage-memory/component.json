@@ -1,0 +1,226 @@
+{
+  "name": "storage-memory",
+  "class": "StorageMemory",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Storage that keeps entries in memory. Implements storage; for tests and previews.",
+  "platform": "any",
+  "implements": [
+    "storage"
+  ],
+  "properties": {
+    "initial": {
+      "type": "Record<string, string>",
+      "description": "Entries to start with, as key -> text.",
+      "default": {}
+    }
+  },
+  "actions": {
+    "list": {
+      "description": "list.",
+      "payload": {
+        "prefix": {
+          "type": "string | undefined",
+          "description": "The prefix."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "read": {
+      "description": "read.",
+      "payload": {
+        "keys": {
+          "type": "string[]",
+          "description": "The keys.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "write": {
+      "description": "write.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "remove": {
+      "description": "remove.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "writeBytes": {
+      "description": "Write bytes: replace the entry, or with append add them to its end.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "bytes": {
+          "type": "Uint8Array<ArrayBufferLike>",
+          "description": "The bytes.",
+          "required": true
+        },
+        "append": {
+          "type": "boolean | undefined",
+          "description": "The append."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "key": {
+          "type": "string",
+          "description": "The written key."
+        },
+        "size": {
+          "type": "number",
+          "description": "The entry's size in bytes after the write."
+        }
+      }
+    },
+    "readBytes": {
+      "description": "Read a range of an entry's bytes.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "offset": {
+          "type": "number | undefined",
+          "description": "The offset."
+        },
+        "length": {
+          "type": "number | undefined",
+          "description": "The length."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "bytes": {
+          "type": "Uint8Array",
+          "description": "The bytes read."
+        },
+        "size": {
+          "type": "number",
+          "description": "The whole entry's size in bytes."
+        }
+      }
+    },
+    "stat": {
+      "description": "The size in bytes of several entries; missing keys are left out.",
+      "payload": {
+        "keys": {
+          "type": "string[]",
+          "description": "The keys.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "entries": {
+          "type": "StorageStat[]",
+          "description": "Found { key, size } entries, in the requested order."
+        }
+      }
+    },
+    "blob": {
+      "description": "The whole entry as a Blob.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "type": {
+          "type": "string | undefined",
+          "description": "The type."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "blob": {
+          "type": "Blob",
+          "description": "The entry's bytes."
+        }
+      }
+    },
+    "space": {
+      "description": "Memory has no fixed limit and is never kept.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "available": {
+          "type": "number | null",
+          "description": "Always null (no fixed limit)."
+        },
+        "persisted": {
+          "type": "boolean",
+          "description": "Always false."
+        }
+      }
+    },
+    "persist": {
+      "description": "Memory cannot be kept.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "persisted": {
+          "type": "boolean",
+          "description": "Always false."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ]
+}

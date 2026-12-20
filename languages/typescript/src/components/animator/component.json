@@ -1,0 +1,180 @@
+{
+  "name": "animator",
+  "class": "Animator",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Plays animation clips through a state machine (Unity's Animator with an AnimatorController). States play clips (keyframed tracks that call any component's action, such as transform's setRotation with rz, or shape-renderer's setSprite with frame) or 1D blend trees; transitions fire on parameter conditions (floats, ints, bools, triggers) and exit times, and cross-fade. Clip events call actions at their time.",
+  "platform": "any",
+  "properties": {
+    "clips": {
+      "type": "Record<string, Clip>",
+      "description": "Clips by name (the AnimationClips the states use).",
+      "default": {}
+    },
+    "states": {
+      "type": "AnimatorState[]",
+      "description": "The states.",
+      "default": []
+    },
+    "transitions": {
+      "type": "Transition[]",
+      "description": "The transitions.",
+      "default": []
+    },
+    "parameters": {
+      "type": "Record<string, number | boolean>",
+      "description": "Parameters and their starting values (numbers or booleans; triggers are booleans reset when used).",
+      "default": {}
+    },
+    "defaultState": {
+      "type": "string",
+      "description": "The state played first (default: the first state).",
+      "default": ""
+    },
+    "speed": {
+      "type": "number",
+      "description": "Playback speed (Animator.speed).",
+      "default": 1
+    },
+    "onStateEnter": {
+      "type": "Handler | null",
+      "description": "Sent when a state starts and ends: { sender, state }.",
+      "default": null
+    },
+    "onStateExit": {
+      "type": "Handler | null",
+      "description": "The on state exit.",
+      "default": null
+    }
+  },
+  "actions": {
+    "setFloat": {
+      "description": "set float.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "value": {
+          "type": "number",
+          "description": "The value.",
+          "required": true
+        }
+      }
+    },
+    "setInteger": {
+      "description": "set integer.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "value": {
+          "type": "number",
+          "description": "The value.",
+          "required": true
+        }
+      }
+    },
+    "setBool": {
+      "description": "set bool.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "value": {
+          "type": "boolean",
+          "description": "The value.",
+          "required": true
+        }
+      }
+    },
+    "setTrigger": {
+      "description": "set trigger.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        }
+      }
+    },
+    "resetTrigger": {
+      "description": "reset trigger.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        }
+      }
+    },
+    "play": {
+      "description": "Jump to a state (Play), at a normalized time (0–1).",
+      "payload": {
+        "state": {
+          "type": "string",
+          "description": "The state.",
+          "required": true
+        },
+        "normalizedTime": {
+          "type": "number | undefined",
+          "description": "The normalized time."
+        }
+      }
+    },
+    "crossFade": {
+      "description": "Cross-fade to a state over seconds (CrossFade).",
+      "payload": {
+        "state": {
+          "type": "string",
+          "description": "The state.",
+          "required": true
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer the current state.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "state": {
+          "type": "string",
+          "description": "The state's name."
+        },
+        "normalizedTime": {
+          "type": "number",
+          "description": "Time in the state, in loops (1 = one clip length)."
+        },
+        "parameters": {
+          "type": "Record<string, number | boolean>",
+          "description": "Parameter values."
+        },
+        "inTransition": {
+          "type": "boolean",
+          "description": "Cross-fading."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "animation",
+    "unity"
+  ]
+}

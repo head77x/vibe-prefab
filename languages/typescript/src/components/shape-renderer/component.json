@@ -1,0 +1,272 @@
+{
+  "name": "shape-renderer",
+  "class": "ShapeRenderer",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Draws one shape at the Thing's Transform every update, through a renderer component (which one — three.js or another engine — is up to the program). Several can sit on one Thing with offsets. It is Unity's MeshRenderer for primitives, and with a texture on a plane its SpriteRenderer: sprite sheets (columns × rows, frame), flipX / flipY, sortingOrder; with billboard, its BillboardRenderer; with shape \"mesh\" and a mesh, its MeshFilter + MeshRenderer for custom triangles.",
+  "platform": "any",
+  "properties": {
+    "shape": {
+      "type": "SceneShape",
+      "description": "The shape.",
+      "default": "box"
+    },
+    "size": {
+      "type": "[number, number, number]",
+      "description": "The size.",
+      "default": [
+        1,
+        1,
+        1
+      ]
+    },
+    "color": {
+      "type": "string",
+      "description": "The color.",
+      "default": "#ffffff"
+    },
+    "emissive": {
+      "type": "string",
+      "description": "The emissive.",
+      "default": "#000000"
+    },
+    "opacity": {
+      "type": "number",
+      "description": "The opacity.",
+      "default": 1
+    },
+    "scale": {
+      "type": "number",
+      "description": "Multiplies size.",
+      "default": 1
+    },
+    "offset": {
+      "type": "[number, number, number]",
+      "description": "Position offset from the Transform.",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "rotation": {
+      "type": "[number, number, number]",
+      "description": "Rotation added to the Transform's rotation (radians).",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "texture": {
+      "type": "string",
+      "description": "An image on the shape, tinted by color (SpriteRenderer.sprite): a URL, a data: URL, or an \"asset:<id>\" reference resolved through assets.",
+      "default": ""
+    },
+    "columns": {
+      "type": "number",
+      "description": "Sprite sheet layout and the frame shown (animate frame for flip-book animation).",
+      "default": 1
+    },
+    "rows": {
+      "type": "number",
+      "description": "The rows.",
+      "default": 1
+    },
+    "frame": {
+      "type": "number",
+      "description": "The frame.",
+      "default": 0
+    },
+    "flipX": {
+      "type": "boolean",
+      "description": "The flip x.",
+      "default": false
+    },
+    "flipY": {
+      "type": "boolean",
+      "description": "The flip y.",
+      "default": false
+    },
+    "billboard": {
+      "type": "boolean",
+      "description": "Faces the camera (BillboardRenderer).",
+      "default": false
+    },
+    "unlit": {
+      "type": "boolean",
+      "description": "Not lit by lights (sprites usually are not).",
+      "default": false
+    },
+    "sortingOrder": {
+      "type": "number",
+      "description": "Drawn in front of lower orders at the same depth (2D sorting): a tiny z offset per step.",
+      "default": 0
+    },
+    "mesh": {
+      "type": "SceneMesh | null",
+      "description": "shape \"mesh\": the triangles (MeshFilter.mesh), in units scaled by size.",
+      "default": null
+    },
+    "visible": {
+      "type": "boolean",
+      "description": "Drawn at all (Renderer.enabled).",
+      "default": true
+    },
+    "renderer": {
+      "type": "Address",
+      "description": "The renderer.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    },
+    "assets": {
+      "type": "Address | null",
+      "description": "The asset library that resolves \"asset:<id>\" textures.",
+      "default": {
+        "thing": "assets",
+        "component": "assets"
+      }
+    }
+  },
+  "actions": {
+    "setVisible": {
+      "description": "Show or hide (Renderer.enabled).",
+      "payload": {
+        "visible": {
+          "type": "boolean",
+          "description": "The visible.",
+          "required": true
+        }
+      }
+    },
+    "setSprite": {
+      "description": "Change the sprite: any of texture, frame, columns, rows, flipX, flipY, shape, size.",
+      "payload": {
+        "texture": {
+          "type": "string | undefined",
+          "description": "The texture."
+        },
+        "frame": {
+          "type": "number | undefined",
+          "description": "The frame."
+        },
+        "columns": {
+          "type": "number | undefined",
+          "description": "The columns."
+        },
+        "rows": {
+          "type": "number | undefined",
+          "description": "The rows."
+        },
+        "flipX": {
+          "type": "boolean | undefined",
+          "description": "The flip x."
+        },
+        "flipY": {
+          "type": "boolean | undefined",
+          "description": "The flip y."
+        },
+        "shape": {
+          "type": "SceneShape | undefined",
+          "description": "The shape."
+        },
+        "size": {
+          "type": "[number, number, number] | undefined",
+          "description": "The size."
+        }
+      }
+    },
+    "setMesh": {
+      "description": "Replace the custom mesh (give it a new version when its triangles change).",
+      "payload": {
+        "mesh": {
+          "type": "SceneMesh | null",
+          "description": "The mesh.",
+          "required": true
+        }
+      }
+    },
+    "setLook": {
+      "description": "set look.",
+      "payload": {
+        "color": {
+          "type": "string | undefined",
+          "description": "The color."
+        },
+        "emissive": {
+          "type": "string | undefined",
+          "description": "The emissive."
+        },
+        "opacity": {
+          "type": "number | undefined",
+          "description": "The opacity."
+        },
+        "scale": {
+          "type": "number | undefined",
+          "description": "The scale."
+        }
+      }
+    },
+    "onAsset": {
+      "description": "From the asset library: the URL behind an \"asset:<id>\" texture (used from the next frame; nothing is drawn until then).",
+      "payload": {
+        "urls": {
+          "type": "Record<string, string> | undefined",
+          "description": "The urls."
+        }
+      }
+    },
+    "onPose": {
+      "description": "on pose.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ]
+}

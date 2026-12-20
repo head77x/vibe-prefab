@@ -1,0 +1,94 @@
+{
+  "name": "mcp-server",
+  "class": "McpServer",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A Model Context Protocol server over stdio, in Node.js: AI agents (Claude Code, Hermes Agent, any MCP client) start the program and call its tools. Requests are JSON-RPC, one per line. initialize, ping and tools/list are answered here; each tools/call goes to onCall, and respond answers it (a result, or an error the agent reads and can fix). Nothing else may write to stdout.",
+  "platform": "node",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The server's name, told to clients at initialize.",
+      "default": "prefab"
+    },
+    "version": {
+      "type": "string",
+      "description": "The version.",
+      "default": "0.1.0"
+    },
+    "instructions": {
+      "type": "string",
+      "description": "How to use the tools, told to clients at initialize.",
+      "default": ""
+    },
+    "tools": {
+      "type": "McpTool[]",
+      "description": "The tools.",
+      "default": []
+    },
+    "onCall": {
+      "type": "Handler | null",
+      "description": "Each tool call: { sender, id, name, arguments }. Answer with respond.",
+      "default": null
+    },
+    "onReady": {
+      "type": "Handler | null",
+      "description": "Sent when the client says it is ready (notifications/initialized): { sender, client }.",
+      "default": null
+    },
+    "onClosed": {
+      "type": "Handler | null",
+      "description": "Sent when the input ends (the client went away): { sender }.",
+      "default": null
+    },
+    "input": {
+      "type": "McpInput | null",
+      "description": "The stream requests come from; null means process.stdin.",
+      "default": null
+    },
+    "output": {
+      "type": "McpOutput | null",
+      "description": "Where answers go; null means process.stdout.",
+      "default": null
+    }
+  },
+  "actions": {
+    "respond": {
+      "description": "Answer a tool call (id from onCall): a result (text or JSON), or an error message for the agent.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "result": {
+          "type": "unknown",
+          "description": "The result."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "setTools": {
+      "description": "Change the tools; clients are told the list changed.",
+      "payload": {
+        "tools": {
+          "type": "McpTool[]",
+          "description": "The tools.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ai",
+    "mcp",
+    "server",
+    "node"
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "name": "front-matter-codec",
+  "class": "FrontMatterCodec",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Turns documents into Markdown with a front matter block and back. Plain Markdown decodes too (first line becomes the title).",
+  "platform": "any",
+  "properties": {
+    "fields": {
+      "type": "string[]",
+      "description": "Front matter fields in written order.",
+      "default": [
+        "title",
+        "tags",
+        "created"
+      ]
+    },
+    "listFields": {
+      "type": "string[]",
+      "description": "Fields holding comma-separated lists.",
+      "default": [
+        "tags"
+      ]
+    },
+    "requiredFields": {
+      "type": "string[]",
+      "description": "Fields that must not be empty when encoding.",
+      "default": [
+        "title"
+      ]
+    },
+    "titleField": {
+      "type": "string",
+      "description": "Field filled from the first line (or key) when missing; \"\" turns it off.",
+      "default": "title"
+    }
+  },
+  "actions": {
+    "encode": {
+      "description": "Encode one document.",
+      "payload": {
+        "document": {
+          "type": "Record<string, unknown> & { body: string }",
+          "description": "Field values plus body.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer.",
+          "required": true
+        }
+      },
+      "replies": {
+        "text": {
+          "type": "string",
+          "description": "The Markdown text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead of the result when the request failed."
+        }
+      }
+    },
+    "decode": {
+      "description": "Decode stored texts.",
+      "payload": {
+        "entries": {
+          "type": "{ key, text }[]",
+          "description": "Stored texts.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer.",
+          "required": true
+        }
+      },
+      "replies": {
+        "documents": {
+          "type": "Record<string, unknown>[]",
+          "description": "{ key, ...fields, body } per entry, in order."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "markdown",
+    "codec"
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "name": "paint-box",
+  "class": "PaintBox",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A surface to draw on (Delphi's TPaintBox and its Canvas). OnPaint is fired at start and by invalidate; the handler answers with draw commands. Pointer events report positions inside the box (OnMouseDown, OnMouseMove, OnMouseUp).",
+  "platform": "any",
+  "properties": {
+    "color": {
+      "type": "string",
+      "description": "Background color the box is cleared to before OnPaint.",
+      "default": "#ffffff"
+    },
+    "onPaint": {
+      "type": "Handler | null",
+      "description": "Sent when the box needs painting: { sender }.",
+      "default": null
+    },
+    "onMouseDown": {
+      "type": "Handler | null",
+      "description": "Pointer events: { sender, x, y, button, shift, ctrl, alt }.",
+      "default": null
+    },
+    "onMouseMove": {
+      "type": "Handler | null",
+      "description": "The on mouse move.",
+      "default": null
+    },
+    "onMouseUp": {
+      "type": "Handler | null",
+      "description": "The on mouse up.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "draw": {
+      "description": "Run drawing commands (Canvas.FillRect, LineTo, Ellipse, TextOut…).",
+      "payload": {
+        "commands": {
+          "type": "DrawCommand[]",
+          "description": "The commands.",
+          "required": true
+        }
+      }
+    },
+    "clear": {
+      "description": "Clear the box to its color (or another).",
+      "payload": {
+        "color": {
+          "type": "string | undefined",
+          "description": "The color."
+        }
+      }
+    },
+    "invalidate": {
+      "description": "Clear and ask for painting again (Invalidate / Repaint)."
+    },
+    "uiEvent": {
+      "description": "From the ui: pointer events.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "system"
+  ]
+}

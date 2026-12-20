@@ -1,0 +1,113 @@
+{
+  "name": "camera",
+  "class": "Camera",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Sets the renderer's camera and background color (like a Unity Camera with a clear color), at start and on setView.",
+  "platform": "any",
+  "properties": {
+    "kind": {
+      "type": "\"perspective\" | \"orthographic\"",
+      "description": "The kind.",
+      "default": "perspective"
+    },
+    "fov": {
+      "type": "number",
+      "description": "Vertical field of view in degrees (perspective).",
+      "default": 50
+    },
+    "height": {
+      "type": "number",
+      "description": "Visible height in world units (orthographic).",
+      "default": 20
+    },
+    "position": {
+      "type": "[number, number, number]",
+      "description": "The position.",
+      "default": [
+        0,
+        0,
+        20
+      ]
+    },
+    "target": {
+      "type": "[number, number, number]",
+      "description": "The target.",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "background": {
+      "type": "string",
+      "description": "The background.",
+      "default": "#000000"
+    },
+    "renderer": {
+      "type": "Address",
+      "description": "The renderer.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    }
+  },
+  "actions": {
+    "setView": {
+      "description": "Change the view (any of kind, fov, height, position, target, background) — for cutting between shots.",
+      "payload": {
+        "kind": {
+          "type": "\"perspective\" | \"orthographic\" | undefined",
+          "description": "The kind."
+        },
+        "fov": {
+          "type": "number | undefined",
+          "description": "The fov."
+        },
+        "height": {
+          "type": "number | undefined",
+          "description": "The height."
+        },
+        "position": {
+          "type": "[number, number, number] | undefined",
+          "description": "The position."
+        },
+        "target": {
+          "type": "[number, number, number] | undefined",
+          "description": "The target."
+        },
+        "background": {
+          "type": "string | undefined",
+          "description": "The background."
+        }
+      }
+    },
+    "getView": {
+      "description": "Answer where the camera is and looks (for LOD, billboards, follow cameras).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "position": {
+          "type": "[number, number, number]",
+          "description": "Camera position."
+        },
+        "target": {
+          "type": "[number, number, number]",
+          "description": "The point it looks at."
+        },
+        "kind": {
+          "type": "string",
+          "description": "perspective or orthographic."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ]
+}

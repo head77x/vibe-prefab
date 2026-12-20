@@ -1,0 +1,70 @@
+{
+  "name": "vibe-prefab",
+  "version": "0.1.0",
+  "description": "Prefabs for vibe coding: an open catalog of TypeScript components (properties + actions) that you and your AI assemble into Things and Programs.",
+  "license": "Apache-2.0",
+  "author": "Brandon Chung",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/head77x/vibe-prefab.git"
+  },
+  "keywords": [
+    "vibe-coding",
+    "prefab",
+    "components",
+    "entity-component",
+    "typescript",
+    "single-html"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    "./tools/*": "./tools/*",
+    "./*": {
+      "node": "./languages/typescript/dist/*",
+      "default": "./languages/typescript/src/*"
+    }
+  },
+  "files": [
+    "languages/typescript/src",
+    "languages/typescript/dist",
+    "languages/typescript/schema",
+    "!languages/typescript/src/**/*.test.ts",
+    "!languages/typescript/dist/**/*.test.*",
+    "tools/single-html.mjs",
+    "tools/component-manifest.mjs",
+    "tools/generate-catalog.mjs",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "ARCHITECTURE.md"
+  ],
+  "scripts": {
+    "prepare": "npm run build",
+    "build": "tsc -p languages/typescript/tsconfig.json",
+    "typecheck": "tsc -p languages/typescript/tsconfig.json --noEmit && tsc -p examples/component-gallery/tsconfig.json && tsc -p examples/scene-gallery/tsconfig.json",
+    "test": "npm run build && node --test \"languages/typescript/dist/**/*.test.js\" tools/single-html.test.mjs tools/license-headers.test.mjs && npm run gallery:test && npm run scene:test",
+    "catalog:validate": "npm run build && node languages/typescript/dist/validate-catalog.js",
+    "gallery:build": "node examples/component-gallery/build.mjs",
+    "gallery:test": "npm run gallery:build && node --test examples/component-gallery/dist/app.test.mjs",
+    "gallery:smoke:web": "npm run gallery:build && node examples/component-gallery/test/web.smoke.mjs",
+    "scene:build": "node examples/scene-gallery/build.mjs",
+    "scene:test": "npm run scene:build && node --test examples/scene-gallery/dist/app.test.mjs",
+    "scene:smoke:web": "npm run scene:build && node examples/scene-gallery/test/web.smoke.mjs",
+    "template:test": "node tools/template-test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "fake-indexeddb": "^6.2.8",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  }
+}

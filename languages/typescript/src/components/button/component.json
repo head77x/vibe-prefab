@@ -1,0 +1,181 @@
+{
+  "name": "button",
+  "class": "Button",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A push button (Delphi's TButton; TBitBtn with an icon; TSpeedButton with flat, toggle, and down). The icon can come from an image list (images + imageName, like ImageIndex). A \"default\" button is also clicked by Enter anywhere on the page, a \"cancel\" button by Escape. OnClick carries the modal result, so it can go straight to a form's close action.",
+  "platform": "any",
+  "properties": {
+    "caption": {
+      "type": "string",
+      "description": "The caption.",
+      "default": "Button"
+    },
+    "icon": {
+      "type": "string",
+      "description": "An image URL (or data: URL), or short text such as an emoji, shown with the caption (Glyph).",
+      "default": ""
+    },
+    "iconPosition": {
+      "type": "\"left\" | \"top\"",
+      "description": "Where the icon goes: \"left\" of the caption or on \"top\" of it.",
+      "default": "left"
+    },
+    "flat": {
+      "type": "boolean",
+      "description": "No border until hovered (TSpeedButton.Flat).",
+      "default": false
+    },
+    "toggle": {
+      "type": "boolean",
+      "description": "Stays down when clicked until clicked again (TSpeedButton with AllowAllUp).",
+      "default": false
+    },
+    "down": {
+      "type": "boolean",
+      "description": "Pressed state of a toggle button.",
+      "default": false
+    },
+    "modalResult": {
+      "type": "string",
+      "description": "Sent with OnClick, such as \"ok\" or \"cancel\" (ModalResult).",
+      "default": ""
+    },
+    "kind": {
+      "type": "\"normal\" | \"default\" | \"cancel\"",
+      "description": "\"default\" is also clicked by Enter, \"cancel\" by Escape (Default / Cancel).",
+      "default": "normal"
+    },
+    "images": {
+      "type": "Address | null",
+      "description": "An image list to take the icon from, by imageName (Images + ImageIndex).",
+      "default": null
+    },
+    "imageName": {
+      "type": "string",
+      "description": "The image name.",
+      "default": ""
+    },
+    "onClick": {
+      "type": "Handler | null",
+      "description": "Sent on click: { sender, modalResult, down }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setCaption": {
+      "description": "set caption.",
+      "payload": {
+        "caption": {
+          "type": "string",
+          "description": "The caption.",
+          "required": true
+        }
+      }
+    },
+    "setIcon": {
+      "description": "set icon.",
+      "payload": {
+        "icon": {
+          "type": "string",
+          "description": "The icon.",
+          "required": true
+        }
+      }
+    },
+    "setDown": {
+      "description": "set down.",
+      "payload": {
+        "down": {
+          "type": "boolean",
+          "description": "The down.",
+          "required": true
+        }
+      }
+    },
+    "click": {
+      "description": "Act as if clicked (Delphi's Click method)."
+    },
+    "onImage": {
+      "description": "From the image list: the icon's source.",
+      "payload": {
+        "src": {
+          "type": "string | undefined",
+          "description": "The src."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a click, or a page key for default and cancel buttons.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard"
+  ]
+}

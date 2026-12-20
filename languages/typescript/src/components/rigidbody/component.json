@@ -1,0 +1,298 @@
+{
+  "name": "rigidbody",
+  "class": "Rigidbody",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Lets the physics world move the Thing (Unity's Rigidbody and Rigidbody2D): gravity, forces, collisions, and joints act on it, and it writes the result to the transform. Colliders on the same Thing give it its shape. A kinematic body moves only as told (setVelocity, movePosition) but still pushes dynamic ones; a static body never moves.",
+  "platform": "any",
+  "properties": {
+    "bodyType": {
+      "type": "\"dynamic\" | \"kinematic\" | \"static\"",
+      "description": "The body type.",
+      "default": "dynamic"
+    },
+    "mass": {
+      "type": "number",
+      "description": "The mass.",
+      "default": 1
+    },
+    "drag": {
+      "type": "number",
+      "description": "Air resistance (drag) and spin resistance (angularDrag).",
+      "default": 0
+    },
+    "angularDrag": {
+      "type": "number",
+      "description": "The angular drag.",
+      "default": 0.05
+    },
+    "gravityScale": {
+      "type": "number",
+      "description": "The gravity scale.",
+      "default": 1
+    },
+    "freezeRotation": {
+      "type": "boolean",
+      "description": "The freeze rotation.",
+      "default": false
+    },
+    "freezePosition": {
+      "type": "[boolean, boolean, boolean]",
+      "description": "Position axes that never move (Constraints: FreezePosition X / Y / Z).",
+      "default": [
+        false,
+        false,
+        false
+      ]
+    },
+    "velocity": {
+      "type": "Vec3",
+      "description": "Starting velocity and spin.",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "angularVelocity": {
+      "type": "number",
+      "description": "The angular velocity.",
+      "default": 0
+    },
+    "constantForce": {
+      "type": "Vec3",
+      "description": "A force (and torque) applied every step (ConstantForce / ConstantForce2D).",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "constantTorque": {
+      "type": "number",
+      "description": "The constant torque.",
+      "default": 0
+    },
+    "world": {
+      "type": "Address",
+      "description": "The world.",
+      "default": {
+        "thing": "physics",
+        "component": "world"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "onPose": {
+      "description": "From the transform: the starting pose.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "onBodyState": {
+      "description": "From the world: the body's new state.",
+      "payload": {
+        "position": {
+          "type": "Vec3",
+          "description": "The position.",
+          "required": true
+        },
+        "rotation": {
+          "type": "number",
+          "description": "The rotation.",
+          "required": true
+        }
+      }
+    },
+    "addForce": {
+      "description": "Push the body (AddForce with ForceMode: force, impulse, acceleration, velocityChange), optionally at a point.",
+      "payload": {
+        "force": {
+          "type": "Vec3",
+          "description": "The force.",
+          "required": true
+        },
+        "mode": {
+          "type": "\"force\" | \"impulse\" | \"acceleration\" | \"velocityChange\" | undefined",
+          "description": "The mode."
+        },
+        "point": {
+          "type": "Vec3 | undefined",
+          "description": "The point."
+        }
+      }
+    },
+    "addTorque": {
+      "description": "add torque.",
+      "payload": {
+        "torque": {
+          "type": "number",
+          "description": "The torque.",
+          "required": true
+        },
+        "mode": {
+          "type": "\"force\" | \"impulse\" | undefined",
+          "description": "The mode."
+        }
+      }
+    },
+    "setVelocity": {
+      "description": "set velocity.",
+      "payload": {
+        "velocity": {
+          "type": "Vec3",
+          "description": "The velocity.",
+          "required": true
+        }
+      }
+    },
+    "movePosition": {
+      "description": "Move to a position (MovePosition / position :=), and optionally a rotation.",
+      "payload": {
+        "position": {
+          "type": "Vec3",
+          "description": "The position.",
+          "required": true
+        },
+        "rotation": {
+          "type": "number | undefined",
+          "description": "The rotation."
+        }
+      }
+    },
+    "setProps": {
+      "description": "Change how the body behaves (any of bodyType, mass, drag, angularDrag, gravityScale, freezeRotation, freezePosition, constantForce, constantTorque).",
+      "payload": {
+        "bodyType": {
+          "type": "\"dynamic\" | \"kinematic\" | \"static\" | undefined",
+          "description": "The body type."
+        },
+        "mass": {
+          "type": "number | undefined",
+          "description": "The mass."
+        },
+        "drag": {
+          "type": "number | undefined",
+          "description": "Air resistance (drag) and spin resistance (angularDrag)."
+        },
+        "angularDrag": {
+          "type": "number | undefined",
+          "description": "The angular drag."
+        },
+        "gravityScale": {
+          "type": "number | undefined",
+          "description": "The gravity scale."
+        },
+        "freezeRotation": {
+          "type": "boolean | undefined",
+          "description": "The freeze rotation."
+        },
+        "freezePosition": {
+          "type": "[boolean, boolean, boolean] | undefined",
+          "description": "Position axes that never move (Constraints: FreezePosition X / Y / Z)."
+        },
+        "constantForce": {
+          "type": "Vec3 | undefined",
+          "description": "A force (and torque) applied every step (ConstantForce / ConstantForce2D)."
+        },
+        "constantTorque": {
+          "type": "number | undefined",
+          "description": "The constant torque."
+        }
+      }
+    },
+    "onCurrent": {
+      "description": "From the world: the current state, to re-register with new settings.",
+      "payload": {
+        "position": {
+          "type": "Vec3 | undefined",
+          "description": "The position."
+        },
+        "rotation": {
+          "type": "number | undefined",
+          "description": "The rotation."
+        },
+        "velocity": {
+          "type": "Vec3 | undefined",
+          "description": "The velocity."
+        },
+        "angularVelocity": {
+          "type": "number | undefined",
+          "description": "The angular velocity."
+        }
+      }
+    },
+    "getVelocity": {
+      "description": "Answer the velocity (velocity, angularVelocity).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "velocity": {
+          "type": "Vec3",
+          "description": "Velocity."
+        },
+        "angularVelocity": {
+          "type": "number",
+          "description": "Spin (2D)."
+        },
+        "position": {
+          "type": "Vec3",
+          "description": "Position."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "physics",
+    "unity"
+  ]
+}

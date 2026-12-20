@@ -1,0 +1,114 @@
+{
+  "name": "file-pick",
+  "version": "0.1.0",
+  "language": "typescript",
+  "class": "FilePick",
+  "description": "Reads a file the person chooses (file chooser or drop) as a data: URL or text.",
+  "platform": "browser",
+  "properties": {
+    "document": {
+      "type": "Document | null",
+      "description": "The page; null means globalThis.document.",
+      "default": null
+    },
+    "maxBytes": {
+      "type": "number",
+      "description": "Largest file accepted, in bytes.",
+      "default": 10485760
+    }
+  },
+  "actions": {
+    "pick": {
+      "description": "Open the file chooser.",
+      "payload": {
+        "accept": {
+          "type": "string",
+          "description": "Accepted types, such as image/*.",
+          "default": ""
+        },
+        "as": {
+          "type": "\"dataURL\" | \"text\"",
+          "description": "How to read the file.",
+          "default": "dataURL"
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer."
+        }
+      },
+      "replies": {
+        "name": {
+          "type": "string",
+          "description": "File name."
+        },
+        "type": {
+          "type": "string",
+          "description": "MIME type."
+        },
+        "size": {
+          "type": "number",
+          "description": "Bytes."
+        },
+        "data": {
+          "type": "string",
+          "description": "Content."
+        },
+        "cancelled": {
+          "type": "boolean",
+          "description": "The person cancelled."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead of the result on failure."
+        }
+      }
+    },
+    "read": {
+      "description": "Read a File (for example, from a drop).",
+      "payload": {
+        "file": {
+          "type": "File",
+          "description": "The file.",
+          "required": true
+        },
+        "as": {
+          "type": "\"dataURL\" | \"text\"",
+          "description": "How to read it.",
+          "default": "dataURL"
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer."
+        }
+      },
+      "replies": {
+        "name": {
+          "type": "string",
+          "description": "File name."
+        },
+        "type": {
+          "type": "string",
+          "description": "MIME type."
+        },
+        "size": {
+          "type": "number",
+          "description": "Bytes."
+        },
+        "data": {
+          "type": "string",
+          "description": "Content."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead of the result on failure."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "file",
+    "browser",
+    "image"
+  ]
+}

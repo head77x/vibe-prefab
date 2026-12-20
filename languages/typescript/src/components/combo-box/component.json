@@ -1,0 +1,148 @@
+{
+  "name": "combo-box",
+  "class": "ComboBox",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A drop-down list (Delphi's TComboBox and TComboBoxEx). Style \"dropDownList\" only picks from the items; \"dropDown\" also lets the person type any text, suggesting the items.",
+  "platform": "any",
+  "properties": {
+    "items": {
+      "type": "string[]",
+      "description": "The items.",
+      "default": []
+    },
+    "itemIndex": {
+      "type": "number",
+      "description": "The picked item; -1 means none (or typed text that is not an item).",
+      "default": -1
+    },
+    "text": {
+      "type": "string",
+      "description": "The text shown (the picked item, or what was typed).",
+      "default": ""
+    },
+    "style": {
+      "type": "\"dropDownList\" | \"dropDown\"",
+      "description": "The style.",
+      "default": "dropDownList"
+    },
+    "placeholder": {
+      "type": "string",
+      "description": "The placeholder.",
+      "default": ""
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent when the pick or text changes: { sender, itemIndex, text }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setItems": {
+      "description": "set items.",
+      "payload": {
+        "items": {
+          "type": "string[]",
+          "description": "The items.",
+          "required": true
+        },
+        "itemIndex": {
+          "type": "number | undefined",
+          "description": "The item index."
+        }
+      }
+    },
+    "setItemIndex": {
+      "description": "set item index.",
+      "payload": {
+        "itemIndex": {
+          "type": "number",
+          "description": "The item index.",
+          "required": true
+        }
+      }
+    },
+    "setText": {
+      "description": "set text.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: picked or typed.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard"
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "name": "device-camera",
+  "class": "DeviceCamera",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "The device camera shown in a control (FireMonkey's TCameraComponent, with its picture in the control). open shows the live picture (Active := True), capture takes a photo as a data: URL (SampleBufferToBitmap), and with an image component the photo goes straight into it. The page must be allowed to use the camera.",
+  "platform": "any",
+  "properties": {
+    "facing": {
+      "type": "\"user\" | \"environment\"",
+      "description": "\"user\" is the front camera, \"environment\" the back one (Kind: FrontCamera / BackCamera).",
+      "default": "user"
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Show the picture at start (Active).",
+      "default": false
+    },
+    "image": {
+      "type": "Address | null",
+      "description": "An image component that receives each photo (its load action), or null.",
+      "default": null
+    },
+    "onOpen": {
+      "type": "Handler | null",
+      "description": "Sent when the camera shows: { sender }.",
+      "default": null
+    },
+    "onCapture": {
+      "type": "Handler | null",
+      "description": "Sent for each photo: { sender, src, width, height }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "{ sender, error }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "open": {
+      "description": "Show the camera, optionally switching between front and back.",
+      "payload": {
+        "facing": {
+          "type": "\"user\" | \"environment\" | undefined",
+          "description": "The facing."
+        }
+      }
+    },
+    "close": {
+      "description": "Turn the camera off."
+    },
+    "capture": {
+      "description": "Take a photo.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "src": {
+          "type": "string",
+          "description": "The photo as a data: URL."
+        }
+      }
+    },
+    "onOpened": {
+      "description": "From the ui: the camera is showing (or not).",
+      "payload": {
+        "ok": {
+          "type": "boolean | undefined",
+          "description": "The ok."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "onCaptured": {
+      "description": "From the ui: the photo.",
+      "payload": {
+        "src": {
+          "type": "string | undefined",
+          "description": "The src."
+        },
+        "width": {
+          "type": "number | undefined",
+          "description": "The width."
+        },
+        "height": {
+          "type": "number | undefined",
+          "description": "The height."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "{ reply?: Reply | undefined; } | undefined",
+          "description": "The context."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "ui",
+    "fmx",
+    "camera",
+    "media"
+  ]
+}

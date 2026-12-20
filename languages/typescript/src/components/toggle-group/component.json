@@ -1,0 +1,87 @@
+{
+  "name": "toggle-group",
+  "class": "ToggleGroup",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Makes check boxes act as one choice (Unity's ToggleGroup): turning one on turns the others off, and unless allowSwitchOff is set the one that is on cannot be turned off by clicking it. Point each check box's onClick at this component's onToggle; list their Thing ids in toggles.",
+  "platform": "any",
+  "properties": {
+    "toggles": {
+      "type": "string[]",
+      "description": "Thing ids of the check boxes in the group.",
+      "default": []
+    },
+    "toggleComponent": {
+      "type": "string",
+      "description": "Component key of the check box on those Things.",
+      "default": "check-box"
+    },
+    "active": {
+      "type": "string",
+      "description": "The one that is on (\"\" for none).",
+      "default": ""
+    },
+    "allowSwitchOff": {
+      "type": "boolean",
+      "description": "The person may turn the active one off, leaving none on.",
+      "default": false
+    },
+    "onValueChanged": {
+      "type": "Handler | null",
+      "description": "Sent when the active toggle changes: { sender, active }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "onToggle": {
+      "description": "From a check box: it was clicked to { checked }.",
+      "payload": {
+        "sender": {
+          "type": "string",
+          "description": "The sender.",
+          "required": true
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "The checked.",
+          "required": true
+        }
+      }
+    },
+    "setActive": {
+      "description": "Turn one toggle on (and the others off), without the person clicking.",
+      "payload": {
+        "toggle": {
+          "type": "string",
+          "description": "The toggle.",
+          "required": true
+        }
+      }
+    },
+    "setAllTogglesOff": {
+      "description": "Turn every toggle off (SetAllTogglesOff), even without allowSwitchOff."
+    },
+    "getActive": {
+      "description": "Answer which toggle is on.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "active": {
+          "type": "string",
+          "description": "The Thing id of the toggle that is on (\"\" for none)."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "unity"
+  ]
+}

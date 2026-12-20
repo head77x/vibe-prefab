@@ -1,0 +1,31 @@
+{
+  "name": "click-counter",
+  "class": "ClickCounter",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Counts clicks and shows the count on a label. An app's own component: it lives in this repository, not in the catalog.",
+  "platform": "any",
+  "properties": {
+    "count": {
+      "type": "number",
+      "description": "How many times the button was clicked.",
+      "default": 0
+    },
+    "label": {
+      "type": "Address",
+      "description": "The label that shows the count.",
+      "default": {
+        "thing": "title",
+        "component": "label"
+      }
+    }
+  },
+  "actions": {
+    "increment": {
+      "description": "Adds one to the count. Wire a button's onClick to it."
+    }
+  },
+  "lifecycle": [
+    "start"
+  ]
+}

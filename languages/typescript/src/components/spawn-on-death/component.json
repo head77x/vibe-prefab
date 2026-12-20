@@ -1,0 +1,54 @@
+{
+  "name": "spawn-on-death",
+  "class": "SpawnOnDeath",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "When its Thing dies, spawns a prefab where it was (the prefab needs a 'transform').",
+  "platform": "any",
+  "properties": {
+    "prefab": {
+      "type": "string",
+      "description": "Prefab to spawn.",
+      "default": "explosion"
+    },
+    "overrides": {
+      "type": "Record<string, Record<string, unknown>>",
+      "description": "Extra overrides per component key.",
+      "default": {}
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The Transform to use.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "onDeath": {
+      "description": "Its Thing died."
+    },
+    "onPose": {
+      "description": "Internal reply handler: spawns at the pose.",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "x"
+        },
+        "y": {
+          "type": "number",
+          "description": "y"
+        },
+        "z": {
+          "type": "number",
+          "description": "z"
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "game",
+    "spawn"
+  ]
+}

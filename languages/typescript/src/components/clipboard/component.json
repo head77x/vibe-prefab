@@ -1,0 +1,60 @@
+{
+  "name": "clipboard",
+  "class": "Clipboard",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Copies and pastes text (Delphi's Clipboard: AsText). It uses the system clipboard where the platform has one and allows it, and otherwise keeps the text itself, so copy and paste still work inside the Program.",
+  "platform": "any",
+  "properties": {
+    "system": {
+      "type": "boolean",
+      "description": "Use the system clipboard when there is one; off keeps text inside the Program only.",
+      "default": true
+    }
+  },
+  "actions": {
+    "setText": {
+      "description": "Copy text.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "ok": {
+          "type": "boolean",
+          "description": "Copied (also when only kept inside the Program)."
+        }
+      }
+    },
+    "getText": {
+      "description": "Paste text.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "text": {
+          "type": "string",
+          "description": "The clipboard's text."
+        }
+      }
+    },
+    "clear": {
+      "description": "clear."
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "system",
+    "vcl"
+  ]
+}

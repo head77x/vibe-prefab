@@ -1,0 +1,162 @@
+{
+  "name": "wind-zone",
+  "class": "WindZone",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Wind (Unity's WindZone): directional wind blows everywhere along `direction`; spherical wind blows outward from the Thing, fading to nothing at radius. Its strength is main plus turbulence (gusts that wander), pulsing by pulseMagnitude at pulseFrequency. Terrains (grass and trees) and particle systems ask it how hard it blows where they are.",
+  "platform": "any",
+  "properties": {
+    "mode": {
+      "type": "\"directional\" | \"spherical\"",
+      "description": "The mode.",
+      "default": "directional"
+    },
+    "direction": {
+      "type": "Vec3",
+      "description": "Where directional wind blows (normalized).",
+      "default": [
+        1,
+        0,
+        0
+      ]
+    },
+    "radius": {
+      "type": "number",
+      "description": "Reach of spherical wind.",
+      "default": 20
+    },
+    "main": {
+      "type": "number",
+      "description": "The main.",
+      "default": 1
+    },
+    "turbulence": {
+      "type": "number",
+      "description": "The turbulence.",
+      "default": 0.5
+    },
+    "pulseMagnitude": {
+      "type": "number",
+      "description": "The pulse magnitude.",
+      "default": 0.5
+    },
+    "pulseFrequency": {
+      "type": "number",
+      "description": "Pulses per second.",
+      "default": 0.25
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "onPose": {
+      "description": "From the transform: where spherical wind comes from.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "setProps": {
+      "description": "Change the wind (a gust: raise main for a while).",
+      "payload": {
+        "mode": {
+          "type": "\"directional\" | \"spherical\" | undefined",
+          "description": "The mode."
+        },
+        "direction": {
+          "type": "Vec3 | undefined",
+          "description": "Where directional wind blows (normalized)."
+        },
+        "radius": {
+          "type": "number | undefined",
+          "description": "Reach of spherical wind."
+        },
+        "main": {
+          "type": "number | undefined",
+          "description": "The main."
+        },
+        "turbulence": {
+          "type": "number | undefined",
+          "description": "The turbulence."
+        },
+        "pulseMagnitude": {
+          "type": "number | undefined",
+          "description": "The pulse magnitude."
+        },
+        "pulseFrequency": {
+          "type": "number | undefined",
+          "description": "Pulses per second."
+        }
+      }
+    },
+    "getWind": {
+      "description": "How the wind pushes at a point now.",
+      "payload": {
+        "position": {
+          "type": "Vec3 | undefined",
+          "description": "The position."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "force": {
+          "type": "Vec3",
+          "description": "Wind (direction times strength)."
+        },
+        "strength": {
+          "type": "number",
+          "description": "Its size."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "physics",
+    "rendering",
+    "unity"
+  ]
+}

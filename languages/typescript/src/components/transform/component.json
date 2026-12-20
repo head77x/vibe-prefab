@@ -1,0 +1,229 @@
+{
+  "name": "transform",
+  "class": "Transform",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Position and rotation of a Thing (like Unity's Transform). Other components move it and ask for it by message. With a parent (another Thing with a Transform), its values are local to the parent's, and it moves and turns with the parent: getPose answers where it is in the world, worked out through the chain of parents.",
+  "platform": "any",
+  "properties": {
+    "x": {
+      "type": "number",
+      "description": "The x.",
+      "default": 0
+    },
+    "y": {
+      "type": "number",
+      "description": "The y.",
+      "default": 0
+    },
+    "z": {
+      "type": "number",
+      "description": "The z.",
+      "default": 0
+    },
+    "rx": {
+      "type": "number",
+      "description": "Rotation in radians around x, y, z (Euler XYZ).",
+      "default": 0
+    },
+    "ry": {
+      "type": "number",
+      "description": "The ry.",
+      "default": 0
+    },
+    "rz": {
+      "type": "number",
+      "description": "The rz.",
+      "default": 0
+    },
+    "parent": {
+      "type": "string",
+      "description": "Thing id of the parent (\"\" for none); its Transform's key is \"transform\".",
+      "default": ""
+    }
+  },
+  "actions": {
+    "moveBy": {
+      "description": "move by.",
+      "payload": {
+        "dx": {
+          "type": "number | undefined",
+          "description": "The dx."
+        },
+        "dy": {
+          "type": "number | undefined",
+          "description": "The dy."
+        },
+        "dz": {
+          "type": "number | undefined",
+          "description": "The dz."
+        }
+      }
+    },
+    "setPosition": {
+      "description": "Place it (local to the parent when it has one).",
+      "payload": {
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "z": {
+          "type": "number | undefined",
+          "description": "The z."
+        }
+      }
+    },
+    "rotateBy": {
+      "description": "rotate by.",
+      "payload": {
+        "rx": {
+          "type": "number | undefined",
+          "description": "The rx."
+        },
+        "ry": {
+          "type": "number | undefined",
+          "description": "The ry."
+        },
+        "rz": {
+          "type": "number | undefined",
+          "description": "The rz."
+        }
+      }
+    },
+    "setRotation": {
+      "description": "set rotation.",
+      "payload": {
+        "rx": {
+          "type": "number | undefined",
+          "description": "The rx."
+        },
+        "ry": {
+          "type": "number | undefined",
+          "description": "The ry."
+        },
+        "rz": {
+          "type": "number | undefined",
+          "description": "The rz."
+        }
+      }
+    },
+    "setParent": {
+      "description": "Change (or clear, with \"\") the parent. Its local values stay as they are.",
+      "payload": {
+        "parent": {
+          "type": "string",
+          "description": "The parent.",
+          "required": true
+        }
+      }
+    },
+    "setWorldPosition": {
+      "description": "Place it at a point in the world, whatever its parent (worked out from the parent's pose).",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        }
+      }
+    },
+    "getPose": {
+      "description": "Answer where it is in the world.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "thing": {
+          "type": "string",
+          "description": "Its Thing."
+        },
+        "x": {
+          "type": "number",
+          "description": "World position x (y, z likewise)."
+        },
+        "rx": {
+          "type": "number",
+          "description": "World rotation around x, radians (ry, rz likewise)."
+        }
+      }
+    },
+    "getLocalPose": {
+      "description": "Answer its own values, local to its parent.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "parent": {
+          "type": "string",
+          "description": "The parent's Thing id (\"\" for none)."
+        }
+      }
+    },
+    "onParentPose": {
+      "description": "From the parent: its world pose, to answer a getPose or to place this at a world point.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        },
+        "context": {
+          "type": "{ reply?: Reply | undefined; place?: V3 | undefined; }",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": []
+}

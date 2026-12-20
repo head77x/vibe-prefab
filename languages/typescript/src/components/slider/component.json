@@ -1,0 +1,142 @@
+{
+  "name": "slider",
+  "class": "Slider",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A thumb on a track that picks a number (Delphi's TTrackBar, TScrollBar, and FMX's TTrackBar).",
+  "platform": "any",
+  "properties": {
+    "min": {
+      "type": "number",
+      "description": "The min.",
+      "default": 0
+    },
+    "max": {
+      "type": "number",
+      "description": "The max.",
+      "default": 10
+    },
+    "position": {
+      "type": "number",
+      "description": "The position.",
+      "default": 0
+    },
+    "step": {
+      "type": "number",
+      "description": "The step the thumb moves in (Frequency / SmallChange).",
+      "default": 1
+    },
+    "orientation": {
+      "type": "\"horizontal\" | \"vertical\"",
+      "description": "The orientation.",
+      "default": "horizontal"
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent as the position changes: { sender, position }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setPosition": {
+      "description": "set position.",
+      "payload": {
+        "position": {
+          "type": "number",
+          "description": "The position.",
+          "required": true
+        }
+      }
+    },
+    "setRange": {
+      "description": "set range.",
+      "payload": {
+        "min": {
+          "type": "number | undefined",
+          "description": "The min."
+        },
+        "max": {
+          "type": "number | undefined",
+          "description": "The max."
+        },
+        "step": {
+          "type": "number | undefined",
+          "description": "The step."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: the thumb moved.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard",
+    "win32"
+  ]
+}

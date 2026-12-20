@@ -1,0 +1,96 @@
+{
+  "name": "render-settings",
+  "class": "RenderSettings",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Scene-wide look (Unity's RenderSettings and Lighting window, PlayCanvas's scene settings): the background color, an ambient light, and distance fog. Applied to the renderer at start and on setProps; destroy takes the ambient light and the fog away again.",
+  "platform": "any",
+  "properties": {
+    "background": {
+      "type": "string",
+      "description": "Background color; \"\" leaves it to the cameras.",
+      "default": ""
+    },
+    "ambientColor": {
+      "type": "string",
+      "description": "Ambient light (RenderSettings.ambientLight); intensity 0 adds none.",
+      "default": "#ffffff"
+    },
+    "ambientIntensity": {
+      "type": "number",
+      "description": "The ambient intensity.",
+      "default": 0
+    },
+    "fog": {
+      "type": "boolean",
+      "description": "Distance fog (RenderSettings.fog, linear): things fade into fogColor from fogNear to fogFar.",
+      "default": false
+    },
+    "fogColor": {
+      "type": "string",
+      "description": "The fog color.",
+      "default": "#1b2230"
+    },
+    "fogNear": {
+      "type": "number",
+      "description": "The fog near.",
+      "default": 10
+    },
+    "fogFar": {
+      "type": "number",
+      "description": "The fog far.",
+      "default": 60
+    },
+    "renderer": {
+      "type": "Address",
+      "description": "The renderer.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change any of the settings.",
+      "payload": {
+        "background": {
+          "type": "string | undefined",
+          "description": "The background."
+        },
+        "ambientColor": {
+          "type": "string | undefined",
+          "description": "The ambient color."
+        },
+        "ambientIntensity": {
+          "type": "number | undefined",
+          "description": "The ambient intensity."
+        },
+        "fog": {
+          "type": "boolean | undefined",
+          "description": "The fog."
+        },
+        "fogColor": {
+          "type": "string | undefined",
+          "description": "The fog color."
+        },
+        "fogNear": {
+          "type": "number | undefined",
+          "description": "The fog near."
+        },
+        "fogFar": {
+          "type": "number | undefined",
+          "description": "The fog far."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "rendering",
+    "unity"
+  ]
+}

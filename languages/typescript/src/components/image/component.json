@@ -1,0 +1,98 @@
+{
+  "name": "image",
+  "class": "Image",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A picture (Delphi's TImage; FMX's TImage). Stretch picks how it fits: \"none\" at its own size, \"fit\" whole and in proportion (Proportional), \"fill\" covering the bounds, \"stretch\" to the bounds exactly. The picture can come from an image list by name (images + imageName).",
+  "platform": "any",
+  "properties": {
+    "src": {
+      "type": "string",
+      "description": "A URL, a data: URL, or an \"asset:<id>\" reference resolved through assets.",
+      "default": ""
+    },
+    "stretch": {
+      "type": "\"none\" | \"fit\" | \"fill\" | \"stretch\"",
+      "description": "The stretch.",
+      "default": "fit"
+    },
+    "alt": {
+      "type": "string",
+      "description": "Text for screen readers.",
+      "default": ""
+    },
+    "images": {
+      "type": "Address | null",
+      "description": "The images.",
+      "default": null
+    },
+    "imageName": {
+      "type": "string",
+      "description": "The image name.",
+      "default": ""
+    },
+    "onClick": {
+      "type": "Handler | null",
+      "description": "Sent on click: { sender }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    },
+    "assets": {
+      "type": "Address | null",
+      "description": "The asset library that resolves \"asset:<id>\" sources.",
+      "default": {
+        "thing": "assets",
+        "component": "assets"
+      }
+    }
+  },
+  "actions": {
+    "load": {
+      "description": "Show another picture (Picture.LoadFromFile).",
+      "payload": {
+        "src": {
+          "type": "string",
+          "description": "The src.",
+          "required": true
+        }
+      }
+    },
+    "onImage": {
+      "description": "From the image list: the picture's source.",
+      "payload": {
+        "src": {
+          "type": "string | undefined",
+          "description": "The src."
+        }
+      }
+    },
+    "onAsset": {
+      "description": "From the asset library: the URL behind an \"asset:<id>\" source.",
+      "payload": {
+        "urls": {
+          "type": "Record<string, string> | undefined",
+          "description": "The urls."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a click."
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "additional"
+  ]
+}

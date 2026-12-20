@@ -1,0 +1,134 @@
+{
+  "name": "status-bar",
+  "class": "StatusBar",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A strip of status text at the bottom of a form (Delphi's TStatusBar). With panels it shows sections; without, one line of simpleText. Usually aligned \"bottom\".",
+  "platform": "any",
+  "properties": {
+    "panels": {
+      "type": "StatusPanel[]",
+      "description": "The panels.",
+      "default": []
+    },
+    "simpleText": {
+      "type": "string",
+      "description": "The one text shown when there are no panels (SimpleText).",
+      "default": ""
+    },
+    "onClick": {
+      "type": "Handler | null",
+      "description": "Sent when a panel is clicked: { sender, index, text }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setPanels": {
+      "description": "set panels.",
+      "payload": {
+        "panels": {
+          "type": "StatusPanel[]",
+          "description": "The panels.",
+          "required": true
+        }
+      }
+    },
+    "setPanel": {
+      "description": "Change one panel's text (Panels[i].Text).",
+      "payload": {
+        "index": {
+          "type": "number",
+          "description": "The index.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "setText": {
+      "description": "set text.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a panel was clicked.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "win32"
+  ]
+}

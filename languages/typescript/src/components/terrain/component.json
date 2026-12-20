@@ -1,0 +1,243 @@
+{
+  "name": "terrain",
+  "class": "Terrain",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A landscape (Unity's Terrain with its TerrainData, TerrainLayers, trees, details, and TerrainCollider link): a heightmap drawn as a colored mesh, trees and wind-swayed grass placed on it, and a heightfield for the collider on the same Thing. It is centered on the Thing in x and z, with its base at the Thing's y. Heights come from `heights`, or are generated from noise. raise digs or piles up earth like the terrain brushes; getHeight answers the ground height (SampleHeight).",
+  "platform": "any",
+  "properties": {
+    "size": {
+      "type": "Vec3",
+      "description": "Width (x), highest height (y), and depth (z).",
+      "default": [
+        40,
+        6,
+        40
+      ]
+    },
+    "resolution": {
+      "type": "number",
+      "description": "Samples per side of the heightmap.",
+      "default": 33
+    },
+    "heights": {
+      "type": "number[][]",
+      "description": "Heights from 0 to 1, rows along z; empty generates them from noise.",
+      "default": []
+    },
+    "noise": {
+      "type": "{ seed: number; scale: number; octaves: number; edgeFalloff: number }",
+      "description": "Noise for generated heights: seed, hills across the terrain (scale), detail (octaves), and how much of the border slopes down to 0.",
+      "default": {
+        "seed": 1,
+        "scale": 3,
+        "octaves": 4,
+        "edgeFalloff": 0.15
+      }
+    },
+    "layers": {
+      "type": "{ height: number; color: string }[]",
+      "description": "Colors by height (TerrainLayers), lowest first: each applies from its height (0–1) up, blended near the change.",
+      "default": [
+        {
+          "height": 0,
+          "color": "#c2b280"
+        },
+        {
+          "height": 0.08,
+          "color": "#5a8f3d"
+        },
+        {
+          "height": 0.55,
+          "color": "#7a6a55"
+        },
+        {
+          "height": 0.85,
+          "color": "#f4f6f7"
+        }
+      ]
+    },
+    "trees": {
+      "type": "{ count: number; minHeight: number; maxHeight: number; seed: number; color: string; size: number }",
+      "description": "Trees placed where the land is between minHeight and maxHeight (0–1) and not too steep.",
+      "default": {
+        "count": 40,
+        "minHeight": 0.1,
+        "maxHeight": 0.6,
+        "seed": 7,
+        "color": "#2e7d32",
+        "size": 1.6
+      }
+    },
+    "grass": {
+      "type": "{ count: number; minHeight: number; maxHeight: number; seed: number; color: string }",
+      "description": "Grass blades (details), swaying in the wind.",
+      "default": {
+        "count": 300,
+        "minHeight": 0.06,
+        "maxHeight": 0.5,
+        "seed": 11,
+        "color": "#7dcea0"
+      }
+    },
+    "windZones": {
+      "type": "Address[]",
+      "description": "Wind zones the grass and trees listen to.",
+      "default": []
+    },
+    "collider": {
+      "type": "Address | null",
+      "description": "The collider to give the heightfield (null: no TerrainCollider).",
+      "default": {
+        "component": "collider"
+      }
+    },
+    "renderer": {
+      "type": "Address",
+      "description": "The renderer.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "onPose": {
+      "description": "From the transform: draw where the Thing is.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "onWind": {
+      "description": "From a wind zone: its push here.",
+      "payload": {
+        "force": {
+          "type": "Vec3 | undefined",
+          "description": "The force."
+        },
+        "context": {
+          "type": "number | undefined",
+          "description": "The context."
+        }
+      }
+    },
+    "getHeight": {
+      "description": "The ground height and surface normal at a world point (Terrain.SampleHeight).",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "y": {
+          "type": "number",
+          "description": "Ground height."
+        },
+        "normal": {
+          "type": "Vec3",
+          "description": "Surface normal."
+        },
+        "inside": {
+          "type": "boolean",
+          "description": "The point is over the terrain."
+        }
+      }
+    },
+    "setHeights": {
+      "description": "Replace the heightmap (TerrainData.SetHeights).",
+      "payload": {
+        "heights": {
+          "type": "number[][]",
+          "description": "The heights.",
+          "required": true
+        }
+      }
+    },
+    "raise": {
+      "description": "Raise (or with a negative amount, lower) the land around a world point, fading out to radius (a terrain brush).",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "radius": {
+          "type": "number",
+          "description": "The radius.",
+          "required": true
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "rendering",
+    "physics",
+    "unity"
+  ]
+}

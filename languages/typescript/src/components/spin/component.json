@@ -1,0 +1,33 @@
+{
+  "name": "spin",
+  "class": "Spin",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Rotates the Thing's Transform at a constant speed.",
+  "platform": "any",
+  "properties": {
+    "speed": {
+      "type": "[number, number, number]",
+      "description": "Radians per second around x, y, z.",
+      "default": [
+        0,
+        0,
+        1
+      ]
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The Transform to use.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {},
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "game"
+  ]
+}

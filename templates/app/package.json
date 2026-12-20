@@ -1,0 +1,26 @@
+{
+  "name": "my-prefab-apps",
+  "version": "0.1.0",
+  "private": true,
+  "description": "My apps, built with Vibe Prefab.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc -p apps/hello/tsconfig.json",
+    "test": "npm run hello:test",
+    "manifest": "node node_modules/vibe-prefab/tools/component-manifest.mjs",
+    "hello:build": "node apps/hello/build.mjs",
+    "hello:test": "npm run hello:build && node --test apps/hello/dist/app.test.mjs"
+  },
+  "dependencies": {
+    "vibe-prefab": "github:head77x/vibe-prefab#v0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.7.2"
+  }
+}

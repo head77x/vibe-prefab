@@ -1,0 +1,103 @@
+{
+  "name": "html-page-writer",
+  "version": "0.1.0",
+  "language": "typescript",
+  "class": "HtmlPageWriter",
+  "description": "Writes a web page tree (site > section > column > blocks) as a self-contained HTML document, a fragment, or a stylesheet. Escapes text and allows only safe link and image schemes.",
+  "platform": "any",
+  "properties": {
+    "lang": {
+      "type": "string",
+      "description": "Default lang attribute.",
+      "default": "en"
+    },
+    "generator": {
+      "type": "string",
+      "description": "<meta name=generator> content.",
+      "default": "Vibe Prefab"
+    }
+  },
+  "actions": {
+    "write": {
+      "description": "A whole HTML document.",
+      "payload": {
+        "tree": {
+          "type": "PageNode",
+          "description": "The site node.",
+          "required": true
+        },
+        "scripts": {
+          "type": "string[]",
+          "description": "Scripts to inline at the end of the body.",
+          "default": []
+        },
+        "annotate": {
+          "type": "boolean",
+          "description": "Add data-pc-id / data-pc-type to every node.",
+          "default": false
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer."
+        }
+      },
+      "replies": {
+        "html": {
+          "type": "string",
+          "description": "The document."
+        }
+      }
+    },
+    "fragment": {
+      "description": "HTML for one node and its children.",
+      "payload": {
+        "node": {
+          "type": "PageNode",
+          "description": "Any node.",
+          "required": true
+        },
+        "annotate": {
+          "type": "boolean",
+          "description": "Add data-pc-id / data-pc-type.",
+          "default": false
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer."
+        }
+      },
+      "replies": {
+        "html": {
+          "type": "string",
+          "description": "The fragment."
+        }
+      }
+    },
+    "styles": {
+      "description": "The theme stylesheet for a site.",
+      "payload": {
+        "site": {
+          "type": "object",
+          "description": "The site node's props.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer."
+        }
+      },
+      "replies": {
+        "css": {
+          "type": "string",
+          "description": "The CSS."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "html",
+    "web",
+    "generator"
+  ]
+}

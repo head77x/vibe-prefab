@@ -1,0 +1,85 @@
+# Building apps with Vibe Prefab
+
+Vibe Prefab is the framework and the component catalog. Your apps live in **their own repositories** and use Vibe Prefab as a package. Your app repository can be private, and you can sell what you build with it.
+
+```text
+vibe-prefab (this repository, Apache-2.0)        your-apps (your repository, your license)
+├── framework, interfaces, components    ──▶    ├── package.json  "vibe-prefab": "github:head77x/vibe-prefab#v0.1.0"
+├── tools/ (single-html, manifests)              ├── apps/<app>/things.ts, components/, web/, test/
+└── templates/app (copy this to start)           └── LICENSE (yours)
+```
+
+## Start an app repository
+
+1. Copy [`templates/app/`](../templates/app/) into a new, empty repository (for example a private one on GitHub). The template files are under the [0BSD license](../templates/LICENSE), so they become yours with no notice to keep.
+2. Edit `LICENSE`: put your name or company in it, or replace it with the license you want for your app.
+3. Change `name` in `package.json`, and rename `apps/hello` when you start your real app.
+4. Run:
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm run hello:build   # apps/hello/dist/hello.html: open it from file://
+```
+
+The template comes with a `CLAUDE.md` that tells an AI assistant how to build apps from Vibe Prefab components, and a GitHub Actions workflow that runs the typecheck and tests.
+
+## How an app uses the package
+
+`package.json` takes Vibe Prefab from GitHub at a tag:
+
+```json
+"dependencies": { "vibe-prefab": "github:head77x/vibe-prefab#v0.1.0" }
+```
+
+Pin a tag so that your builds do not change underneath you. To upgrade, change the tag and run `npm install`, then `npm run typecheck` and `npm test`.
+
+While the `vibe-prefab` repository is private, npm needs your GitHub access to install it: on your computer, git uses your own GitHub sign-in; in CI, add a repository secret `VIBE_PREFAB_TOKEN` (a fine-grained token with read-only **Contents** access to `head77x/vibe-prefab`). The template's workflow uses the secret when it is there.
+
+Imports name a path under `languages/typescript/src`, without that prefix:
+
+```ts
+import { Program, use } from "vibe-prefab/framework/program.js";
+import { Button } from "vibe-prefab/components/button/index.js";
+import { checkComponent } from "vibe-prefab/schema.js";
+```
+
+Build scripts use the shared tools:
+
+```js
+import { buildSingleHtml } from "vibe-prefab/tools/single-html.mjs";
+```
+
+The package ships both the TypeScript source and the compiled JavaScript with type declarations. Browser bundles (esbuild) use the source; Node.js (tests, CLIs) and the TypeScript checker use the compiled files.
+
+## Layout of an app
+
+| What | Where |
+|---|---|
+| The app's own components (its flow, its UI) | `apps/<app>/components/<name>/index.ts` + `component.json` |
+| How its Things and prefabs are assembled | `apps/<app>/things.ts` |
+| Host entries that choose platform components | `apps/<app>/web/main.ts`, `apps/<app>/cli/main.ts` |
+| Headless tests | `apps/<app>/test/app.test.ts` |
+| Its build | `apps/<app>/build.mjs`, `apps/<app>/tsconfig.json` |
+
+App components follow the same rules as catalog components ([ARCHITECTURE.md](../ARCHITECTURE.md)). Generate `component.json` from `index.ts` instead of writing it by hand:
+
+```bash
+npm run manifest -- apps/<app>/components/<name>
+```
+
+and check it in the app's tests with `checkComponent` from `vibe-prefab/schema.js`, as the template does.
+
+## When the catalog is missing something
+
+Do not copy a Vibe Prefab component into your app to change it. If a component almost fits, or you need a new reusable one, change it in Vibe Prefab (a pull request, see [CONTRIBUTING.md](../CONTRIBUTING.md)), then move your app to the new tag. A component that names your app's own concepts stays in your app.
+
+## What the Apache 2.0 license asks of you
+
+This is a plain summary, not legal advice; the [license](../LICENSE) is what counts.
+
+- **You may** use Vibe Prefab in private and commercial apps, change it, and keep your app's own code closed. You do not have to show a "built with Vibe Prefab" mark in your app.
+- **When you ship** something that contains Vibe Prefab (an HTML file, a bundle, an installer), keep its copyright and license notice with it. `buildSingleHtml` does this for you: it keeps license comments (`legalComments: "eof"`), so Vibe Prefab's notice, and those of libraries such as three.js, are at the end of the built script. If you bundle with esbuild yourself, use `legalComments: "eof"` too, not `"none"`.
+- **If you change Vibe Prefab's own files** and ship them, mark the files you changed.
+- **Names:** the license does not let you use the name "Vibe Prefab" as the name of your product. Saying that your app is built with Vibe Prefab is fine.

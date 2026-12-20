@@ -1,0 +1,128 @@
+{
+  "name": "check-box",
+  "class": "CheckBox",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A box that is on or off (Delphi's TCheckBox; TToggleSwitch with kind \"switch\").",
+  "platform": "any",
+  "properties": {
+    "caption": {
+      "type": "string",
+      "description": "The caption.",
+      "default": "CheckBox"
+    },
+    "checked": {
+      "type": "boolean",
+      "description": "The checked.",
+      "default": false
+    },
+    "kind": {
+      "type": "\"check\" | \"switch\"",
+      "description": "\"check\" is a check box, \"switch\" a toggle switch.",
+      "default": "check"
+    },
+    "onClick": {
+      "type": "Handler | null",
+      "description": "Sent when the person changes it, or on toggle: { sender, checked }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setChecked": {
+      "description": "Set the state without firing OnClick.",
+      "payload": {
+        "checked": {
+          "type": "boolean",
+          "description": "The checked.",
+          "required": true
+        }
+      }
+    },
+    "toggle": {
+      "description": "Flip the state and fire OnClick."
+    },
+    "setCaption": {
+      "description": "set caption.",
+      "payload": {
+        "caption": {
+          "type": "string",
+          "description": "The caption.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: the box was clicked.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard",
+    "win10"
+  ]
+}

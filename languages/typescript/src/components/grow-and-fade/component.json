@@ -1,0 +1,42 @@
+{
+  "name": "grow-and-fade",
+  "class": "GrowAndFade",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Grows and fades the Thing's shapes over a duration, then destroys the Thing.",
+  "platform": "any",
+  "properties": {
+    "duration": {
+      "type": "number",
+      "description": "Seconds.",
+      "default": 0.45
+    },
+    "fromScale": {
+      "type": "number",
+      "description": "Start scale.",
+      "default": 0.3
+    },
+    "toScale": {
+      "type": "number",
+      "description": "End scale.",
+      "default": 1.5
+    },
+    "targets": {
+      "type": "Address[]",
+      "description": "Shape renderers to animate.",
+      "default": [
+        {
+          "component": "shape"
+        }
+      ]
+    }
+  },
+  "actions": {},
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "game",
+    "effect"
+  ]
+}

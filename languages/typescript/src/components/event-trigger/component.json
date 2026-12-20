@@ -1,0 +1,124 @@
+{
+  "name": "event-trigger",
+  "class": "EventTrigger",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Sends Handlers for the pointer, drag, selection, and keyboard events of a control (Unity's EventTrigger). Each entry pairs an event with a Handler, which gets { sender, event, x?, y?, … } (drag adds dx, dy; drop adds dragged; endDrag adds dropped; move adds direction). Pointer events come from its own element; drags, drops, selection, submit, cancel, and move come from the event-system it reports to.",
+  "platform": "any",
+  "properties": {
+    "triggers": {
+      "type": "{ event: TriggerEvent; handler: Handler }[]",
+      "description": "Which Handler hears which event. A Handler without action gets on<Event> (onPointerClick, onDrop…).",
+      "default": []
+    },
+    "eventSystem": {
+      "type": "Address",
+      "description": "The event system.",
+      "default": {
+        "thing": "events",
+        "component": "event-system"
+      }
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setTriggers": {
+      "description": "Change the trigger list.",
+      "payload": {
+        "triggers": {
+          "type": "{ event: TriggerEvent; handler: Handler; }[]",
+          "description": "The triggers.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a pointer event on its element.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    },
+    "onSystemEvent": {
+      "description": "From the event-system: drag, drop, selection, and keyboard events.",
+      "payload": {
+        "event": {
+          "type": "TriggerEvent",
+          "description": "The event.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "events",
+    "unity"
+  ]
+}

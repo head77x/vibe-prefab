@@ -1,0 +1,352 @@
+{
+  "name": "camera-rig",
+  "class": "CameraRig",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Drives a camera to follow or orbit a target (Cinemachine's follow and orbital cameras). \"follow\" keeps an offset from the target (turned with the target's yaw when rotateWithTarget is on) and looks at it; \"orbit\" circles the target (or center) at a yaw, pitch, and distance, turning by itself with autoRotate and by dragging and wheeling on a view element. damping smooths the camera's movement (seconds; 0 snaps). Only an active rig moves the camera, so several rigs can take turns (setActive).",
+  "platform": "any",
+  "properties": {
+    "mode": {
+      "type": "\"follow\" | \"orbit\"",
+      "description": "The mode.",
+      "default": "follow"
+    },
+    "target": {
+      "type": "Address | null",
+      "description": "The target's transform (null: orbit center).",
+      "default": null
+    },
+    "offset": {
+      "type": "V3",
+      "description": "Follow: where the camera stays relative to the target.",
+      "default": [
+        0,
+        3,
+        8
+      ]
+    },
+    "rotateWithTarget": {
+      "type": "boolean",
+      "description": "Follow: turn the offset with the target's yaw (ry).",
+      "default": false
+    },
+    "lookOffset": {
+      "type": "V3",
+      "description": "Added to the target's position for where the camera looks.",
+      "default": [
+        0,
+        1,
+        0
+      ]
+    },
+    "center": {
+      "type": "V3",
+      "description": "Orbit: the point circled when there is no target.",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "yaw": {
+      "type": "number",
+      "description": "Orbit angles in degrees, and distance.",
+      "default": 0
+    },
+    "pitch": {
+      "type": "number",
+      "description": "The pitch.",
+      "default": 20
+    },
+    "distance": {
+      "type": "number",
+      "description": "The distance.",
+      "default": 10
+    },
+    "minDistance": {
+      "type": "number",
+      "description": "The min distance.",
+      "default": 2
+    },
+    "maxDistance": {
+      "type": "number",
+      "description": "The max distance.",
+      "default": 50
+    },
+    "autoRotate": {
+      "type": "number",
+      "description": "Orbit: degrees per second it turns by itself.",
+      "default": 0
+    },
+    "view": {
+      "type": "string",
+      "description": "Thing id of an element to drag (orbit) and wheel (zoom) on; \"\" for none.",
+      "default": ""
+    },
+    "sensitivity": {
+      "type": "number",
+      "description": "Degrees per px dragged.",
+      "default": 0.3
+    },
+    "damping": {
+      "type": "number",
+      "description": "Seconds to close most of the gap to where it should be (0 snaps).",
+      "default": 0.2
+    },
+    "active": {
+      "type": "boolean",
+      "description": "The active.",
+      "default": true
+    },
+    "camera": {
+      "type": "Address",
+      "description": "The camera.",
+      "default": {
+        "thing": "camera",
+        "component": "camera"
+      }
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setActive": {
+      "description": "Let this rig drive the camera, or stop (it snaps to place when it becomes active).",
+      "payload": {
+        "active": {
+          "type": "boolean",
+          "description": "The active.",
+          "required": true
+        }
+      }
+    },
+    "setTarget": {
+      "description": "Follow or orbit another Thing's transform (null: the orbit center).",
+      "payload": {
+        "target": {
+          "type": "Address | null",
+          "description": "The target.",
+          "required": true
+        }
+      }
+    },
+    "orbit": {
+      "description": "Turn and zoom the orbit: degrees of yaw and pitch, and a distance change.",
+      "payload": {
+        "yaw": {
+          "type": "number | undefined",
+          "description": "The yaw."
+        },
+        "pitch": {
+          "type": "number | undefined",
+          "description": "The pitch."
+        },
+        "zoom": {
+          "type": "number | undefined",
+          "description": "The zoom."
+        }
+      }
+    },
+    "setProps": {
+      "description": "Change any of mode, offset, lookOffset, center, yaw, pitch, distance, autoRotate, damping, rotateWithTarget.",
+      "payload": {
+        "mode": {
+          "type": "\"follow\" | \"orbit\" | undefined",
+          "description": "The mode."
+        },
+        "offset": {
+          "type": "V3 | undefined",
+          "description": "The offset."
+        },
+        "lookOffset": {
+          "type": "V3 | undefined",
+          "description": "The look offset."
+        },
+        "center": {
+          "type": "V3 | undefined",
+          "description": "The center."
+        },
+        "yaw": {
+          "type": "number | undefined",
+          "description": "The yaw."
+        },
+        "pitch": {
+          "type": "number | undefined",
+          "description": "The pitch."
+        },
+        "distance": {
+          "type": "number | undefined",
+          "description": "The distance."
+        },
+        "autoRotate": {
+          "type": "number | undefined",
+          "description": "The auto rotate."
+        },
+        "damping": {
+          "type": "number | undefined",
+          "description": "The damping."
+        },
+        "rotateWithTarget": {
+          "type": "boolean | undefined",
+          "description": "The rotate with target."
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer where the rig puts the camera.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "position": {
+          "type": "[number, number, number]",
+          "description": "Camera position (null before the first update)."
+        },
+        "target": {
+          "type": "[number, number, number]",
+          "description": "Where it looks."
+        },
+        "yaw": {
+          "type": "number",
+          "description": "Orbit yaw in degrees."
+        },
+        "pitch": {
+          "type": "number",
+          "description": "Orbit pitch in degrees."
+        },
+        "distance": {
+          "type": "number",
+          "description": "Orbit distance."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Driving the camera."
+        }
+      }
+    },
+    "onPose": {
+      "description": "From the target's transform.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: drag to orbit, wheel to zoom.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "camera",
+    "unity"
+  ]
+}

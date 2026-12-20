@@ -1,0 +1,69 @@
+{
+  "name": "score-keeper",
+  "class": "ScoreKeeper",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Keeps a score and best score, tells listeners onScore({ score, best }), and can load/save the best through storage.",
+  "platform": "any",
+  "properties": {
+    "score": {
+      "type": "number",
+      "description": "Score.",
+      "default": 0
+    },
+    "best": {
+      "type": "number",
+      "description": "Best score.",
+      "default": 0
+    },
+    "listeners": {
+      "type": "Address[]",
+      "description": "Told onScore({ score, best }) on changes.",
+      "default": []
+    },
+    "storage": {
+      "type": "Address | null",
+      "description": "A storage component, or null.",
+      "default": null
+    },
+    "storageKey": {
+      "type": "string",
+      "description": "Key for the best score.",
+      "default": "best"
+    }
+  },
+  "actions": {
+    "add": {
+      "description": "Add points.",
+      "payload": {
+        "points": {
+          "type": "number",
+          "description": "Points.",
+          "default": 0
+        }
+      }
+    },
+    "reset": {
+      "description": "Score back to 0."
+    },
+    "commit": {
+      "description": "Keep the score as best if higher, and save it."
+    },
+    "onLoaded": {
+      "description": "Internal reply handler: the saved best.",
+      "payload": {
+        "entries": {
+          "type": "StorageEntry[]",
+          "description": "Read result."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "game",
+    "score"
+  ]
+}

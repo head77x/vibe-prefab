@@ -1,0 +1,116 @@
+{
+  "name": "web-socket",
+  "class": "WebSocketClient",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A WebSocket client, in browsers and in Node.js 22+ (the role of sgcWebSockets / TsgcWebSocketClient for Delphi). Text messages in both directions; with autoReconnect it connects again after a lost connection.",
+  "platform": "any",
+  "properties": {
+    "url": {
+      "type": "string",
+      "description": "ws:// or wss:// address.",
+      "default": ""
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Connect at start.",
+      "default": false
+    },
+    "protocols": {
+      "type": "string[]",
+      "description": "The protocols.",
+      "default": []
+    },
+    "autoReconnect": {
+      "type": "boolean",
+      "description": "Connect again after the connection is lost (not after close).",
+      "default": false
+    },
+    "reconnectDelay": {
+      "type": "number",
+      "description": "Milliseconds before connecting again.",
+      "default": 2000
+    },
+    "onOpen": {
+      "type": "Handler | null",
+      "description": "Sent once connected: { sender, url }.",
+      "default": null
+    },
+    "onMessage": {
+      "type": "Handler | null",
+      "description": "Sent for every message: { sender, data }.",
+      "default": null
+    },
+    "onClose": {
+      "type": "Handler | null",
+      "description": "Sent when the connection ends: { sender, code, reason, wasClean }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "Sent when connecting or sending fails: { sender, error }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "open": {
+      "description": "Connect, to url or a new address (Active := True).",
+      "payload": {
+        "url": {
+          "type": "string | undefined",
+          "description": "The url."
+        }
+      }
+    },
+    "close": {
+      "description": "Close the connection (Active := False).",
+      "payload": {
+        "code": {
+          "type": "number | undefined",
+          "description": "The code."
+        },
+        "reason": {
+          "type": "string | undefined",
+          "description": "The reason."
+        }
+      }
+    },
+    "sendText": {
+      "description": "Send a text message (WriteData).",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer the connection state.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "state": {
+          "type": "string",
+          "description": "connecting, open, closing, or closed."
+        },
+        "url": {
+          "type": "string",
+          "description": "The address."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "network",
+    "websocket"
+  ]
+}

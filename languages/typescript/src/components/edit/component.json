@@ -1,0 +1,226 @@
+{
+  "name": "edit",
+  "class": "Edit",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A one-line text field (Delphi's TEdit; TMaskEdit with mask; TLabeledEdit with label; TNumberBox and TSpinEdit with kind \"number\", min, max, step; TSearchBox with kind \"search\" and OnSubmit).",
+  "platform": "any",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "The text.",
+      "default": ""
+    },
+    "placeholder": {
+      "type": "string",
+      "description": "Grey text shown while empty (TextHint).",
+      "default": ""
+    },
+    "kind": {
+      "type": "\"text\" | \"password\" | \"number\" | \"search\" | \"email\" | \"url\" | \"tel\"",
+      "description": "The kind.",
+      "default": "text"
+    },
+    "readOnly": {
+      "type": "boolean",
+      "description": "The read only.",
+      "default": false
+    },
+    "maxLength": {
+      "type": "number",
+      "description": "Maximum number of characters; 0 means no limit.",
+      "default": 0
+    },
+    "mask": {
+      "type": "string",
+      "description": "Edit mask: 0 digit, L letter, A letter or digit, ? any, other characters literal. \"\" means none.",
+      "default": ""
+    },
+    "min": {
+      "type": "number | null",
+      "description": "Limits and step for kind \"number\"; null means none.",
+      "default": null
+    },
+    "max": {
+      "type": "number | null",
+      "description": "The max.",
+      "default": null
+    },
+    "step": {
+      "type": "number | null",
+      "description": "The step.",
+      "default": null
+    },
+    "label": {
+      "type": "string",
+      "description": "A caption shown with the field (TLabeledEdit).",
+      "default": ""
+    },
+    "labelPosition": {
+      "type": "\"above\" | \"left\"",
+      "description": "The label position.",
+      "default": "above"
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent as the text changes: { sender, text }.",
+      "default": null
+    },
+    "onSubmit": {
+      "type": "Handler | null",
+      "description": "Sent when Enter is pressed: { sender, text } (TSearchBox.OnInvokeSearch).",
+      "default": null
+    },
+    "onKeyDown": {
+      "type": "Handler | null",
+      "description": "Sent for every key pressed in the field: { sender, key, ctrl, shift, alt }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setText": {
+      "description": "set text.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "getText": {
+      "description": "Answer the text (reading Text).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "text": {
+          "type": "string",
+          "description": "The text."
+        }
+      }
+    },
+    "clear": {
+      "description": "clear."
+    },
+    "setFocus": {
+      "description": "Give the field keyboard focus (SetFocus)."
+    },
+    "setProps": {
+      "description": "Change how the field looks and behaves: any of placeholder, kind, readOnly, maxLength, mask, min, max, step, label.",
+      "payload": {
+        "placeholder": {
+          "type": "string | undefined",
+          "description": "The placeholder."
+        },
+        "kind": {
+          "type": "\"number\" | \"text\" | \"password\" | \"search\" | \"email\" | \"url\" | \"tel\" | undefined",
+          "description": "The kind."
+        },
+        "readOnly": {
+          "type": "boolean | undefined",
+          "description": "The read only."
+        },
+        "maxLength": {
+          "type": "number | undefined",
+          "description": "The max length."
+        },
+        "mask": {
+          "type": "string | undefined",
+          "description": "The mask."
+        },
+        "min": {
+          "type": "number | null | undefined",
+          "description": "The min."
+        },
+        "max": {
+          "type": "number | null | undefined",
+          "description": "The max."
+        },
+        "step": {
+          "type": "number | null | undefined",
+          "description": "The step."
+        },
+        "label": {
+          "type": "string | undefined",
+          "description": "The label."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: typing and keys.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard"
+  ]
+}

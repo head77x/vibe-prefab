@@ -1,0 +1,33 @@
+{
+  "name": "bounty",
+  "class": "Bounty",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "When its Thing dies, adds points to a ScoreKeeper.",
+  "platform": "any",
+  "properties": {
+    "points": {
+      "type": "number",
+      "description": "Points.",
+      "default": 100
+    },
+    "scoreKeeper": {
+      "type": "Address",
+      "description": "The ScoreKeeper.",
+      "default": {
+        "thing": "director",
+        "component": "score"
+      }
+    }
+  },
+  "actions": {
+    "onDeath": {
+      "description": "Its Thing died."
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "game",
+    "score"
+  ]
+}

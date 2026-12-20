@@ -1,0 +1,133 @@
+{
+  "name": "content-size-fitter",
+  "class": "ContentSizeFitter",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Sizes a control to its content (Unity's ContentSizeFitter): each direction either stays as it is (\"unconstrained\") or follows the content's preferred size (its text on one line and how far its child controls reach, as the ui measures it), clamped to min and max. Fits on its first update and on fit; with auto it keeps checking every update and resizes when the content changes.",
+  "platform": "any",
+  "properties": {
+    "horizontalFit": {
+      "type": "FitMode",
+      "description": "The horizontal fit.",
+      "default": "preferredSize"
+    },
+    "verticalFit": {
+      "type": "FitMode",
+      "description": "The vertical fit.",
+      "default": "preferredSize"
+    },
+    "padding": {
+      "type": "number",
+      "description": "Extra space added around the content, in px.",
+      "default": 0
+    },
+    "minWidth": {
+      "type": "number",
+      "description": "The min width.",
+      "default": 0
+    },
+    "minHeight": {
+      "type": "number",
+      "description": "The min height.",
+      "default": 0
+    },
+    "maxWidth": {
+      "type": "number",
+      "description": "0 means no limit.",
+      "default": 0
+    },
+    "maxHeight": {
+      "type": "number",
+      "description": "The max height.",
+      "default": 0
+    },
+    "auto": {
+      "type": "boolean",
+      "description": "Check the content every update (off: only at the start and on fit).",
+      "default": true
+    },
+    "control": {
+      "type": "Address",
+      "description": "The control.",
+      "default": {
+        "component": "control"
+      }
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "fit": {
+      "description": "Measure the content now and resize."
+    },
+    "setProps": {
+      "description": "Change the fit modes or limits, then fit.",
+      "payload": {
+        "horizontalFit": {
+          "type": "FitMode | undefined",
+          "description": "The horizontal fit."
+        },
+        "verticalFit": {
+          "type": "FitMode | undefined",
+          "description": "The vertical fit."
+        },
+        "padding": {
+          "type": "number | undefined",
+          "description": "The padding."
+        },
+        "minWidth": {
+          "type": "number | undefined",
+          "description": "The min width."
+        },
+        "minHeight": {
+          "type": "number | undefined",
+          "description": "The min height."
+        },
+        "maxWidth": {
+          "type": "number | undefined",
+          "description": "The max width."
+        },
+        "maxHeight": {
+          "type": "number | undefined",
+          "description": "The max height."
+        },
+        "auto": {
+          "type": "boolean | undefined",
+          "description": "The auto."
+        }
+      }
+    },
+    "onMeasured": {
+      "description": "From the ui: the element's bounds and preferred size.",
+      "payload": {
+        "exists": {
+          "type": "boolean",
+          "description": "The exists.",
+          "required": true
+        },
+        "bounds": {
+          "type": "Size | undefined",
+          "description": "The bounds."
+        },
+        "preferred": {
+          "type": "Size | undefined",
+          "description": "The preferred."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "ui",
+    "layout",
+    "unity"
+  ]
+}

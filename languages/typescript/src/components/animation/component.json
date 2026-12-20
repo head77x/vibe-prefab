@@ -1,0 +1,143 @@
+{
+  "name": "animation",
+  "class": "Animation",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Changes a property over time (FireMonkey's TFloatAnimation, TColorAnimation, TPathAnimation, and TFloatKeyAnimation-like loops). Every update it calls target's action with { [property]: value } — for example control's setTransform with rotationAngle, control's setBounds with left, or shape's setProps with fill. A path animation sends properties [x, y] (default left and top). It runs on Program time, so it pauses and speeds up with the Program's time scale.",
+  "platform": "any",
+  "properties": {
+    "target": {
+      "type": "Address",
+      "description": "Who is animated, and which action and payload field get the value.",
+      "default": {
+        "component": "control"
+      }
+    },
+    "action": {
+      "type": "string",
+      "description": "The action.",
+      "default": "setTransform"
+    },
+    "property": {
+      "type": "string",
+      "description": "The property.",
+      "default": "rotationAngle"
+    },
+    "kind": {
+      "type": "\"float\" | \"color\" | \"path\"",
+      "description": "The kind.",
+      "default": "float"
+    },
+    "from": {
+      "type": "number | string",
+      "description": "Start and stop values: numbers (float) or \"#rrggbb\" (color).",
+      "default": 0
+    },
+    "to": {
+      "type": "number | string",
+      "description": "The to.",
+      "default": 360
+    },
+    "path": {
+      "type": "[number, number][]",
+      "description": "Points to move along (path); the two values go to properties[0] and properties[1].",
+      "default": []
+    },
+    "properties": {
+      "type": "[string, string]",
+      "description": "The properties.",
+      "default": [
+        "left",
+        "top"
+      ]
+    },
+    "duration": {
+      "type": "number",
+      "description": "Seconds (Duration) and seconds before starting (Delay).",
+      "default": 0.2
+    },
+    "delay": {
+      "type": "number",
+      "description": "The delay.",
+      "default": 0
+    },
+    "interpolation": {
+      "type": "Interpolation",
+      "description": "The interpolation.",
+      "default": "linear"
+    },
+    "animationType": {
+      "type": "AnimationType",
+      "description": "The animation type.",
+      "default": "in"
+    },
+    "loop": {
+      "type": "boolean",
+      "description": "Start over when done (Loop); go back and forth (AutoReverse); run from `to` to `from` (Inverse).",
+      "default": false
+    },
+    "autoReverse": {
+      "type": "boolean",
+      "description": "The auto reverse.",
+      "default": false
+    },
+    "inverse": {
+      "type": "boolean",
+      "description": "The inverse.",
+      "default": false
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Run from the start (Enabled = True at design time).",
+      "default": false
+    },
+    "onFinish": {
+      "type": "Handler | null",
+      "description": "Sent when a non-looping animation ends: { sender }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "play": {
+      "description": "Start from the beginning (Start)."
+    },
+    "stop": {
+      "description": "Stop and jump to the end value (Stop)."
+    },
+    "stopAtCurrent": {
+      "description": "Stop where it is (StopAtCurrent)."
+    },
+    "pause": {
+      "description": "pause."
+    },
+    "resume": {
+      "description": "resume."
+    },
+    "setRange": {
+      "description": "Change what the animation goes between (and how long it takes).",
+      "payload": {
+        "from": {
+          "type": "string | number | undefined",
+          "description": "The from."
+        },
+        "to": {
+          "type": "string | number | undefined",
+          "description": "The to."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "ui",
+    "fmx",
+    "animation"
+  ]
+}

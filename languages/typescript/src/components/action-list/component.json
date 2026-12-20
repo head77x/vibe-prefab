@@ -1,0 +1,183 @@
+{
+  "name": "action-list",
+  "class": "ActionList",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Named commands shared by buttons, menus, and keys (Delphi's TActionList and TActionManager). Point a button's onClick, a button group's onClick, or a menu's onClick at execute; the action name comes in the payload (or from the handler's payload, such as { name: \"save\" }). Disabled actions do not run. Shortcuts work anywhere on the page.",
+  "platform": "any",
+  "properties": {
+    "actions": {
+      "type": "ActionItem[]",
+      "description": "The actions.",
+      "default": []
+    },
+    "onExecute": {
+      "type": "Handler | null",
+      "description": "Runs actions that have no handler of their own: { sender, name, checked }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "execute": {
+      "description": "Run an action by name (Execute).",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        }
+      }
+    },
+    "setActionEnabled": {
+      "description": "set action enabled.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "The enabled.",
+          "required": true
+        }
+      }
+    },
+    "setActionVisible": {
+      "description": "set action visible.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "The visible.",
+          "required": true
+        }
+      }
+    },
+    "setActionChecked": {
+      "description": "set action checked.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "The checked.",
+          "required": true
+        }
+      }
+    },
+    "setActionHint": {
+      "description": "set action hint.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "hint": {
+          "type": "string",
+          "description": "The hint.",
+          "required": true
+        }
+      }
+    },
+    "getAction": {
+      "description": "Answer one action's state.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "action": {
+          "type": "ActionItem",
+          "description": "The action (without its handler), or none."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a key pressed anywhere.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "system",
+    "vcl",
+    "standard"
+  ]
+}

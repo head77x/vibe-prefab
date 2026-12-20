@@ -1,0 +1,118 @@
+{
+  "name": "splitter",
+  "class": "Splitter",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A bar the person drags to resize the control next to it (Delphi's TSplitter). Align the splitter like its target (both \"left\", both \"top\"…) and put it after the target; target names the control Thing to resize. Dragging right (or down) makes the target bigger, unless invert is on (for \"right\" and \"bottom\" targets).",
+  "platform": "any",
+  "properties": {
+    "target": {
+      "type": "string",
+      "description": "Thing id of the control to resize.",
+      "default": ""
+    },
+    "direction": {
+      "type": "\"vertical\" | \"horizontal\"",
+      "description": "\"vertical\" bars resize widths (left/right targets); \"horizontal\" bars resize heights.",
+      "default": "vertical"
+    },
+    "invert": {
+      "type": "boolean",
+      "description": "Dragging right/down makes the target smaller (for targets aligned right or bottom).",
+      "default": false
+    },
+    "minSize": {
+      "type": "number",
+      "description": "Smallest size the target can be dragged to.",
+      "default": 30
+    },
+    "onMoved": {
+      "type": "Handler | null",
+      "description": "Sent when a drag ends: { sender, size }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "onBounds": {
+      "description": "From the target's control: its bounds when a drag starts.",
+      "payload": {
+        "bounds": {
+          "type": "{ width: number; height: number; } | undefined",
+          "description": "The bounds."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: pointer down on the bar, then moves and release anywhere on the page.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "additional"
+  ]
+}

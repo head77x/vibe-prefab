@@ -1,0 +1,146 @@
+{
+  "name": "stage-css3d",
+  "class": "StageCss3d",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A stage made with CSS 3D transforms: shows panels as a flat page, a scroll flight, or an orbit view, and puts every element back when flat. Falls back to flat on narrow screens and with reduced motion. Implements stage.",
+  "platform": "browser",
+  "implements": [
+    "stage"
+  ],
+  "properties": {
+    "root": {
+      "type": "HTMLElement | null",
+      "description": "Element that contains the panels; null means document.body.",
+      "default": null
+    },
+    "idAttribute": {
+      "type": "string",
+      "description": "Attribute whose value is a panel id.",
+      "default": "data-stage-id"
+    },
+    "perspective": {
+      "type": "number",
+      "description": "CSS perspective in pixels.",
+      "default": 1200
+    },
+    "panelWidth": {
+      "type": "number",
+      "description": "Panel width in 3D views (pixels).",
+      "default": 1100
+    },
+    "panelBackground": {
+      "type": "string",
+      "description": "Panel background in 3D views; empty uses the panel's own (or nearest ancestor's) background.",
+      "default": ""
+    },
+    "backdrop": {
+      "type": "string",
+      "description": "Background behind the panels.",
+      "default": "#0b1020"
+    },
+    "fallbackWidth": {
+      "type": "number",
+      "description": "Screens narrower than this show the flat view.",
+      "default": 720
+    },
+    "respectReducedMotion": {
+      "type": "boolean",
+      "description": "Show the flat view when reduced motion is requested.",
+      "default": true
+    },
+    "scrollPerPanel": {
+      "type": "number",
+      "description": "Scroll distance per panel, in viewport heights.",
+      "default": 1
+    },
+    "listeners": {
+      "type": "Address[]",
+      "description": "Told onFocus({ id }) when the focused panel changes.",
+      "default": []
+    }
+  },
+  "actions": {
+    "place": {
+      "description": "Add or move a panel.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "Panel id.",
+          "required": true
+        },
+        "pose": {
+          "type": "Partial<PanelPose>",
+          "description": "{ x, y, z, yaw, pitch } in pixels and degrees."
+        }
+      }
+    },
+    "remove": {
+      "description": "Remove a panel.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "Panel id.",
+          "required": true
+        }
+      }
+    },
+    "setView": {
+      "description": "Choose the view.",
+      "payload": {
+        "mode": {
+          "type": "\"flat\" | \"scroll\" | \"orbit\"",
+          "description": "The view.",
+          "required": true
+        }
+      }
+    },
+    "focus": {
+      "description": "Bring a panel into view; without an id, show the overview.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "Panel id."
+        }
+      }
+    },
+    "get": {
+      "description": "Answer the current state.",
+      "payload": {
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer.",
+          "required": true
+        }
+      },
+      "replies": {
+        "mode": {
+          "type": "StageMode",
+          "description": "Chosen view."
+        },
+        "effectiveMode": {
+          "type": "StageMode",
+          "description": "View shown."
+        },
+        "panels": {
+          "type": "StagePanel[]",
+          "description": "Panels."
+        },
+        "focus": {
+          "type": "string | null",
+          "description": "Focused panel."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "stage",
+    "3d",
+    "css",
+    "browser"
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "name": "nav-link",
+  "class": "NavLink",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Joins two places the navmesh does not connect (Unity's OffMeshLink / NavMeshLink): a jump over a gap, a ladder, a bridge. Its ends (from, to) are offsets from the Thing; agents path through it, both ways when bidirectional, at its cost times the distance.",
+  "platform": "any",
+  "properties": {
+    "from": {
+      "type": "Vec3",
+      "description": "The ends, relative to the Thing (startPoint / endPoint; `start` is a reserved name).",
+      "default": [
+        0,
+        0,
+        -1
+      ]
+    },
+    "to": {
+      "type": "Vec3",
+      "description": "The to.",
+      "default": [
+        0,
+        0,
+        1
+      ]
+    },
+    "bidirectional": {
+      "type": "boolean",
+      "description": "The bidirectional.",
+      "default": true
+    },
+    "costModifier": {
+      "type": "number",
+      "description": "The cost modifier.",
+      "default": 1
+    },
+    "activated": {
+      "type": "boolean",
+      "description": "Agents may use it now (activated).",
+      "default": true
+    },
+    "navMesh": {
+      "type": "Address",
+      "description": "The nav mesh.",
+      "default": {
+        "thing": "navmesh",
+        "component": "navmesh"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Switch the link on or off, or move its ends.",
+      "payload": {
+        "from": {
+          "type": "Vec3 | undefined",
+          "description": "The ends, relative to the Thing (startPoint / endPoint; `start` is a reserved name)."
+        },
+        "to": {
+          "type": "Vec3 | undefined",
+          "description": "The to."
+        },
+        "bidirectional": {
+          "type": "boolean | undefined",
+          "description": "The bidirectional."
+        },
+        "costModifier": {
+          "type": "number | undefined",
+          "description": "The cost modifier."
+        },
+        "activated": {
+          "type": "boolean | undefined",
+          "description": "Agents may use it now (activated)."
+        }
+      }
+    },
+    "onPose": {
+      "description": "From the transform: register the ends where the Thing is.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update",
+    "destroy"
+  ],
+  "tags": [
+    "navigation",
+    "unity"
+  ]
+}

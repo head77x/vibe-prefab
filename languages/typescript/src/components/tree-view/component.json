@@ -1,0 +1,252 @@
+{
+  "name": "tree-view",
+  "class": "TreeView",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A tree of items that open and close (Delphi's TTreeView). A node is named by its path of indexes from the top, such as \"0/2/1\". Clicking the arrow opens or closes a node; clicking the text selects it. With multiSelect, Ctrl-click adds or removes a node and Shift-click selects the shown nodes between (as in TTreeView's MultiSelect). With dragDrop, nodes can be dragged onto another node (inside it), onto the thin gap above a node (before it), or onto the empty space below the tree (to the end); the tree only reports onDrop and the owner rearranges the items.",
+  "platform": "any",
+  "properties": {
+    "items": {
+      "type": "TreeItem[]",
+      "description": "The items.",
+      "default": []
+    },
+    "selected": {
+      "type": "string",
+      "description": "Path of the selected node; \"\" means none.",
+      "default": ""
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent when the selection changes: { sender, path, text, selection } (selection: every selected path).",
+      "default": null
+    },
+    "onExpand": {
+      "type": "Handler | null",
+      "description": "Sent when a node opens or closes: { sender, path, text, expanded }.",
+      "default": null
+    },
+    "onDblClick": {
+      "type": "Handler | null",
+      "description": "Sent on double-click: { sender, path, text }.",
+      "default": null
+    },
+    "multiSelect": {
+      "type": "boolean",
+      "description": "Ctrl- and Shift-click select several nodes.",
+      "default": false
+    },
+    "selection": {
+      "type": "string[]",
+      "description": "Paths of every selected node (the focused one is selected).",
+      "default": []
+    },
+    "dragDrop": {
+      "type": "boolean",
+      "description": "Nodes can be dragged and dropped.",
+      "default": false
+    },
+    "onDrop": {
+      "type": "Handler | null",
+      "description": "Sent when a node is dropped: { sender, path, paths (all selected nodes dragged), target (\"\" for the end), position: \"inside\" | \"before\" | \"end\" }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setItems": {
+      "description": "set items.",
+      "payload": {
+        "items": {
+          "type": "TreeItem[]",
+          "description": "The items.",
+          "required": true
+        }
+      }
+    },
+    "setSelection": {
+      "description": "Select several nodes at once (the first is focused); [] selects none.",
+      "payload": {
+        "paths": {
+          "type": "string[]",
+          "description": "The paths.",
+          "required": true
+        }
+      }
+    },
+    "add": {
+      "description": "Add a node under parent (\"\" for the top level).",
+      "payload": {
+        "parent": {
+          "type": "string | undefined",
+          "description": "The parent."
+        },
+        "item": {
+          "type": "TreeItem",
+          "description": "The item.",
+          "required": true
+        }
+      }
+    },
+    "remove": {
+      "description": "Remove the node at path, with its children.",
+      "payload": {
+        "path": {
+          "type": "string",
+          "description": "The path.",
+          "required": true
+        }
+      }
+    },
+    "select": {
+      "description": "select.",
+      "payload": {
+        "path": {
+          "type": "string",
+          "description": "The path.",
+          "required": true
+        }
+      }
+    },
+    "expand": {
+      "description": "expand.",
+      "payload": {
+        "path": {
+          "type": "string",
+          "description": "The path.",
+          "required": true
+        },
+        "expanded": {
+          "type": "boolean | undefined",
+          "description": "The expanded."
+        }
+      }
+    },
+    "collapse": {
+      "description": "collapse.",
+      "payload": {
+        "path": {
+          "type": "string",
+          "description": "The path.",
+          "required": true
+        }
+      }
+    },
+    "fullExpand": {
+      "description": "full expand."
+    },
+    "fullCollapse": {
+      "description": "full collapse."
+    },
+    "getSelected": {
+      "description": "Answer the selected node.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "path": {
+          "type": "string",
+          "description": "Its path (\"\" for none)."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its text."
+        },
+        "selection": {
+          "type": "string[]",
+          "description": "Every selected path."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: clicks on arrows and node texts.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "win32"
+  ]
+}

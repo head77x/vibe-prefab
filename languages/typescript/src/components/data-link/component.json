@@ -1,0 +1,135 @@
+{
+  "name": "data-link",
+  "class": "DataLink",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Connects a control on the same Thing to a dataset (Delphi's TDataSource with a data-aware control: TDBEdit, TDBMemo, TDBText, TDBCheckBox, TDBComboBox, TDBRadioGroup, TDBImage, TDBGrid, TDBListBox, TDBNavigator; LiveBindings' TLinkControlToField). Put it next to the widget and point the widget's change event at this link: edits, combos, dates, sliders, colors, check boxes, and radio groups → action \"changed\"; a grid's onSelectCell → \"changed\" and onSetEditText → \"edited\"; a list's onClick → \"changed\"; a navigator's onClick → \"changed\". The link subscribes to the dataset, shows the field (or the records), and turns the person's changes into setField / goto / navigation.",
+  "platform": "any",
+  "properties": {
+    "dataset": {
+      "type": "Address | null",
+      "description": "The dataset (DataSource.DataSet).",
+      "default": null
+    },
+    "field": {
+      "type": "string",
+      "description": "The field shown (DataField); grids and navigators use none.",
+      "default": ""
+    },
+    "kind": {
+      "type": "LinkKind",
+      "description": "The kind.",
+      "default": "edit"
+    },
+    "widget": {
+      "type": "Address | null",
+      "description": "The widget component on this Thing; null means the usual key for the kind (edit, check, grid, buttons…).",
+      "default": null
+    },
+    "columns": {
+      "type": "string[]",
+      "description": "Fields shown as grid columns, in order; empty means every field.",
+      "default": []
+    },
+    "values": {
+      "type": "string[]",
+      "description": "Stored value for each radio item, in item order (TDBRadioGroup.Values).",
+      "default": []
+    },
+    "readOnly": {
+      "type": "boolean",
+      "description": "Ignore the person's changes (ReadOnly).",
+      "default": false
+    }
+  },
+  "actions": {
+    "onDataChange": {
+      "description": "From the dataset: something changed.",
+      "payload": {
+        "sender": {
+          "type": "string",
+          "description": "The sender.",
+          "required": true
+        },
+        "reason": {
+          "type": "\"data\" | \"scroll\" | \"state\" | \"field\"",
+          "description": "The reason.",
+          "required": true
+        },
+        "state": {
+          "type": "DataState",
+          "description": "The state.",
+          "required": true
+        },
+        "fields": {
+          "type": "FieldDef[]",
+          "description": "The fields.",
+          "required": true
+        },
+        "recNo": {
+          "type": "number",
+          "description": "The rec no.",
+          "required": true
+        },
+        "recordCount": {
+          "type": "number",
+          "description": "The record count.",
+          "required": true
+        },
+        "bof": {
+          "type": "boolean",
+          "description": "The bof.",
+          "required": true
+        },
+        "eof": {
+          "type": "boolean",
+          "description": "The eof.",
+          "required": true
+        },
+        "current": {
+          "type": "DataRecord | null",
+          "description": "The current.",
+          "required": true
+        },
+        "records": {
+          "type": "DataRecord[] | undefined",
+          "description": "The records."
+        },
+        "field": {
+          "type": "string | undefined",
+          "description": "The field."
+        }
+      }
+    },
+    "changed": {
+      "description": "From the widget: the person changed the value, picked a row or item, or pressed a navigator button."
+    },
+    "edited": {
+      "description": "From a grid: a cell was edited (OnSetEditText).",
+      "payload": {
+        "row": {
+          "type": "number | undefined",
+          "description": "The row."
+        },
+        "col": {
+          "type": "number | undefined",
+          "description": "The col."
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "The value."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "data",
+    "ui",
+    "vcl",
+    "data-controls"
+  ]
+}

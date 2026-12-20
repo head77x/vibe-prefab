@@ -1,0 +1,149 @@
+{
+  "name": "llm-openai",
+  "class": "LlmOpenai",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A language model behind an OpenAI-compatible chat API (implements llm): a local mlx_lm.server (http://127.0.0.1:8080/v1), llama.cpp's server, Ollama (http://127.0.0.1:11434/v1), or a hosted API. It posts to /chat/completions through an http component, so it works in browsers and Node and tests use http-memory. Tool calls come from the API's tool_calls, or from <tool_call> blocks in the text when the server leaves them there.",
+  "platform": "any",
+  "implements": [
+    "llm"
+  ],
+  "properties": {
+    "baseUrl": {
+      "type": "string",
+      "description": "The API's base URL (…/v1).",
+      "default": "http://127.0.0.1:8080/v1"
+    },
+    "model": {
+      "type": "string",
+      "description": "The model name the server knows (mlx_lm.server: the model path or repo; Ollama: e.g. qwen3:1.7b).",
+      "default": ""
+    },
+    "apiKey": {
+      "type": "string",
+      "description": "Sent as a bearer token when set (local servers need none).",
+      "default": ""
+    },
+    "timeout": {
+      "type": "number",
+      "description": "Milliseconds to wait for an answer.",
+      "default": 120000
+    },
+    "temperature": {
+      "type": "number",
+      "description": "Default sampling temperature.",
+      "default": 0.2
+    },
+    "maxTokens": {
+      "type": "number",
+      "description": "Default most tokens to generate.",
+      "default": 2048
+    },
+    "http": {
+      "type": "Address",
+      "description": "The http component that carries the requests.",
+      "default": {
+        "thing": "net",
+        "component": "http"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change the server, model or key.",
+      "payload": {
+        "baseUrl": {
+          "type": "string | undefined",
+          "description": "The base url."
+        },
+        "model": {
+          "type": "string | undefined",
+          "description": "The model."
+        },
+        "apiKey": {
+          "type": "string | undefined",
+          "description": "The api key."
+        }
+      }
+    },
+    "chat": {
+      "description": "Send a conversation; answer the model's next message.",
+      "payload": {
+        "messages": {
+          "type": "LlmMessage[]",
+          "description": "The messages.",
+          "required": true
+        },
+        "tools": {
+          "type": "LlmTool[] | undefined",
+          "description": "The tools."
+        },
+        "temperature": {
+          "type": "number | undefined",
+          "description": "The temperature."
+        },
+        "maxTokens": {
+          "type": "number | undefined",
+          "description": "The max tokens."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "message": {
+          "type": "object",
+          "description": "{ role, content, toolCalls }."
+        },
+        "model": {
+          "type": "string",
+          "description": "The model that answered."
+        }
+      }
+    },
+    "onAnswer": {
+      "description": "From http: the API's answer.",
+      "payload": {
+        "status": {
+          "type": "number | undefined",
+          "description": "The status."
+        },
+        "statusText": {
+          "type": "string | undefined",
+          "description": "The status text."
+        },
+        "ok": {
+          "type": "boolean | undefined",
+          "description": "The ok."
+        },
+        "headers": {
+          "type": "Record<string, string> | undefined",
+          "description": "The headers."
+        },
+        "body": {
+          "type": "string | undefined",
+          "description": "The body."
+        },
+        "url": {
+          "type": "string | undefined",
+          "description": "The url."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "Reply | null",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "ai",
+    "llm"
+  ]
+}

@@ -1,0 +1,237 @@
+{
+  "name": "audio-webaudio",
+  "class": "AudioWebaudio",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Plays sounds with the Web Audio API (implements audio). Each source is a chain: clip → its filters → gain → stereo pan → its mixer group → master, and the master also feeds a room reverb whose amount follows the reverb zones around the listener. Distance fading and panning are worked out the same way audio-memory does, every frame. Browsers start audio only after a user gesture, so the output resumes on the first pointer or key press.",
+  "platform": "any",
+  "implements": [
+    "audio"
+  ],
+  "properties": {
+    "createContext": {
+      "type": "(() => AudioContextLike) | null",
+      "description": "Makes the audio context; null uses the browser's AudioContext.",
+      "default": null
+    }
+  },
+  "actions": {
+    "setSource": {
+      "description": "set source.",
+      "payload": {
+        "source": {
+          "type": "AudioSourceDef",
+          "description": "The source.",
+          "required": true
+        },
+        "to": {
+          "type": "ResolvedAddress | undefined",
+          "description": "The to."
+        }
+      }
+    },
+    "removeSource": {
+      "description": "remove source.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "play": {
+      "description": "play.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "The time."
+        }
+      }
+    },
+    "resume": {
+      "description": "Continue a paused source from where it stopped (UnPause).",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "pause": {
+      "description": "pause.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "stop": {
+      "description": "stop.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "playOneShot": {
+      "description": "play one shot.",
+      "payload": {
+        "clip": {
+          "type": "string",
+          "description": "The clip.",
+          "required": true
+        },
+        "volume": {
+          "type": "number | undefined",
+          "description": "The volume."
+        },
+        "position": {
+          "type": "Vec3 | undefined",
+          "description": "The position."
+        },
+        "group": {
+          "type": "string | undefined",
+          "description": "The group."
+        }
+      }
+    },
+    "setListener": {
+      "description": "set listener.",
+      "payload": {
+        "listener": {
+          "type": "ListenerDef",
+          "description": "The listener.",
+          "required": true
+        }
+      }
+    },
+    "setReverbZone": {
+      "description": "set reverb zone.",
+      "payload": {
+        "zone": {
+          "type": "ReverbZoneDef",
+          "description": "The zone.",
+          "required": true
+        }
+      }
+    },
+    "removeReverbZone": {
+      "description": "remove reverb zone.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "setVolume": {
+      "description": "set volume.",
+      "payload": {
+        "volume": {
+          "type": "number",
+          "description": "The volume.",
+          "required": true
+        }
+      }
+    },
+    "setGroupVolume": {
+      "description": "set group volume.",
+      "payload": {
+        "group": {
+          "type": "string",
+          "description": "The group.",
+          "required": true
+        },
+        "volume": {
+          "type": "number",
+          "description": "The volume.",
+          "required": true
+        }
+      }
+    },
+    "getSource": {
+      "description": "Answer a source's state and mix.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "playing": {
+          "type": "boolean",
+          "description": "Playing."
+        },
+        "time": {
+          "type": "number",
+          "description": "Seconds played."
+        },
+        "gain": {
+          "type": "number",
+          "description": "Effective gain."
+        },
+        "pan": {
+          "type": "number",
+          "description": "−1 … 1."
+        }
+      }
+    },
+    "getStats": {
+      "description": "Answer how many sources there are and play.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "sources": {
+          "type": "number",
+          "description": "Sources."
+        },
+        "playing": {
+          "type": "number",
+          "description": "Playing sources."
+        },
+        "oneShots": {
+          "type": "number",
+          "description": "One-shots played so far."
+        },
+        "reverb": {
+          "type": "number",
+          "description": "Reverb wet at the listener."
+        },
+        "running": {
+          "type": "boolean",
+          "description": "The audio context is running (not waiting for a user gesture)."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy",
+    "update"
+  ],
+  "tags": [
+    "audio",
+    "browser"
+  ]
+}

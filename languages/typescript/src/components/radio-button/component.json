@@ -1,0 +1,124 @@
+{
+  "name": "radio-button",
+  "class": "RadioButton",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "One choice of several (Delphi's TRadioButton). Radio buttons with the same group turn each other off when the person picks one; only the picked one fires OnClick. For a list of choices with one state, use radio-group.",
+  "platform": "any",
+  "properties": {
+    "caption": {
+      "type": "string",
+      "description": "The caption.",
+      "default": "RadioButton"
+    },
+    "checked": {
+      "type": "boolean",
+      "description": "The checked.",
+      "default": false
+    },
+    "group": {
+      "type": "string",
+      "description": "Buttons with the same group exclude each other.",
+      "default": "radio"
+    },
+    "onClick": {
+      "type": "Handler | null",
+      "description": "Sent when the person picks this one: { sender, checked }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setChecked": {
+      "description": "set checked.",
+      "payload": {
+        "checked": {
+          "type": "boolean",
+          "description": "The checked.",
+          "required": true
+        }
+      }
+    },
+    "setCaption": {
+      "description": "set caption.",
+      "payload": {
+        "caption": {
+          "type": "string",
+          "description": "The caption.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: picked.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard"
+  ]
+}

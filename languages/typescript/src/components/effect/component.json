@@ -1,0 +1,61 @@
+{
+  "name": "effect",
+  "class": "Effect",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Visual effects on the control of this Thing (FireMonkey's TShadowEffect, TGlowEffect, TInnerGlowEffect, TBlurEffect, TReflectionEffect, TBevelEffect, and the color effects TMonochromeEffect, TSepiaEffect, TInvertEffect, TContrastEffect, THueAdjustEffect…). In FMX each effect is a child object; here one component holds the list, so several effects combine.",
+  "platform": "any",
+  "properties": {
+    "effects": {
+      "type": "EffectSpec[]",
+      "description": "The effects.",
+      "default": []
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Effects are drawn only while enabled (Enabled / Trigger).",
+      "default": true
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setEffects": {
+      "description": "set effects.",
+      "payload": {
+        "effects": {
+          "type": "EffectSpec[]",
+          "description": "The effects.",
+          "required": true
+        }
+      }
+    },
+    "setEnabled": {
+      "description": "set enabled.",
+      "payload": {
+        "enabled": {
+          "type": "boolean",
+          "description": "The enabled.",
+          "required": true
+        }
+      }
+    },
+    "toggle": {
+      "description": "Turn on or off (for a button's OnClick, or an IsMouseOver-like trigger)."
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "fmx",
+    "effects"
+  ]
+}

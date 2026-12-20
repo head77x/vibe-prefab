@@ -1,0 +1,89 @@
+{
+  "name": "llm-memory",
+  "class": "LlmMemory",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A scripted language model (implements llm), for tests and demos: each chat takes the first unused step of the script whose match (a regular expression) finds the last user or tool message, and answers its text and tool calls. With no step left it answers \"Done.\" Every request is kept in received.",
+  "platform": "any",
+  "implements": [
+    "llm"
+  ],
+  "properties": {
+    "script": {
+      "type": "LlmScriptStep[]",
+      "description": "The answers, in order.",
+      "default": []
+    },
+    "received": {
+      "type": "{ messages: LlmMessage[]; tools: string[] }[]",
+      "description": "Every request, for checks.",
+      "default": []
+    },
+    "model": {
+      "type": "string",
+      "description": "The name it answers as.",
+      "default": "llm-memory"
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Only the model name means something here.",
+      "payload": {
+        "baseUrl": {
+          "type": "string | undefined",
+          "description": "The base url."
+        },
+        "model": {
+          "type": "string | undefined",
+          "description": "The model."
+        },
+        "apiKey": {
+          "type": "string | undefined",
+          "description": "The api key."
+        }
+      }
+    },
+    "chat": {
+      "description": "Answer the next scripted step.",
+      "payload": {
+        "messages": {
+          "type": "LlmMessage[]",
+          "description": "The messages.",
+          "required": true
+        },
+        "tools": {
+          "type": "LlmTool[] | undefined",
+          "description": "The tools."
+        },
+        "temperature": {
+          "type": "number | undefined",
+          "description": "The temperature."
+        },
+        "maxTokens": {
+          "type": "number | undefined",
+          "description": "The max tokens."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "message": {
+          "type": "object",
+          "description": "{ role, content, toolCalls }."
+        },
+        "model": {
+          "type": "string",
+          "description": "Its model name."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "ai",
+    "llm",
+    "test"
+  ]
+}

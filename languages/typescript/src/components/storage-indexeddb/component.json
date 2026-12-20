@@ -1,0 +1,241 @@
+{
+  "name": "storage-indexeddb",
+  "class": "StorageIndexedDb",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Storage backed by IndexedDB. Works in browsers, including pages opened from file://. Text entries are stored as strings; bytes entries as a chain of Blobs (one per write), so appending a piece of a large file never rewrites what is already stored, and blob answers a Blob made of the stored pieces. Implements storage.",
+  "platform": "browser",
+  "implements": [
+    "storage"
+  ],
+  "properties": {
+    "databaseName": {
+      "type": "string",
+      "description": "IndexedDB database name.",
+      "default": "prefab"
+    },
+    "storeName": {
+      "type": "string",
+      "description": "Object store name inside the database; bytes go to \"<storeName>-chunks\" beside it.",
+      "default": "entries"
+    },
+    "indexedDB": {
+      "type": "IDBFactory | null",
+      "description": "IndexedDB factory to use; null means globalThis.indexedDB. Tests pass a fake.",
+      "default": null
+    },
+    "storageManager": {
+      "type": "BrowserStorageManager | null",
+      "description": "The browser's storage manager for space and persist; null means navigator.storage. Tests pass a fake.",
+      "default": null
+    }
+  },
+  "actions": {
+    "list": {
+      "description": "list.",
+      "payload": {
+        "prefix": {
+          "type": "string | undefined",
+          "description": "The prefix."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "read": {
+      "description": "read.",
+      "payload": {
+        "keys": {
+          "type": "string[]",
+          "description": "The keys.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "write": {
+      "description": "write.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "remove": {
+      "description": "remove.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "writeBytes": {
+      "description": "Write bytes: replace the entry, or with append add them to its end as one more stored piece.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "bytes": {
+          "type": "Uint8Array<ArrayBufferLike>",
+          "description": "The bytes.",
+          "required": true
+        },
+        "append": {
+          "type": "boolean | undefined",
+          "description": "The append."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "key": {
+          "type": "string",
+          "description": "The written key."
+        },
+        "size": {
+          "type": "number",
+          "description": "The entry's size in bytes after the write."
+        }
+      }
+    },
+    "readBytes": {
+      "description": "Read a range of an entry's bytes.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "offset": {
+          "type": "number | undefined",
+          "description": "The offset."
+        },
+        "length": {
+          "type": "number | undefined",
+          "description": "The length."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "bytes": {
+          "type": "Uint8Array",
+          "description": "The bytes read."
+        },
+        "size": {
+          "type": "number",
+          "description": "The whole entry's size in bytes."
+        }
+      }
+    },
+    "stat": {
+      "description": "The size in bytes of several entries; missing keys are left out.",
+      "payload": {
+        "keys": {
+          "type": "string[]",
+          "description": "The keys.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "entries": {
+          "type": "StorageStat[]",
+          "description": "Found { key, size } entries, in the requested order."
+        }
+      }
+    },
+    "blob": {
+      "description": "The whole entry as a Blob made of its stored pieces.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "type": {
+          "type": "string | undefined",
+          "description": "The type."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "blob": {
+          "type": "Blob",
+          "description": "The entry's bytes."
+        }
+      }
+    },
+    "space": {
+      "description": "The site's remaining quota, and whether the browser keeps its data under storage pressure.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "available": {
+          "type": "number | null",
+          "description": "Bytes the site can still store, or null when the browser does not say."
+        },
+        "persisted": {
+          "type": "boolean",
+          "description": "Kept under storage pressure."
+        }
+      }
+    },
+    "persist": {
+      "description": "Ask the browser to keep the site's data under storage pressure (navigator.storage.persist).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "persisted": {
+          "type": "boolean",
+          "description": "Whether the data is now kept."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "destroy"
+  ]
+}

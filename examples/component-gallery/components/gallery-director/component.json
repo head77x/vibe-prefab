@@ -1,0 +1,276 @@
+{
+  "name": "gallery-director",
+  "class": "GalleryDirector",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "The gallery's own glue (the code a Delphi demo keeps in its form unit): writes every event to the event log and the status bar, and wires a few controls together (the slider drives a progress bar, the tree picks a tab, the timer moves a progress bar, the actions open dialogs).",
+  "platform": "any",
+  "properties": {
+    "logSize": {
+      "type": "number",
+      "description": "How many log lines to keep.",
+      "default": 200
+    }
+  },
+  "actions": {
+    "event": {
+      "description": "Any control event: { sender, event, ...details } (handlers add event in their payload)."
+    },
+    "paint": {
+      "description": "The paint box asks for painting."
+    },
+    "dot": {
+      "description": "A click on the paint box: a dot where it was.",
+      "payload": {
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        }
+      }
+    },
+    "slide": {
+      "description": "The track bar moved: the progress bar follows.",
+      "payload": {
+        "position": {
+          "type": "number | undefined",
+          "description": "The position."
+        }
+      }
+    },
+    "pickTree": {
+      "description": "The tree picked a node: its category's tab opens.",
+      "payload": {
+        "path": {
+          "type": "string | undefined",
+          "description": "The path."
+        }
+      }
+    },
+    "tick": {
+      "description": "The timer fired: the marquee bar steps and the clock label updates."
+    },
+    "run": {
+      "description": "An action ran (from the menu, the toolbar, a button, or a shortcut).",
+      "payload": {
+        "name": {
+          "type": "string | undefined",
+          "description": "The name."
+        }
+      }
+    },
+    "toolbar": {
+      "description": "A toolbar button: alignment buttons are only logged, the others run their action.",
+      "payload": {
+        "name": {
+          "type": "string | undefined",
+          "description": "The name."
+        }
+      }
+    },
+    "nextCard": {
+      "description": "Show the other card of the card panel."
+    },
+    "filter": {
+      "description": "The filter box: apply its text as the customers' filter (empty clears it).",
+      "payload": {
+        "text": {
+          "type": "string | undefined",
+          "description": "The text."
+        }
+      }
+    },
+    "orderTotal": {
+      "description": "The orders changed or scrolled: ask for their total."
+    },
+    "total": {
+      "description": "From the orders: their total.",
+      "payload": {
+        "value": {
+          "type": "number | null | undefined",
+          "description": "The value."
+        }
+      }
+    },
+    "netMode": {
+      "description": "The \"real network\" check box.",
+      "payload": {
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        }
+      }
+    },
+    "httpGet": {
+      "description": "GET the URL in the URL box."
+    },
+    "restLoad": {
+      "description": "Load the URL's records into the dataset through the REST client."
+    },
+    "withUrl": {
+      "description": "From the URL box: its text, and what to do with it.",
+      "payload": {
+        "text": {
+          "type": "string | undefined",
+          "description": "The text."
+        },
+        "context": {
+          "type": "string | undefined",
+          "description": "The context."
+        }
+      }
+    },
+    "httpDone": {
+      "description": "From http or REST: the answer.",
+      "payload": {
+        "status": {
+          "type": "number | undefined",
+          "description": "The status."
+        },
+        "statusText": {
+          "type": "string | undefined",
+          "description": "The status text."
+        },
+        "body": {
+          "type": "string | undefined",
+          "description": "The body."
+        },
+        "data": {
+          "type": "unknown",
+          "description": "The data."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "wsOpen": {
+      "description": "Connect the WebSocket to the URL in its box."
+    },
+    "wsConnect": {
+      "description": "From the WebSocket URL box.",
+      "payload": {
+        "text": {
+          "type": "string | undefined",
+          "description": "The text."
+        }
+      }
+    },
+    "wsSend": {
+      "description": "Send the message box's text over the WebSocket.",
+      "payload": {
+        "text": {
+          "type": "string | undefined",
+          "description": "The text."
+        }
+      }
+    },
+    "wsEvent": {
+      "description": "From the WebSocket: open, message, close, error."
+    },
+    "locate": {
+      "description": "Ask for the location once (TLocationSensor)."
+    },
+    "located": {
+      "description": "From the location sensor.",
+      "payload": {
+        "latitude": {
+          "type": "number | undefined",
+          "description": "The latitude."
+        },
+        "longitude": {
+          "type": "number | undefined",
+          "description": "The longitude."
+        },
+        "accuracy": {
+          "type": "number | undefined",
+          "description": "The accuracy."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "sensors": {
+      "description": "The sensors switch.",
+      "payload": {
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        }
+      }
+    },
+    "motionData": {
+      "description": "From the motion sensor.",
+      "payload": {
+        "acceleration": {
+          "type": "{ x: number; y: number; z: number; } | undefined",
+          "description": "The acceleration."
+        }
+      }
+    },
+    "orientationData": {
+      "description": "From the orientation sensor.",
+      "payload": {
+        "heading": {
+          "type": "number | null | undefined",
+          "description": "The heading."
+        },
+        "beta": {
+          "type": "number | undefined",
+          "description": "The beta."
+        },
+        "gamma": {
+          "type": "number | undefined",
+          "description": "The gamma."
+        }
+      }
+    },
+    "sensorError": {
+      "description": "A sensor could not work here.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        }
+      }
+    },
+    "copy": {
+      "description": "From the edit: its text, to copy.",
+      "payload": {
+        "text": {
+          "type": "string | undefined",
+          "description": "The text."
+        }
+      }
+    },
+    "pasted": {
+      "description": "From the clipboard.",
+      "payload": {
+        "text": {
+          "type": "string | undefined",
+          "description": "The text."
+        }
+      }
+    },
+    "answered": {
+      "description": "From a message box.",
+      "payload": {
+        "button": {
+          "type": "string | undefined",
+          "description": "The button."
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "The value."
+        }
+      }
+    }
+  },
+  "lifecycle": []
+}

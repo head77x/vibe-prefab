@@ -1,0 +1,162 @@
+{
+  "name": "memo",
+  "class": "Memo",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A multi-line text field (Delphi's TMemo, and TRichEdit for plain text). Lines.Add is append.",
+  "platform": "any",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "The text.",
+      "default": ""
+    },
+    "placeholder": {
+      "type": "string",
+      "description": "The placeholder.",
+      "default": ""
+    },
+    "readOnly": {
+      "type": "boolean",
+      "description": "The read only.",
+      "default": false
+    },
+    "wordWrap": {
+      "type": "boolean",
+      "description": "Wrap long lines (WordWrap); off scrolls sideways.",
+      "default": true
+    },
+    "maxLength": {
+      "type": "number",
+      "description": "Maximum number of characters; 0 means no limit.",
+      "default": 0
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent as the text changes: { sender, text }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setText": {
+      "description": "set text.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "append": {
+      "description": "Add a line at the end (Lines.Add).",
+      "payload": {
+        "line": {
+          "type": "string",
+          "description": "The line.",
+          "required": true
+        }
+      }
+    },
+    "getText": {
+      "description": "Answer the text (reading Text).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "text": {
+          "type": "string",
+          "description": "The text."
+        }
+      }
+    },
+    "clear": {
+      "description": "clear."
+    },
+    "setReadOnly": {
+      "description": "set read only.",
+      "payload": {
+        "readOnly": {
+          "type": "boolean",
+          "description": "The read only.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: typing.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard"
+  ]
+}

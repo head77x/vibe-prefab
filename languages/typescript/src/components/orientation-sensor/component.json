@@ -1,0 +1,70 @@
+{
+  "name": "orientation-sensor",
+  "class": "OrientationSensor",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Which way the device points (FireMonkey's TOrientationSensor and the compass): alpha (around z), beta (front-back tilt), gamma (left-right tilt) in degrees, and the compass heading, from deviceorientation. While active it reports at most every `interval` ms. On iOS, call requestPermission from a click first.",
+  "platform": "browser",
+  "properties": {
+    "active": {
+      "type": "boolean",
+      "description": "The active.",
+      "default": false
+    },
+    "interval": {
+      "type": "number",
+      "description": "Smallest time between reports, in ms.",
+      "default": 100
+    },
+    "target": {
+      "type": "Target | null",
+      "description": "Where deviceorientation events come from; null means the window.",
+      "default": null
+    },
+    "onDataChanged": {
+      "type": "Handler | null",
+      "description": "{ sender, alpha, beta, gamma, heading, absolute }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "The on error.",
+      "default": null
+    }
+  },
+  "actions": {
+    "setActive": {
+      "description": "set active.",
+      "payload": {
+        "active": {
+          "type": "boolean",
+          "description": "The active.",
+          "required": true
+        }
+      }
+    },
+    "requestPermission": {
+      "description": "Ask to read orientation (needed on iOS, from a click).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "granted": {
+          "type": "boolean",
+          "description": "Allowed."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "fmx",
+    "sensor"
+  ]
+}

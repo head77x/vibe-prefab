@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/head77x/vibe-prefab/languages/typescript/schema/component-manifest.schema.json",
+  "title": "Vibe Prefab component manifest (component.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "class", "version", "language", "description", "platform", "properties", "actions", "lifecycle"],
+  "properties": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Lowercase kebab-case component name; also its folder name." },
+    "class": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$", "description": "Exported class name in index.ts." },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "language": { "const": "typescript" },
+    "description": { "type": "string", "minLength": 1 },
+    "platform": { "enum": ["any", "browser", "node"], "description": "Where the component can run." },
+    "implements": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Interfaces from src/interfaces whose actions it provides." },
+    "properties": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/field" },
+      "description": "Exactly the class's public fields. Internal state uses #private fields."
+    },
+    "actions": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/action" },
+      "description": "Exactly the class's public methods other than lifecycle hooks. Helpers use #private methods."
+    },
+    "lifecycle": {
+      "type": "array",
+      "items": { "enum": ["start", "update", "destroy"] },
+      "uniqueItems": true,
+      "description": "Reserved hooks the class implements."
+    },
+    "tags": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  },
+  "$defs": {
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "description"],
+      "properties": {
+        "type": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "required": { "type": "boolean" },
+        "default": true
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "payload": { "type": "object", "additionalProperties": { "$ref": "#/$defs/field" } },
+        "replies": { "type": "object", "additionalProperties": { "$ref": "#/$defs/field" }, "description": "What the answer sent to the payload's Reply contains." }
+      }
+    }
+  }
+}

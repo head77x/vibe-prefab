@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  apps:
+    name: Apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # vibe-prefab is installed from GitHub (package.json). While that repository is private, add a repository
+      # secret VIBE_PREFAB_TOKEN: a fine-grained token with read-only "Contents" access to head77x/vibe-prefab (not needed once it is public).
+      - name: Let npm read vibe-prefab from GitHub
+        env:
+          TOKEN: ${{ secrets.VIBE_PREFAB_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
+            git config --global --add url."https://x-access-token:${TOKEN}@github.com/".insteadOf "ssh://git@github.com/"
+            git config --global --add url."https://x-access-token:${TOKEN}@github.com/".insteadOf "git@github.com:"
+          fi
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm test

@@ -1,0 +1,87 @@
+{
+  "name": "image-list",
+  "class": "ImageList",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Named pictures shared by controls (Delphi's TImageList and TImageCollection). Buttons and images take their picture from it by name (images + imageName); others ask with get.",
+  "platform": "any",
+  "properties": {
+    "images": {
+      "type": "Record<string, string>",
+      "description": "Picture source (URL, data: URL, or emoji text) by name.",
+      "default": {}
+    }
+  },
+  "actions": {
+    "add": {
+      "description": "add.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "src": {
+          "type": "string",
+          "description": "The src.",
+          "required": true
+        }
+      }
+    },
+    "remove": {
+      "description": "remove.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        }
+      }
+    },
+    "get": {
+      "description": "Answer one picture.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "name": {
+          "type": "string",
+          "description": "The name."
+        },
+        "src": {
+          "type": "string",
+          "description": "Its source."
+        }
+      }
+    },
+    "list": {
+      "description": "Answer every name.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "names": {
+          "type": "string[]",
+          "description": "The names, in order added."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "system",
+    "vcl",
+    "win32"
+  ]
+}

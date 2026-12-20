@@ -1,0 +1,54 @@
+{
+  "name": "timer",
+  "class": "Timer",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Fires OnTimer every interval milliseconds while enabled (Delphi's TTimer). It counts Program time, so it follows the time scale and stops while the Program is paused. If a tick is late, it fires once, not once per missed interval.",
+  "platform": "any",
+  "properties": {
+    "interval": {
+      "type": "number",
+      "description": "Milliseconds between firings.",
+      "default": 1000
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "The enabled.",
+      "default": true
+    },
+    "onTimer": {
+      "type": "Handler | null",
+      "description": "Sent every interval: { sender, count }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "setEnabled": {
+      "description": "Start or stop; starting counts the interval from now.",
+      "payload": {
+        "enabled": {
+          "type": "boolean",
+          "description": "The enabled.",
+          "required": true
+        }
+      }
+    },
+    "setInterval": {
+      "description": "set interval.",
+      "payload": {
+        "interval": {
+          "type": "number",
+          "description": "The interval.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "system",
+    "vcl"
+  ]
+}

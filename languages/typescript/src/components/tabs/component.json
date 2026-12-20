@@ -1,0 +1,129 @@
+{
+  "name": "tabs",
+  "class": "Tabs",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Tabs with one page per tab (Delphi's TPageControl with TTabSheet pages; TTabControl and TTabSet when it has no child controls). Child controls of this Thing are the pages, in order; only the page of the picked tab is shown.",
+  "platform": "any",
+  "properties": {
+    "tabs": {
+      "type": "string[]",
+      "description": "The tabs.",
+      "default": []
+    },
+    "tabIndex": {
+      "type": "number",
+      "description": "The picked tab (ActivePageIndex / TabIndex).",
+      "default": 0
+    },
+    "position": {
+      "type": "\"top\" | \"bottom\"",
+      "description": "The position.",
+      "default": "top"
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent when the person picks another tab: { sender, tabIndex, tab }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setTabs": {
+      "description": "set tabs.",
+      "payload": {
+        "tabs": {
+          "type": "string[]",
+          "description": "The tabs.",
+          "required": true
+        },
+        "tabIndex": {
+          "type": "number | undefined",
+          "description": "The tab index."
+        }
+      }
+    },
+    "setTabIndex": {
+      "description": "set tab index.",
+      "payload": {
+        "tabIndex": {
+          "type": "number",
+          "description": "The tab index.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a tab header was clicked.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "win32",
+    "container"
+  ]
+}

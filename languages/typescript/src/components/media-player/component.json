@@ -1,0 +1,241 @@
+{
+  "name": "media-player",
+  "class": "MediaPlayer",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Plays audio or video (FireMonkey's TMediaPlayer with TMediaPlayerControl, and VCL's TMediaPlayer). The file is a URL or data: URL. Events report playing, pausing, the end, and the position as it moves.",
+  "platform": "any",
+  "properties": {
+    "src": {
+      "type": "string",
+      "description": "File to play (FileName): a URL, a data: URL, or an \"asset:<id>\" reference resolved through assets.",
+      "default": ""
+    },
+    "kind": {
+      "type": "\"video\" | \"audio\"",
+      "description": "The kind.",
+      "default": "video"
+    },
+    "controls": {
+      "type": "boolean",
+      "description": "Show the platform's play / pause / seek bar.",
+      "default": true
+    },
+    "autoPlay": {
+      "type": "boolean",
+      "description": "The auto play.",
+      "default": false
+    },
+    "loop": {
+      "type": "boolean",
+      "description": "The loop.",
+      "default": false
+    },
+    "volume": {
+      "type": "number",
+      "description": "0 to 1.",
+      "default": 1
+    },
+    "muted": {
+      "type": "boolean",
+      "description": "The muted.",
+      "default": false
+    },
+    "onPlay": {
+      "type": "Handler | null",
+      "description": "Sent on play and pause: { sender, time }.",
+      "default": null
+    },
+    "onPause": {
+      "type": "Handler | null",
+      "description": "The on pause.",
+      "default": null
+    },
+    "onEnded": {
+      "type": "Handler | null",
+      "description": "Sent at the end: { sender }.",
+      "default": null
+    },
+    "onTimeUpdate": {
+      "type": "Handler | null",
+      "description": "Sent as the position moves: { sender, time, duration }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    },
+    "assets": {
+      "type": "Address | null",
+      "description": "The asset library that resolves \"asset:<id>\" files.",
+      "default": {
+        "thing": "assets",
+        "component": "assets"
+      }
+    }
+  },
+  "actions": {
+    "play": {
+      "description": "play."
+    },
+    "pause": {
+      "description": "pause."
+    },
+    "stop": {
+      "description": "Pause and go back to the start (Stop)."
+    },
+    "seek": {
+      "description": "Go to a position in seconds (CurrentTime).",
+      "payload": {
+        "time": {
+          "type": "number",
+          "description": "The time.",
+          "required": true
+        }
+      }
+    },
+    "setVolume": {
+      "description": "set volume.",
+      "payload": {
+        "volume": {
+          "type": "number | undefined",
+          "description": "The volume."
+        },
+        "muted": {
+          "type": "boolean | undefined",
+          "description": "The muted."
+        }
+      }
+    },
+    "load": {
+      "description": "Play another file (FileName := …).",
+      "payload": {
+        "src": {
+          "type": "string",
+          "description": "The src.",
+          "required": true
+        },
+        "kind": {
+          "type": "\"video\" | \"audio\" | undefined",
+          "description": "The kind."
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer the position.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "time": {
+          "type": "number",
+          "description": "Seconds played."
+        },
+        "duration": {
+          "type": "number",
+          "description": "Length in seconds."
+        },
+        "paused": {
+          "type": "boolean",
+          "description": "Paused."
+        }
+      }
+    },
+    "onAsset": {
+      "description": "From the asset library: the URL behind an \"asset:<id>\" file.",
+      "payload": {
+        "urls": {
+          "type": "Record<string, string> | undefined",
+          "description": "The urls."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: media events.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "ui",
+    "fmx",
+    "media"
+  ]
+}

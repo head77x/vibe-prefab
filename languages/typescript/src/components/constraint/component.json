@@ -1,0 +1,137 @@
+{
+  "name": "constraint",
+  "class": "Constraint",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Keeps the Thing's transform tied to other Things (Unity's constraints, as one component with a kind): \"position\" (PositionConstraint: the weighted average of the sources' positions, plus offset), \"rotation\" (RotationConstraint), \"parent\" (ParentConstraint: follows a source as if it were its child, offset in the source's frame), and \"lookAt\" (LookAtConstraint / AimConstraint: turns to face the sources; in 2D it turns about z so +x points at them). axes picks which of x, y, z are set. weight blends with the Thing's own pose.",
+  "platform": "any",
+  "properties": {
+    "kind": {
+      "type": "\"position\" | \"rotation\" | \"parent\" | \"lookAt\"",
+      "description": "The kind.",
+      "default": "lookAt"
+    },
+    "sources": {
+      "type": "{ thing: string; weight?: number }[]",
+      "description": "The Things followed, with their weights.",
+      "default": []
+    },
+    "weight": {
+      "type": "number",
+      "description": "How much the constraint wins over the Thing's own pose (0–1).",
+      "default": 1
+    },
+    "offset": {
+      "type": "V",
+      "description": "Position offset (position, parent) and rotation offset in radians (rotation, parent, lookAt).",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "rotationOffset": {
+      "type": "V",
+      "description": "The rotation offset.",
+      "default": [
+        0,
+        0,
+        0
+      ]
+    },
+    "axes": {
+      "type": "[boolean, boolean, boolean]",
+      "description": "Which axes are set (Constraint Settings: Freeze axes).",
+      "default": [
+        true,
+        true,
+        true
+      ]
+    },
+    "plane": {
+      "type": "\"3d\" | \"2d\"",
+      "description": "lookAt: \"3d\" turns with x / y rotation to face along +z; \"2d\" turns about z to face along +x.",
+      "default": "3d"
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "setSources": {
+      "description": "set sources.",
+      "payload": {
+        "sources": {
+          "type": "{ thing: string; weight?: number | undefined; }[]",
+          "description": "The sources.",
+          "required": true
+        }
+      }
+    },
+    "setWeight": {
+      "description": "set weight.",
+      "payload": {
+        "weight": {
+          "type": "number",
+          "description": "The weight.",
+          "required": true
+        }
+      }
+    },
+    "onPose": {
+      "description": "From the transforms: this Thing's pose and each source's.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        },
+        "context": {
+          "type": "string | undefined",
+          "description": "The context."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "animation",
+    "unity"
+  ]
+}

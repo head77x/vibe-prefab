@@ -1,0 +1,196 @@
+{
+  "name": "shape",
+  "class": "Shape",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A vector shape (Delphi's TShape and TBevel; FireMonkey's TRectangle, TRoundRect, TEllipse, TCircle, TLine, TArc, TPie, TPath, and TText). Fill (Brush) is a color or a linear gradient; stroke (Stroke) has a color, width, and dash. Arcs and pies go from startAngle through sweepAngle degrees, clockwise from 3 o'clock. A path is SVG path data in a 0-100 box (or its own viewBox).",
+  "platform": "any",
+  "properties": {
+    "shape": {
+      "type": "ShapeKind",
+      "description": "The shape.",
+      "default": "rectangle"
+    },
+    "fill": {
+      "type": "string",
+      "description": "Fill color (Brush.Color); \"\" means none.",
+      "default": "#ffffff"
+    },
+    "gradient": {
+      "type": "Gradient | null",
+      "description": "A gradient fill instead of the color, or null.",
+      "default": null
+    },
+    "stroke": {
+      "type": "string",
+      "description": "Outline color (Stroke.Color); \"\" means none.",
+      "default": "#1b1b1b"
+    },
+    "strokeWidth": {
+      "type": "number",
+      "description": "Outline width in px (Stroke.Thickness).",
+      "default": 1
+    },
+    "dash": {
+      "type": "number[]",
+      "description": "Dash pattern in px, such as [6, 3] (Stroke.Dash); empty is solid.",
+      "default": []
+    },
+    "radius": {
+      "type": "number",
+      "description": "Corner radius in px (roundRect, XRadius / YRadius).",
+      "default": 8
+    },
+    "opacity": {
+      "type": "number",
+      "description": "0 (transparent) to 1.",
+      "default": 1
+    },
+    "startAngle": {
+      "type": "number",
+      "description": "Arc / pie start, degrees clockwise from 3 o'clock (StartAngle).",
+      "default": 0
+    },
+    "sweepAngle": {
+      "type": "number",
+      "description": "Arc / pie length in degrees (EndAngle in FMX is the sweep).",
+      "default": 90
+    },
+    "path": {
+      "type": "string",
+      "description": "SVG path data (TPath.Data), in viewBox units.",
+      "default": "M 10 90 L 50 10 L 90 90 Z"
+    },
+    "viewBox": {
+      "type": "string",
+      "description": "The view box.",
+      "default": "0 0 100 100"
+    },
+    "wrapMode": {
+      "type": "\"fit\" | \"stretch\"",
+      "description": "\"fit\" keeps the path's proportions, \"stretch\" fills the bounds (TPath.WrapMode).",
+      "default": "fit"
+    },
+    "text": {
+      "type": "string",
+      "description": "TText: the text, its size in px, weight, and horizontal alignment.",
+      "default": ""
+    },
+    "fontSize": {
+      "type": "number",
+      "description": "The font size.",
+      "default": 16
+    },
+    "fontWeight": {
+      "type": "string",
+      "description": "The font weight.",
+      "default": "400"
+    },
+    "textAlign": {
+      "type": "\"left\" | \"center\" | \"right\"",
+      "description": "The text align.",
+      "default": "center"
+    },
+    "onClick": {
+      "type": "Handler | null",
+      "description": "Sent on click: { sender }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change any of the shape's properties (shape, fill, gradient, stroke, strokeWidth, dash, radius, opacity, angles, path, text…).",
+      "payload": {
+        "shape": {
+          "type": "ShapeKind | undefined",
+          "description": "The shape."
+        },
+        "fill": {
+          "type": "string | undefined",
+          "description": "Fill color (Brush.Color); \"\" means none."
+        },
+        "gradient": {
+          "type": "Gradient | null | undefined",
+          "description": "A gradient fill instead of the color, or null."
+        },
+        "stroke": {
+          "type": "string | undefined",
+          "description": "Outline color (Stroke.Color); \"\" means none."
+        },
+        "strokeWidth": {
+          "type": "number | undefined",
+          "description": "Outline width in px (Stroke.Thickness)."
+        },
+        "dash": {
+          "type": "number[] | undefined",
+          "description": "Dash pattern in px, such as [6, 3] (Stroke.Dash); empty is solid."
+        },
+        "radius": {
+          "type": "number | undefined",
+          "description": "Corner radius in px (roundRect, XRadius / YRadius)."
+        },
+        "opacity": {
+          "type": "number | undefined",
+          "description": "0 (transparent) to 1."
+        },
+        "startAngle": {
+          "type": "number | undefined",
+          "description": "Arc / pie start, degrees clockwise from 3 o'clock (StartAngle)."
+        },
+        "sweepAngle": {
+          "type": "number | undefined",
+          "description": "Arc / pie length in degrees (EndAngle in FMX is the sweep)."
+        },
+        "path": {
+          "type": "string | undefined",
+          "description": "SVG path data (TPath.Data), in viewBox units."
+        },
+        "viewBox": {
+          "type": "string | undefined",
+          "description": "The view box."
+        },
+        "wrapMode": {
+          "type": "\"fit\" | \"stretch\" | undefined",
+          "description": "\"fit\" keeps the path's proportions, \"stretch\" fills the bounds (TPath.WrapMode)."
+        },
+        "text": {
+          "type": "string | undefined",
+          "description": "TText: the text, its size in px, weight, and horizontal alignment."
+        },
+        "fontSize": {
+          "type": "number | undefined",
+          "description": "The font size."
+        },
+        "fontWeight": {
+          "type": "string | undefined",
+          "description": "The font weight."
+        },
+        "textAlign": {
+          "type": "\"left\" | \"center\" | \"right\" | undefined",
+          "description": "The text align."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a click."
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "additional",
+    "fmx"
+  ]
+}

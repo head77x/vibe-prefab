@@ -1,0 +1,157 @@
+{
+  "name": "spline-animate",
+  "class": "SplineAnimate",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Moves its Thing along a spline (Unity's SplineAnimate): by duration or at a speed, once, looping, or back and forth, optionally turning to face along the curve. Sends onCompleted at the end of a \"once\" run.",
+  "platform": "any",
+  "properties": {
+    "spline": {
+      "type": "Address",
+      "description": "The spline.",
+      "default": {
+        "thing": "path",
+        "component": "spline"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    },
+    "duration": {
+      "type": "number",
+      "description": "Seconds for one run along the whole curve (used when speed is 0).",
+      "default": 5
+    },
+    "speed": {
+      "type": "number",
+      "description": "World units per second (0: use duration).",
+      "default": 0
+    },
+    "loop": {
+      "type": "\"once\" | \"loop\" | \"pingPong\"",
+      "description": "The loop.",
+      "default": "loop"
+    },
+    "alignment": {
+      "type": "\"none\" | \"tangent\"",
+      "description": "\"tangent\" turns the Thing to face along the curve (yaw and pitch); \"none\" leaves its rotation.",
+      "default": "tangent"
+    },
+    "startOffset": {
+      "type": "number",
+      "description": "Where on the curve it starts (0–1).",
+      "default": 0
+    },
+    "playOnStart": {
+      "type": "boolean",
+      "description": "The play on start.",
+      "default": true
+    },
+    "onCompleted": {
+      "type": "Handler | null",
+      "description": "Sent when a \"once\" run reaches the end: { sender }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "play": {
+      "description": "play."
+    },
+    "pause": {
+      "description": "pause."
+    },
+    "restart": {
+      "description": "Back to the start offset, playing."
+    },
+    "setNormalizedTime": {
+      "description": "Jump to a point of the run (0–1), keeping whether it plays.",
+      "payload": {
+        "t": {
+          "type": "number",
+          "description": "The t.",
+          "required": true
+        }
+      }
+    },
+    "setProps": {
+      "description": "Change how it moves.",
+      "payload": {
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        },
+        "speed": {
+          "type": "number | undefined",
+          "description": "The speed."
+        },
+        "loop": {
+          "type": "\"once\" | \"loop\" | \"pingPong\" | undefined",
+          "description": "The loop."
+        },
+        "alignment": {
+          "type": "\"none\" | \"tangent\" | undefined",
+          "description": "The alignment."
+        },
+        "spline": {
+          "type": "Address | undefined",
+          "description": "The spline."
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer where it is.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "t": {
+          "type": "number",
+          "description": "Where on the curve (0–1)."
+        },
+        "playing": {
+          "type": "boolean",
+          "description": "Moving."
+        },
+        "time": {
+          "type": "number",
+          "description": "Seconds into the run."
+        }
+      }
+    },
+    "onPoint": {
+      "description": "From the spline: the point to stand on.",
+      "payload": {
+        "position": {
+          "type": "V3",
+          "description": "The position.",
+          "required": true
+        },
+        "tangent": {
+          "type": "V3",
+          "description": "The tangent.",
+          "required": true
+        },
+        "length": {
+          "type": "number",
+          "description": "The length.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "animation",
+    "unity"
+  ]
+}

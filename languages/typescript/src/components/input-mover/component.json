@@ -1,0 +1,48 @@
+{
+  "name": "input-mover",
+  "class": "InputMover",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Sets the Thing's Velocity from the input's move control.",
+  "platform": "any",
+  "properties": {
+    "speed": {
+      "type": "number",
+      "description": "Units per second at full stick.",
+      "default": 10
+    },
+    "input": {
+      "type": "Address",
+      "description": "The input component to read.",
+      "default": {
+        "thing": "input",
+        "component": "input"
+      }
+    },
+    "velocity": {
+      "type": "Address",
+      "description": "The Velocity to set.",
+      "default": {
+        "component": "velocity"
+      }
+    }
+  },
+  "actions": {
+    "onControls": {
+      "description": "Internal reply handler: the input's controls.",
+      "payload": {
+        "controls": {
+          "type": "Controls",
+          "description": "Controls snapshot."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "game",
+    "input"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "name": "light",
+  "class": "Light",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Adds a light to the renderer at start and removes it at destroy.",
+  "platform": "any",
+  "properties": {
+    "kind": {
+      "type": "\"ambient\" | \"directional\"",
+      "description": "Light kind.",
+      "default": "directional"
+    },
+    "color": {
+      "type": "string",
+      "description": "Color.",
+      "default": "#ffffff"
+    },
+    "intensity": {
+      "type": "number",
+      "description": "Intensity.",
+      "default": 1
+    },
+    "position": {
+      "type": "[number, number, number]",
+      "description": "Direction source (directional).",
+      "default": [
+        0,
+        0,
+        10
+      ]
+    },
+    "renderer": {
+      "type": "Address",
+      "description": "The renderer component to draw through.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    }
+  },
+  "actions": {},
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "renderer"
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "name": "scene-director",
+  "class": "SceneDirector",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "The scene gallery's own glue: cuts the camera between scenes, steers the character from the input, casts the laser every update and moves its marker to the hit, and drops new bodies into the current scene. In stage E it lights the gem under the pointer and recolors clicked ones, moves the dragged card, fades the overlay in and out, and reports pointer, drag, and selection events. In stage F it hands the camera to the orbit or ride rig and plays the timeline show. It reports what happens in the status bar.",
+  "platform": "any",
+  "properties": {
+    "scene": {
+      "type": "SceneName",
+      "description": "The scene.",
+      "default": "physics2d"
+    },
+    "input": {
+      "type": "Address",
+      "description": "The input.",
+      "default": {
+        "thing": "input",
+        "component": "input"
+      }
+    }
+  },
+  "actions": {
+    "show": {
+      "description": "Cut to a scene, or run a toolbar command (from the toolbar: { name }).",
+      "payload": {
+        "name": {
+          "type": "string | undefined",
+          "description": "The name."
+        }
+      }
+    },
+    "ride": {
+      "description": "Ride behind the train, or go back to orbiting the stage."
+    },
+    "onShowCue": {
+      "description": "From the timeline: a cue of the show.",
+      "payload": {
+        "cue": {
+          "type": "string",
+          "description": "The cue.",
+          "required": true
+        }
+      }
+    },
+    "onShowEnded": {
+      "description": "From the timeline: the show is over."
+    },
+    "onDirection": {
+      "description": "From the train's spline animation and the timeline: where they are.",
+      "payload": {
+        "t": {
+          "type": "number | undefined",
+          "description": "The t."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "The time."
+        },
+        "playing": {
+          "type": "boolean | undefined",
+          "description": "The playing."
+        }
+      }
+    },
+    "onPointer": {
+      "description": "From the raycaster: a pointer event on the 3D view, with the Thing under it.",
+      "payload": {
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        }
+      }
+    },
+    "onQuality": {
+      "description": "From the toggle group: the quality picked.",
+      "payload": {
+        "active": {
+          "type": "string",
+          "description": "The active.",
+          "required": true
+        }
+      }
+    },
+    "onUiEvent": {
+      "description": "From the overlay's event triggers: drags, drops, selection, submit, cancel.",
+      "payload": {
+        "sender": {
+          "type": "string",
+          "description": "The sender.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "dx": {
+          "type": "number | undefined",
+          "description": "The dx."
+        },
+        "dy": {
+          "type": "number | undefined",
+          "description": "The dy."
+        },
+        "dropped": {
+          "type": "string | undefined",
+          "description": "The dropped."
+        }
+      }
+    },
+    "agents": {
+      "description": "Send every agent on to its next waypoint."
+    },
+    "gust": {
+      "description": "Blow hard, or calm down again."
+    },
+    "hill": {
+      "description": "Raise a hill on the terrain, then bake the navmesh again once its collider has the new shape."
+    },
+    "onAgentArrived": {
+      "description": "From an agent: it arrived, so send it on to the next waypoint.",
+      "payload": {
+        "sender": {
+          "type": "string",
+          "description": "The sender.",
+          "required": true
+        }
+      }
+    },
+    "onNav": {
+      "description": "From the navmesh: how much is walkable.",
+      "payload": {
+        "walkable": {
+          "type": "number",
+          "description": "The walkable.",
+          "required": true
+        }
+      }
+    },
+    "onWind": {
+      "description": "From the wind zone: how hard it blows.",
+      "payload": {
+        "strength": {
+          "type": "number",
+          "description": "The strength.",
+          "required": true
+        }
+      }
+    },
+    "music": {
+      "description": "Mute or unmute the \"music\" mixer group."
+    },
+    "filter": {
+      "description": "Switch the engine's low-pass filter on or off."
+    },
+    "onEngine": {
+      "description": "From the car's engine: how loud and where the walker hears it.",
+      "payload": {
+        "gain": {
+          "type": "number | undefined",
+          "description": "The gain."
+        },
+        "pan": {
+          "type": "number | undefined",
+          "description": "The pan."
+        }
+      }
+    },
+    "onAudio": {
+      "description": "From the audio output: the reverb the walker is in.",
+      "payload": {
+        "reverb": {
+          "type": "number",
+          "description": "The reverb.",
+          "required": true
+        },
+        "playing": {
+          "type": "number",
+          "description": "The playing.",
+          "required": true
+        },
+        "running": {
+          "type": "boolean",
+          "description": "The running.",
+          "required": true
+        }
+      }
+    },
+    "walk": {
+      "description": "Step the robot's speed: stand → walk → run → stand (the animator's blend tree follows)."
+    },
+    "drop": {
+      "description": "Drop a new body into the current scene at a random spot."
+    },
+    "onControls": {
+      "description": "From the input: steer the character (left / right, fire to jump).",
+      "payload": {
+        "controls": {
+          "type": "Controls",
+          "description": "The controls.",
+          "required": true
+        }
+      }
+    },
+    "onRay": {
+      "description": "From the 2D world: where the laser hits.",
+      "payload": {
+        "hit": {
+          "type": "boolean",
+          "description": "The hit.",
+          "required": true
+        },
+        "thing": {
+          "type": "string | undefined",
+          "description": "The thing."
+        },
+        "point": {
+          "type": "[number, number, number] | undefined",
+          "description": "The point."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ]
+}

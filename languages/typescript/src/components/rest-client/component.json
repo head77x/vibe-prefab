@@ -1,0 +1,172 @@
+{
+  "name": "rest-client",
+  "class": "RestClient",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A REST API client (Delphi's TRESTClient + TRESTRequest + TRESTResponse, its authenticators, and TRESTResponseDataSetAdapter). execute sends method + resource (\"customers/{id}\", filled from params) relative to baseURL through any http component, and answers the parsed JSON. With a dataset, a JSON array (found at rootElement) replaces the dataset's records.",
+  "platform": "any",
+  "properties": {
+    "baseURL": {
+      "type": "string",
+      "description": "The base url.",
+      "default": ""
+    },
+    "http": {
+      "type": "Address",
+      "description": "The http component that carries requests (http-fetch for the network, http-memory offline).",
+      "default": {
+        "component": "http"
+      }
+    },
+    "headers": {
+      "type": "Record<string, string>",
+      "description": "Headers on every request.",
+      "default": {}
+    },
+    "auth": {
+      "type": "RestAuth",
+      "description": "The auth.",
+      "default": {
+        "kind": "none"
+      }
+    },
+    "timeout": {
+      "type": "number",
+      "description": "Milliseconds before giving up; 0 means never.",
+      "default": 30000
+    },
+    "dataset": {
+      "type": "Address | null",
+      "description": "Dataset to fill with JSON array answers (TRESTResponseDataSetAdapter), or null.",
+      "default": null
+    },
+    "rootElement": {
+      "type": "string",
+      "description": "Where the array is inside the answer, such as \"data.items\"; \"\" means the answer itself.",
+      "default": ""
+    },
+    "onAfterExecute": {
+      "type": "Handler | null",
+      "description": "Sent after every answer: { sender, method, url, status, ok, data }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "Sent when there is no answer or the status is not 2xx: { sender, method, url, status, error }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "execute": {
+      "description": "Send a request (TRESTRequest.Execute). body objects are sent as JSON.",
+      "payload": {
+        "method": {
+          "type": "string | undefined",
+          "description": "The method."
+        },
+        "resource": {
+          "type": "string | undefined",
+          "description": "The resource."
+        },
+        "params": {
+          "type": "Record<string, unknown> | undefined",
+          "description": "The params."
+        },
+        "query": {
+          "type": "Record<string, unknown> | undefined",
+          "description": "The query."
+        },
+        "body": {
+          "type": "unknown",
+          "description": "The body."
+        },
+        "headers": {
+          "type": "Record<string, string> | undefined",
+          "description": "The headers."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "status": {
+          "type": "number",
+          "description": "HTTP status."
+        },
+        "ok": {
+          "type": "boolean",
+          "description": "Status 200-299."
+        },
+        "data": {
+          "type": "unknown",
+          "description": "The answer, parsed as JSON when it is JSON, otherwise text."
+        },
+        "headers": {
+          "type": "Record<string, string>",
+          "description": "Response headers."
+        }
+      }
+    },
+    "setBaseURL": {
+      "description": "set base url.",
+      "payload": {
+        "baseURL": {
+          "type": "string",
+          "description": "The base url.",
+          "required": true
+        },
+        "http": {
+          "type": "Address | undefined",
+          "description": "The http."
+        }
+      }
+    },
+    "setAuth": {
+      "description": "set auth.",
+      "payload": {
+        "auth": {
+          "type": "RestAuth",
+          "description": "The auth.",
+          "required": true
+        }
+      }
+    },
+    "onResponse": {
+      "description": "From the http component.",
+      "payload": {
+        "status": {
+          "type": "number | undefined",
+          "description": "The status."
+        },
+        "ok": {
+          "type": "boolean | undefined",
+          "description": "The ok."
+        },
+        "headers": {
+          "type": "Record<string, string> | undefined",
+          "description": "The headers."
+        },
+        "body": {
+          "type": "string | undefined",
+          "description": "The body."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "Pending",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "network",
+    "rest",
+    "http"
+  ]
+}

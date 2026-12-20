@@ -1,0 +1,293 @@
+{
+  "name": "grid",
+  "class": "Grid",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A table of text cells (Delphi's TStringGrid; TListView in report style with rowSelect and sortable; TValueListEditor with two editable columns; THeaderControl as the header row). Double-clicking a cell of an editable grid edits it; Enter or leaving the cell keeps the change, Escape drops it.",
+  "platform": "any",
+  "properties": {
+    "columns": {
+      "type": "string[]",
+      "description": "Column titles (the fixed header row).",
+      "default": []
+    },
+    "widths": {
+      "type": "number[]",
+      "description": "Column widths in pixels; missing ones size to their content.",
+      "default": []
+    },
+    "rows": {
+      "type": "string[][]",
+      "description": "Cells by row, then column (Cells[col, row] in Delphi).",
+      "default": []
+    },
+    "header": {
+      "type": "boolean",
+      "description": "Show the header row (FixedRows = 1).",
+      "default": true
+    },
+    "editable": {
+      "type": "boolean",
+      "description": "Cells can be edited (goEditing).",
+      "default": false
+    },
+    "rowSelect": {
+      "type": "boolean",
+      "description": "Selecting a cell highlights its whole row (RowSelect).",
+      "default": false
+    },
+    "sortable": {
+      "type": "boolean",
+      "description": "Clicking a header sorts by that column (TListView with SortType).",
+      "default": false
+    },
+    "selectedRow": {
+      "type": "number",
+      "description": "The selected row.",
+      "default": -1
+    },
+    "selectedCol": {
+      "type": "number",
+      "description": "The selected col.",
+      "default": -1
+    },
+    "onSelectCell": {
+      "type": "Handler | null",
+      "description": "Sent when the person selects a cell: { sender, row, col, value }.",
+      "default": null
+    },
+    "onDblClick": {
+      "type": "Handler | null",
+      "description": "Sent on double-click: { sender, row, col, value }.",
+      "default": null
+    },
+    "onSetEditText": {
+      "type": "Handler | null",
+      "description": "Sent after a cell was edited: { sender, row, col, value } (OnSetEditText).",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setColumns": {
+      "description": "set columns.",
+      "payload": {
+        "columns": {
+          "type": "string[]",
+          "description": "The columns.",
+          "required": true
+        },
+        "widths": {
+          "type": "number[] | undefined",
+          "description": "The widths."
+        }
+      }
+    },
+    "setRows": {
+      "description": "set rows.",
+      "payload": {
+        "rows": {
+          "type": "string[][]",
+          "description": "The rows.",
+          "required": true
+        }
+      }
+    },
+    "setCell": {
+      "description": "set cell.",
+      "payload": {
+        "row": {
+          "type": "number",
+          "description": "The row.",
+          "required": true
+        },
+        "col": {
+          "type": "number",
+          "description": "The col.",
+          "required": true
+        },
+        "value": {
+          "type": "string",
+          "description": "The value.",
+          "required": true
+        }
+      }
+    },
+    "addRow": {
+      "description": "Add a row at the end, or at index.",
+      "payload": {
+        "cells": {
+          "type": "string[]",
+          "description": "The cells.",
+          "required": true
+        },
+        "index": {
+          "type": "number | undefined",
+          "description": "The index."
+        }
+      }
+    },
+    "deleteRow": {
+      "description": "delete row.",
+      "payload": {
+        "row": {
+          "type": "number",
+          "description": "The row.",
+          "required": true
+        }
+      }
+    },
+    "select": {
+      "description": "select.",
+      "payload": {
+        "row": {
+          "type": "number",
+          "description": "The row.",
+          "required": true
+        },
+        "col": {
+          "type": "number | undefined",
+          "description": "The col."
+        }
+      }
+    },
+    "sortBy": {
+      "description": "Order the rows by one column (as text, or as numbers when every cell is a number).",
+      "payload": {
+        "col": {
+          "type": "number",
+          "description": "The col.",
+          "required": true
+        },
+        "descending": {
+          "type": "boolean | undefined",
+          "description": "The descending."
+        }
+      }
+    },
+    "getCell": {
+      "description": "Answer one cell.",
+      "payload": {
+        "row": {
+          "type": "number",
+          "description": "The row.",
+          "required": true
+        },
+        "col": {
+          "type": "number",
+          "description": "The col.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "row": {
+          "type": "number",
+          "description": "The row."
+        },
+        "col": {
+          "type": "number",
+          "description": "The column."
+        },
+        "value": {
+          "type": "string",
+          "description": "The text (\"\" if empty)."
+        }
+      }
+    },
+    "getRows": {
+      "description": "Answer every row.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "columns": {
+          "type": "string[]",
+          "description": "Column titles."
+        },
+        "rows": {
+          "type": "string[][]",
+          "description": "Cells."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: clicks, double-clicks, keys, and edited cells.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "additional",
+    "win32"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "name": "fire-on-input",
+  "class": "FireOnInput",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Fires the Thing's Weapon in a fixed direction while fire is held.",
+  "platform": "any",
+  "properties": {
+    "input": {
+      "type": "Address",
+      "description": "The input component to read.",
+      "default": {
+        "thing": "input",
+        "component": "input"
+      }
+    },
+    "weapon": {
+      "type": "Address",
+      "description": "The Weapon.",
+      "default": {
+        "component": "weapon"
+      }
+    },
+    "direction": {
+      "type": "[number, number]",
+      "description": "Fire direction.",
+      "default": [
+        0,
+        1
+      ]
+    }
+  },
+  "actions": {
+    "onControls": {
+      "description": "Internal reply handler: the input's controls.",
+      "payload": {
+        "controls": {
+          "type": "Controls",
+          "description": "Controls snapshot."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "game",
+    "weapon",
+    "input"
+  ]
+}

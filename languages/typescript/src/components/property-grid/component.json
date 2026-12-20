@@ -1,0 +1,154 @@
+{
+  "name": "property-grid",
+  "class": "PropertyGrid",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Edits a list of named values, one row each, with an editor that fits each kind (number, text, check box, color, choice, x/y/z, JSON). Like Delphi's TValueListEditor and the object inspector, and Unity's Inspector rows. Header rows split the list into sections, carry buttons (onAction), and fold their rows away with their arrow. Address and handler rows pick from lists of Things, components, and actions instead of typing JSON.",
+  "platform": "any",
+  "properties": {
+    "fields": {
+      "type": "Field[]",
+      "description": "The rows.",
+      "default": []
+    },
+    "labelWidth": {
+      "type": "number",
+      "description": "Width of the label column, in px.",
+      "default": 120
+    },
+    "collapsed": {
+      "type": "string[]",
+      "description": "Names of the folded headers.",
+      "default": []
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent when the person changes a value: { sender, name, value } (value already parsed for its kind).",
+      "default": null
+    },
+    "onAction": {
+      "type": "Handler | null",
+      "description": "Sent when the person presses a header's button: { sender, name, action }.",
+      "default": null
+    },
+    "onDrop": {
+      "type": "Handler | null",
+      "description": "Sent when something dragged (a list item, a file...) is dropped on a row: { sender, name }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setFields": {
+      "description": "Show other rows.",
+      "payload": {
+        "fields": {
+          "type": "Field[]",
+          "description": "The fields.",
+          "required": true
+        }
+      }
+    },
+    "setValue": {
+      "description": "Change one row's value without firing onChange.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "value": {
+          "type": "unknown",
+          "description": "The value.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: an editor changed or a header button was pressed.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "editor"
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "name": "panel",
+  "class": "Panel",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A container for other controls (Delphi's TPanel; TGroupBox with frame \"group\"; TScrollBox with scroll; TFlowPanel, TGridPanel, TStackPanel, and TCardPanel with layout \"flow\", \"grid\", \"stack\", \"cards\"). Child controls name this Thing as their parent. In \"absolute\" layout they use their own bounds and align; in the others the panel arranges them in order.",
+  "platform": "any",
+  "properties": {
+    "caption": {
+      "type": "string",
+      "description": "Text in the middle (TPanel) or in the frame (group).",
+      "default": ""
+    },
+    "frame": {
+      "type": "\"none\" | \"raised\" | \"lowered\" | \"single\" | \"group\"",
+      "description": "The frame.",
+      "default": "none"
+    },
+    "layout": {
+      "type": "ContainerMode",
+      "description": "The layout.",
+      "default": "absolute"
+    },
+    "padding": {
+      "type": "number",
+      "description": "Space inside the edges, in pixels.",
+      "default": 0
+    },
+    "gap": {
+      "type": "number",
+      "description": "Space between children (flow, grid, stack).",
+      "default": 0
+    },
+    "columns": {
+      "type": "number",
+      "description": "Columns (grid).",
+      "default": 2
+    },
+    "direction": {
+      "type": "\"vertical\" | \"horizontal\"",
+      "description": "Direction (stack).",
+      "default": "vertical"
+    },
+    "activeCard": {
+      "type": "number",
+      "description": "The shown child (cards), counted in order.",
+      "default": 0
+    },
+    "scroll": {
+      "type": "boolean",
+      "description": "Scroll bars when the children do not fit (TScrollBox).",
+      "default": false
+    },
+    "onCardChange": {
+      "type": "Handler | null",
+      "description": "Sent when the shown card changes: { sender, activeCard }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setCaption": {
+      "description": "set caption.",
+      "payload": {
+        "caption": {
+          "type": "string",
+          "description": "The caption.",
+          "required": true
+        }
+      }
+    },
+    "setActiveCard": {
+      "description": "Show one child (TCardPanel.ActiveCardIndex).",
+      "payload": {
+        "index": {
+          "type": "number",
+          "description": "The index.",
+          "required": true
+        }
+      }
+    },
+    "setLayout": {
+      "description": "Change the arrangement: any of layout, padding, gap, columns, direction, scroll, frame.",
+      "payload": {
+        "layout": {
+          "type": "ContainerMode | undefined",
+          "description": "The layout."
+        },
+        "padding": {
+          "type": "number | undefined",
+          "description": "The padding."
+        },
+        "gap": {
+          "type": "number | undefined",
+          "description": "The gap."
+        },
+        "columns": {
+          "type": "number | undefined",
+          "description": "The columns."
+        },
+        "direction": {
+          "type": "\"vertical\" | \"horizontal\" | undefined",
+          "description": "The direction."
+        },
+        "scroll": {
+          "type": "boolean | undefined",
+          "description": "The scroll."
+        },
+        "frame": {
+          "type": "\"none\" | \"raised\" | \"lowered\" | \"single\" | \"group\" | undefined",
+          "description": "The frame."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard",
+    "additional",
+    "container"
+  ]
+}

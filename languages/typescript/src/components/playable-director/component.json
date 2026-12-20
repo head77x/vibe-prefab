@@ -1,0 +1,110 @@
+{
+  "name": "playable-director",
+  "class": "PlayableDirector",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Plays a timeline (Unity's PlayableDirector with a TimelineAsset). Value tracks key any action's property over time (as Animator clips do, with the same sampling); activation tracks switch something on while a clip runs (by default setVisible true / false); signal tracks call actions when playback passes their markers (SignalEmitter). wrapMode at the end: \"none\" stops and switches every clip off, \"hold\" stays on the last frame, \"loop\" starts over. setTime scrubs without firing signals.",
+  "platform": "any",
+  "properties": {
+    "tracks": {
+      "type": "TimelineTrack[]",
+      "description": "The tracks.",
+      "default": []
+    },
+    "duration": {
+      "type": "number",
+      "description": "Seconds (0: up to the last key, clip end, or marker).",
+      "default": 0
+    },
+    "wrapMode": {
+      "type": "\"none\" | \"hold\" | \"loop\"",
+      "description": "The wrap mode.",
+      "default": "hold"
+    },
+    "playOnAwake": {
+      "type": "boolean",
+      "description": "The play on awake.",
+      "default": false
+    },
+    "speed": {
+      "type": "number",
+      "description": "Playback speed (1 is real time).",
+      "default": 1
+    },
+    "onStopped": {
+      "type": "Handler | null",
+      "description": "Sent when playback ends (\"none\" and \"hold\"): { sender }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "play": {
+      "description": "Play from the current time (from the start when it was at the end). Markers at the starting moment fire."
+    },
+    "pause": {
+      "description": "pause."
+    },
+    "resume": {
+      "description": "Keep playing after a pause."
+    },
+    "stop": {
+      "description": "Stop, rewind, and switch every activation clip off."
+    },
+    "setTime": {
+      "description": "Scrub to a time: values and activations follow, signals do not fire.",
+      "payload": {
+        "time": {
+          "type": "number",
+          "description": "The time.",
+          "required": true
+        }
+      }
+    },
+    "setTracks": {
+      "description": "Replace the tracks (switching the old activation clips off first).",
+      "payload": {
+        "tracks": {
+          "type": "TimelineTrack[]",
+          "description": "The tracks.",
+          "required": true
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer where playback is.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "time": {
+          "type": "number",
+          "description": "Seconds."
+        },
+        "duration": {
+          "type": "number",
+          "description": "The timeline's length."
+        },
+        "playing": {
+          "type": "boolean",
+          "description": "Playing."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "animation",
+    "timeline",
+    "unity"
+  ]
+}

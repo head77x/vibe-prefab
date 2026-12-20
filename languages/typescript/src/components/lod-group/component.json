@@ -1,0 +1,104 @@
+{
+  "name": "lod-group",
+  "class": "LodGroup",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Shows a simpler look the farther the camera is (Unity's LODGroup). Each level names the renderers on this Thing (component keys, such as \"high\" and \"low\") shown while the camera is closer than its distance; beyond the last level the Thing is culled when cull is on, or keeps the last level.",
+  "platform": "any",
+  "properties": {
+    "levels": {
+      "type": "{ distance: number; renderers: string[] }[]",
+      "description": "From nearest to farthest: the renderer keys shown, up to a camera distance.",
+      "default": []
+    },
+    "cull": {
+      "type": "boolean",
+      "description": "Hide everything beyond the last level.",
+      "default": true
+    },
+    "camera": {
+      "type": "Address",
+      "description": "The camera.",
+      "default": {
+        "thing": "camera",
+        "component": "camera"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "forceLevel": {
+      "description": "Force a level (−1: let the distance decide).",
+      "payload": {
+        "level": {
+          "type": "number",
+          "description": "The level.",
+          "required": true
+        }
+      }
+    },
+    "onPose": {
+      "description": "From the transform.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "onView": {
+      "description": "From the camera: choose the level by distance.",
+      "payload": {
+        "position": {
+          "type": "[number, number, number]",
+          "description": "The position.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "rendering",
+    "unity"
+  ]
+}

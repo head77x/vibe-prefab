@@ -1,0 +1,126 @@
+{
+  "name": "smtp",
+  "class": "Smtp",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Sends mail over SMTP in Node.js (Delphi's TIdSMTP with TIdMessage and TIdSSLIOHandlerSocketOpenSSL). secure: \"none\" (plain), \"starttls\" (upgrade after EHLO, port 587), or \"ssl\" (TLS from the start, port 465). With a username it logs in with AUTH PLAIN, or AUTH LOGIN when that is all the server offers. Text and HTML bodies are sent as UTF-8.",
+  "platform": "node",
+  "properties": {
+    "host": {
+      "type": "string",
+      "description": "The host.",
+      "default": "localhost"
+    },
+    "port": {
+      "type": "number",
+      "description": "The port.",
+      "default": 587
+    },
+    "secure": {
+      "type": "\"none\" | \"starttls\" | \"ssl\"",
+      "description": "The secure.",
+      "default": "starttls"
+    },
+    "username": {
+      "type": "string",
+      "description": "The username.",
+      "default": ""
+    },
+    "password": {
+      "type": "string",
+      "description": "The password.",
+      "default": ""
+    },
+    "from": {
+      "type": "string",
+      "description": "Default sender.",
+      "default": ""
+    },
+    "helo": {
+      "type": "string",
+      "description": "Name given in EHLO.",
+      "default": "localhost"
+    },
+    "timeout": {
+      "type": "number",
+      "description": "Milliseconds of silence before giving up.",
+      "default": 15000
+    },
+    "rejectUnauthorized": {
+      "type": "boolean",
+      "description": "Check the server's TLS certificate.",
+      "default": true
+    },
+    "onSent": {
+      "type": "Handler | null",
+      "description": "Sent after a mail is accepted: { sender, accepted, response }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "Sent when sending fails: { sender, error }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "sendMail": {
+      "description": "Send one mail (Send).",
+      "payload": {
+        "from": {
+          "type": "string | undefined",
+          "description": "The from."
+        },
+        "to": {
+          "type": "string | string[]",
+          "description": "The to.",
+          "required": true
+        },
+        "cc": {
+          "type": "string | string[] | undefined",
+          "description": "The cc."
+        },
+        "bcc": {
+          "type": "string | string[] | undefined",
+          "description": "The bcc."
+        },
+        "replyTo": {
+          "type": "string | undefined",
+          "description": "The reply to."
+        },
+        "subject": {
+          "type": "string | undefined",
+          "description": "The subject."
+        },
+        "text": {
+          "type": "string | undefined",
+          "description": "The text."
+        },
+        "html": {
+          "type": "string | undefined",
+          "description": "The html."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "accepted": {
+          "type": "string[]",
+          "description": "Recipients the server accepted."
+        },
+        "response": {
+          "type": "string",
+          "description": "The server's answer to the mail."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "network",
+    "smtp",
+    "mail",
+    "node"
+  ]
+}

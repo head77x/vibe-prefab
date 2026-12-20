@@ -1,0 +1,286 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Component, type Reply, type ResolvedAddress } from "../../framework/component.js";
+import {
+  alignLayout,
+  type Bounds,
+  type Container,
+  type DrawCommand,
+  type Layout,
+  type MediaCommand,
+  boxOf,
+  hitByBoxes,
+  ROOT,
+  type UiEvent,
+  type UiNode,
+} from "../../interfaces/ui.js";
+
+export type MemoryElement = {
+  id: string;
+  tag: string;
+  parent: string | null;
+  children: string[];
+  attrs: Record<string, string>;
+  style: Record<string, string>;
+  text: string;
+  nodes: UiNode[];
+  value: string;
+  checked: boolean;
+  layout: Layout;
+  container: Container;
+  listeners: { event: string; to: ResolvedAddress; action: string; selector?: string }[];
+  drawn: DrawCommand[];
+  focused: boolean;
+  /** Recorded media state (video / audio / camera). */
+  media: { playing: boolean; time: number; volume: number; muted: boolean; camera: string | null };
+};
+
+const flatten = (nodes: UiNode[]): string => nodes.map((n) => (n.text ?? "") + flatten(n.children ?? [])).join("");
+
+/**
+ * A ui that keeps the element tree in memory instead of drawing. Implements the ui interface; for headless
+ * tests of controls. Layout is computed with the same alignLayout rules as ui-dom. inspect answers the
+ * whole recorded element so tests can check attributes, styles, content nodes, and drawing commands.
+ *
+ * @implements ui
+ * @tags ui, test
+ */
+export class UiMemory extends Component {
+  /** Size of the top level (the "screen"), in pixels. */
+  width = 1024;
+  height = 768;
+
+  readonly #elements = new Map<string, MemoryElement>();
+  readonly #rootListeners: MemoryElement["listeners"] = [];
+
+  mount({ id, tag, attrs }: { id: string; tag: string; attrs?: Record<string, string> }): void {
+    const el = this.#el(id);
+    el.tag = tag;
+    if (attrs) Object.assign(el.attrs, attrs);
+  }
+
+  unmount({ id }: { id: string }): void {
+    const el = this.#elements.get(id);
+    if (!el) return;
+    for (const child of [...el.children]) this.unmount({ id: child });
+    if (el.parent) {
+      const siblings = this.#elements.get(el.parent)?.children;
+      siblings?.splice(siblings.indexOf(id), 1);
+    }
+    this.#elements.delete(id);
+  }
+
+  setParent({ id, parent }: { id: string; parent: string | null }): void {
+    const el = this.#el(id);
+    if (el.parent) {
+      const siblings = this.#elements.get(el.parent)?.children;
+      siblings?.splice(siblings.indexOf(id), 1);
+    }
+    el.parent = parent || null;
+    if (el.parent) this.#el(el.parent).children.push(id);
+  }
+
+  attrs({ id, attrs }: { id: string; attrs: Record<string, string | null> }): void {
+    const el = this.#el(id);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null) delete el.attrs[k];
+      else el.attrs[k] = v;
+    }
+  }
+
+  style({ id, style }: { id: string; style: Record<string, string | null> }): void {
+    const el = this.#el(id);
+    for (const [k, v] of Object.entries(style)) {
+      if (v === null) delete el.style[k];
+      else el.style[k] = v;
+    }
+  }
+
+  text({ id, text }: { id: string; text: string }): void {
+    const el = this.#el(id);
+    el.text = text;
+    el.nodes = [];
+  }
+
+  content({ id, nodes }: { id: string; nodes: UiNode[] }): void {
+    const el = this.#el(id);
+    el.nodes = structuredClone(nodes);
+    el.text = flatten(nodes);
+  }
+
+  layout({ id, ...layout }: { id: string } & Partial<Layout>): void {
+    const el = this.#el(id);
+    el.layout = { ...el.layout, ...Object.fromEntries(Object.entries(layout).filter(([, v]) => v !== undefined)) };
+  }
+
+  container({ id, container }: { id: string; container: Container }): void {
+    this.#el(id).container = { ...container };
+  }
+
+  setValue({ id, value, checked }: { id: string; value?: string; checked?: boolean }): void {
+    const el = this.#el(id);
+    if (value !== undefined) el.value = value;
+    if (checked !== undefined) el.checked = checked;
+  }
+
+  focus({ id }: { id: string }): void {
+    for (const el of this.#elements.values()) el.focused = false;
+    this.#el(id).focused = true;
+  }
+
+  draw({ id, commands }: { id: string; commands: DrawCommand[] }): void {
+    const el = this.#el(id);
+    for (const command of commands) {
+      if (command.op === "clear") el.drawn = [];
+      el.drawn.push(structuredClone(command));
+    }
+  }
+
+  /** Records media commands; capture answers a tiny fixed image, camera always succeeds. */
+  media({ id, command, time, volume, muted, facing = "user", reply }: { id: string; command: MediaCommand; time?: number; volume?: number; muted?: boolean; facing?: string; reply?: Reply }): void {
+    const m = this.#el(id).media;
+    if (command === "play") m.playing = true;
+    else if (command === "pause") m.playing = false;
+    else if (command === "seek") m.time = Math.max(0, time ?? 0);
+    else if (command === "volume") {
+      if (volume !== undefined) m.volume = Math.max(0, Math.min(1, volume));
+      if (muted !== undefined) m.muted = muted;
+    } else if (command === "stop") {
+      m.playing = false;
+      m.camera = null;
+    } else if (command === "camera") {
+      m.camera = facing;
+      m.playing = true;
+      this.reply(reply, { ok: true });
+    } else if (command === "capture") {
+      this.reply(reply, m.camera || m.playing ? { src: "data:image/png;base64,iVBORw0KGgo=", width: 1, height: 1 } : { error: "no picture yet" });
+    } else if (command === "state") this.reply(reply, { time: m.time, duration: 0, paused: !m.playing, ended: false });
+  }
+
+  /** Keep a listener (prevent and preventKeys mean nothing without a browser). */
+  listen({ id, event, to, action, selector }: { id: string; event: string; to: ResolvedAddress; action: string; selector?: string; prevent?: boolean; preventKeys?: string[] }): void {
+    const list = id === ROOT ? this.#rootListeners : this.#el(id).listeners;
+    list.push(selector ? { event, to, action, selector } : { event, to, action });
+  }
+
+  dispatch({ id, event, value, checked, key, data, ...pointer }: Omit<UiEvent, "id"> & { id: string }): void {
+    const list = id === ROOT ? this.#rootListeners : this.#elements.get(id)?.listeners;
+    if (!list) return;
+    if (id !== ROOT) this.setValue({ id, value, checked });
+    const el = this.#elements.get(id);
+    const payload: UiEvent = { id, event, value: value ?? el?.value, checked: checked ?? el?.checked, data: data ?? {} };
+    if (key !== undefined) payload.key = key;
+    for (const [k, v] of Object.entries(pointer)) if (v !== undefined) (payload as Record<string, unknown>)[k] = v;
+    for (const l of list) if (l.event === event) this.send(l.to, l.action, payload);
+  }
+
+  get({ id, reply }: { id: string; reply?: Reply }): void {
+    const el = this.#elements.get(id);
+    if (!el) return this.reply(reply, { exists: false });
+    this.reply(reply, {
+      exists: true,
+      tag: el.tag,
+      value: el.value,
+      checked: el.checked,
+      visible: this.#visible(el),
+      bounds: this.#bounds(id),
+      text: el.text,
+      preferred: this.#preferred(id),
+      parent: el.parent,
+      box: this.#box(id),
+      parentSize: (({ width, height }) => ({ width, height }))(this.#client(el.parent)),
+    });
+  }
+
+  /** The content's natural size, estimated: 7 px per character and 18 px per line of text (and per node), and how far child controls reach. */
+  #preferred(id: string): { width: number; height: number } {
+    const el = this.#elements.get(id) as MemoryElement;
+    const textOf = (n: UiNode): string => (n.text ?? "") + (n.children ?? []).map(textOf).join("");
+    const lines = [...(el.text ? el.text.split("\n") : []), ...el.nodes.map(textOf)].filter((l) => l.length > 0);
+    let width = lines.length > 0 ? Math.max(...lines.map((l) => l.length)) * 7 + 8 : 0;
+    let height = lines.length * 18 + (lines.length > 0 ? 8 : 0);
+    for (const child of el.children) {
+      const c = this.#elements.get(child);
+      if (!c?.layout.visible) continue;
+      const b = this.#bounds(child);
+      width = Math.max(width, b.left + b.width);
+      height = Math.max(height, b.top + b.height);
+    }
+    return { width, height };
+  }
+
+  /** The whole recorded element (tests). */
+  /**
+   * The elements under a point, by their boxes (see the ui interface).
+   * @replies ids: string[] - Element ids, topmost first.
+   */
+  hitTest({ x, y, reply }: { x: number; y: number; reply?: Reply }): void {
+    const ids = hitByBoxes([...this.#elements.keys()], x, y, (i) => this.#elements.get(i)?.parent ?? null, (i) => this.#box(i), (i) => this.#elements.get(i)?.layout.visible !== false);
+    this.reply(reply, { ids });
+  }
+
+  #box(id: string): Bounds {
+    return boxOf(id, (i) => this.#elements.get(i)?.parent ?? null, (i) => this.#bounds(i));
+  }
+
+  inspect({ id, reply }: { id: string; reply?: Reply }): void {
+    const el = this.#elements.get(id);
+    this.reply(reply, el ? { element: structuredClone({ ...el, listeners: el.listeners.map((l) => ({ ...l })) }) } : { element: null });
+  }
+
+  #el(id: string): MemoryElement {
+    let el = this.#elements.get(id);
+    if (!el) {
+      el = {
+        id,
+        tag: "div",
+        parent: null,
+        children: [],
+        attrs: {},
+        style: {},
+        text: "",
+        nodes: [],
+        value: "",
+        checked: false,
+        layout: { align: "none", left: 0, top: 0, width: 0, height: 0, visible: true },
+        container: { mode: "absolute" },
+        listeners: [],
+        drawn: [],
+        focused: false,
+        media: { playing: false, time: 0, volume: 1, muted: false, camera: null },
+      };
+      this.#elements.set(id, el);
+    }
+    return el;
+  }
+
+  #visible(el: MemoryElement): boolean {
+    if (!el.layout.visible) return false;
+    const parent = el.parent ? this.#elements.get(el.parent) : undefined;
+    if (!parent) return true;
+    if (parent.container.mode === "cards" && parent.children.filter((c) => this.#elements.get(c)?.layout.visible).indexOf(el.id) !== (parent.container.active ?? 0)) return false;
+    return this.#visible(parent);
+  }
+
+  #client(id: string | null): { width: number; height: number; padding: Required<NonNullable<Container["padding"]>> } {
+    const el = id ? this.#elements.get(id) : undefined;
+    const size = el ? this.#bounds(el.id) : { width: this.width, height: this.height };
+    const p = { top: 0, right: 0, bottom: 0, left: 0, ...el?.container.padding };
+    return { width: Math.max(0, size.width - p.left - p.right), height: Math.max(0, size.height - p.top - p.bottom), padding: p };
+  }
+
+  #bounds(id: string): Bounds {
+    const el = this.#elements.get(id) as MemoryElement;
+    const parent = el.parent ? this.#elements.get(el.parent) : undefined;
+    const mode = parent?.container.mode ?? "absolute";
+    const own = { left: el.layout.left, top: el.layout.top, width: el.layout.width, height: el.layout.height };
+    if (mode !== "absolute" && mode !== "cards") return own;
+    const client = this.#client(el.parent);
+    const siblings = (parent ? parent.children : [...this.#elements.values()].filter((e) => e.parent === null).map((e) => e.id))
+      .map((sid) => this.#elements.get(sid) as MemoryElement)
+      .map((s) => ({ id: s.id, ...s.layout, ...(mode === "cards" ? { align: "client" as const } : {}) }));
+    const placed = alignLayout(client, siblings)[id] ?? own;
+    return { ...placed, left: placed.left + client.padding.left, top: placed.top + client.padding.top };
+  }
+}
+
+export default UiMemory;

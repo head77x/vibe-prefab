@@ -1,0 +1,97 @@
+{
+  "name": "tcp-client",
+  "class": "TcpClient",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A TCP client in Node.js (Delphi's TIdTCPClient). In \"line\" mode every received line is one onData and sendText ends lines for you (IOHandler.WriteLn / ReadLn); in \"raw\" mode data arrives as it comes.",
+  "platform": "node",
+  "properties": {
+    "host": {
+      "type": "string",
+      "description": "The host.",
+      "default": "127.0.0.1"
+    },
+    "port": {
+      "type": "number",
+      "description": "The port.",
+      "default": 0
+    },
+    "mode": {
+      "type": "\"line\" | \"raw\"",
+      "description": "The mode.",
+      "default": "line"
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Connect at start.",
+      "default": false
+    },
+    "onConnected": {
+      "type": "Handler | null",
+      "description": "Sent once connected: { sender, host, port }.",
+      "default": null
+    },
+    "onData": {
+      "type": "Handler | null",
+      "description": "Sent for every line (or chunk): { sender, text }.",
+      "default": null
+    },
+    "onDisconnected": {
+      "type": "Handler | null",
+      "description": "Sent when the connection ends: { sender }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "The on error.",
+      "default": null
+    }
+  },
+  "actions": {
+    "connect": {
+      "description": "Connect, to host and port or new ones (Connect).",
+      "payload": {
+        "host": {
+          "type": "string | undefined",
+          "description": "The host."
+        },
+        "port": {
+          "type": "number | undefined",
+          "description": "The port."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "connected": {
+          "type": "boolean",
+          "description": "Connected."
+        }
+      }
+    },
+    "sendText": {
+      "description": "Send text; in line mode a line end is added (WriteLn).",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "disconnect": {
+      "description": "disconnect."
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "network",
+    "tcp",
+    "node"
+  ]
+}

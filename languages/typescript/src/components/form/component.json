@@ -1,0 +1,143 @@
+{
+  "name": "form",
+  "class": "Form",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A window (Delphi's TForm): a title bar with a caption and a close button, and a client area its child controls are aligned in. Put it on a Thing with a control (the form's bounds). close hides the form and fires OnClose with a modal result, so a button's OnClick can close it ({ action: \"close\" } handler). showModal dims the rest of the page while the form is shown.",
+  "platform": "any",
+  "properties": {
+    "caption": {
+      "type": "string",
+      "description": "The caption.",
+      "default": "Form"
+    },
+    "borderStyle": {
+      "type": "\"dialog\" | \"none\"",
+      "description": "\"dialog\" has a title bar; \"none\" has no frame or title (a page or a frame inside another control).",
+      "default": "dialog"
+    },
+    "closable": {
+      "type": "boolean",
+      "description": "Shows the close button in the title bar (biSystemMenu).",
+      "default": true
+    },
+    "modal": {
+      "type": "boolean",
+      "description": "Dims the rest of the page while shown (ShowModal).",
+      "default": false
+    },
+    "control": {
+      "type": "Address",
+      "description": "The control component of this Thing, which close hides and showModal shows.",
+      "default": {
+        "component": "control"
+      }
+    },
+    "onClose": {
+      "type": "Handler | null",
+      "description": "Sent when the form closes: { sender, modalResult }.",
+      "default": null
+    },
+    "onKeyDown": {
+      "type": "Handler | null",
+      "description": "Keys pressed anywhere on the page (KeyPreview + OnKeyDown): { sender, key, ctrl, shift, alt }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setCaption": {
+      "description": "set caption.",
+      "payload": {
+        "caption": {
+          "type": "string",
+          "description": "The caption.",
+          "required": true
+        }
+      }
+    },
+    "close": {
+      "description": "Hide the form and fire OnClose (Close, or a button with ModalResult).",
+      "payload": {
+        "modalResult": {
+          "type": "string | undefined",
+          "description": "The modal result."
+        }
+      }
+    },
+    "showModal": {
+      "description": "Show the form above everything else, dimming the page (ShowModal)."
+    },
+    "uiEvent": {
+      "description": "From the ui: the close button, or a key while KeyPreview is on.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "vcl",
+    "standard"
+  ]
+}

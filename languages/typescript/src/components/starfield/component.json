@@ -1,0 +1,61 @@
+{
+  "name": "starfield",
+  "class": "Starfield",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A scrolling star background in depth layers, submitted straight to the renderer.",
+  "platform": "any",
+  "properties": {
+    "count": {
+      "type": "number",
+      "description": "Number of stars.",
+      "default": 60
+    },
+    "width": {
+      "type": "number",
+      "description": "Area width.",
+      "default": 27
+    },
+    "height": {
+      "type": "number",
+      "description": "Area height.",
+      "default": 30
+    },
+    "speeds": {
+      "type": "number[]",
+      "description": "Scroll speed per layer.",
+      "default": [
+        1.2,
+        2.8,
+        4.4
+      ]
+    },
+    "color": {
+      "type": "string",
+      "description": "Star color.",
+      "default": "#c8d4ff"
+    },
+    "emissive": {
+      "type": "string",
+      "description": "Star glow.",
+      "default": "#5a6a99"
+    },
+    "renderer": {
+      "type": "Address",
+      "description": "The renderer component to draw through.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    }
+  },
+  "actions": {},
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "renderer",
+    "game",
+    "background"
+  ]
+}

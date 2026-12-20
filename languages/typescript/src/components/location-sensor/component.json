@@ -1,0 +1,83 @@
+{
+  "name": "location-sensor",
+  "class": "LocationSensor",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Where the device is (FireMonkey's TLocationSensor), from the platform's geolocation. While active it reports every move of at least `distance` meters (Distance) through onLocationChanged. The page must be allowed to know the location; a refusal comes through onError.",
+  "platform": "browser",
+  "properties": {
+    "active": {
+      "type": "boolean",
+      "description": "Report locations (Active).",
+      "default": false
+    },
+    "distance": {
+      "type": "number",
+      "description": "Smallest move in meters that is reported (Distance); 0 reports every reading.",
+      "default": 0
+    },
+    "highAccuracy": {
+      "type": "boolean",
+      "description": "Ask for the most precise position (Accuracy).",
+      "default": false
+    },
+    "geolocation": {
+      "type": "Geolocation | null",
+      "description": "The platform's geolocation; null means navigator.geolocation.",
+      "default": null
+    },
+    "onLocationChanged": {
+      "type": "Handler | null",
+      "description": "{ sender, latitude, longitude, accuracy, altitude, heading, speed, timestamp }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "{ sender, error }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "setActive": {
+      "description": "set active.",
+      "payload": {
+        "active": {
+          "type": "boolean",
+          "description": "The active.",
+          "required": true
+        }
+      }
+    },
+    "getLocation": {
+      "description": "Read the location once.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "latitude": {
+          "type": "number",
+          "description": "Degrees."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Degrees."
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "Meters."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "fmx",
+    "sensor"
+  ]
+}

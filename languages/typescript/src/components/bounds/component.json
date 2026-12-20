@@ -1,0 +1,63 @@
+{
+  "name": "bounds",
+  "class": "Bounds",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Keeps a Thing inside a rectangle: clamps it to the edge, or destroys it once it leaves.",
+  "platform": "any",
+  "properties": {
+    "minX": {
+      "type": "number",
+      "description": "Left edge.",
+      "default": -10
+    },
+    "maxX": {
+      "type": "number",
+      "description": "Right edge.",
+      "default": 10
+    },
+    "minY": {
+      "type": "number",
+      "description": "Bottom edge.",
+      "default": -10
+    },
+    "maxY": {
+      "type": "number",
+      "description": "Top edge.",
+      "default": 10
+    },
+    "onExit": {
+      "type": "\"clamp\" | \"destroy\"",
+      "description": "What happens outside.",
+      "default": "clamp"
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The Transform to use.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "onPose": {
+      "description": "Internal reply handler: receives the Transform's pose.",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "x"
+        },
+        "y": {
+          "type": "number",
+          "description": "y"
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "game"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "name": "text-search",
+  "class": "TextSearch",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Filters records by search words and a tag, then sorts them.",
+  "platform": "any",
+  "properties": {
+    "textFields": {
+      "type": "string[]",
+      "description": "Fields searched for the words.",
+      "default": [
+        "title",
+        "body",
+        "tags"
+      ]
+    },
+    "tagField": {
+      "type": "string",
+      "description": "Field with the tag list.",
+      "default": "tags"
+    },
+    "sortField": {
+      "type": "string",
+      "description": "Sort field; \"\" keeps input order.",
+      "default": "created"
+    },
+    "descending": {
+      "type": "boolean",
+      "description": "Sort high to low.",
+      "default": true
+    },
+    "tieField": {
+      "type": "string",
+      "description": "Breaks ties in the sort.",
+      "default": "key"
+    }
+  },
+  "actions": {
+    "search": {
+      "description": "Find matching items.",
+      "payload": {
+        "items": {
+          "type": "object[]",
+          "description": "Records to search.",
+          "required": true
+        },
+        "query": {
+          "type": "string",
+          "description": "Words that must all appear (any case).",
+          "default": ""
+        },
+        "tag": {
+          "type": "string",
+          "description": "Tag that must match (any case).",
+          "default": ""
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer.",
+          "required": true
+        }
+      },
+      "replies": {
+        "items": {
+          "type": "object[]",
+          "description": "Matching records, sorted."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "search"
+  ]
+}

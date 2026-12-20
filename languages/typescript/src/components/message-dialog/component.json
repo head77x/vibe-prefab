@@ -1,0 +1,143 @@
+{
+  "name": "message-dialog",
+  "class": "MessageDialog",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Message boxes over the whole page (Delphi's ShowMessage, MessageDlg, InputBox / InputQuery, and TTaskDialog). show opens one; the answer comes back to its reply as { button, value } when the person presses a button (Enter presses the first, Escape the last). Requests made while one is open wait their turn. The Thing needs no control.",
+  "platform": "any",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Title used when show gives none (Application.Title).",
+      "default": ""
+    },
+    "onClose": {
+      "type": "Handler | null",
+      "description": "Sent for every answer too: { sender, button, value }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "show": {
+      "description": "Show a message. buttons are their captions (\"OK\", \"Cancel\", \"Yes\", \"No\"…); input shows a text field starting with that text (InputBox).",
+      "payload": {
+        "message": {
+          "type": "string",
+          "description": "The message.",
+          "required": true
+        },
+        "title": {
+          "type": "string | undefined",
+          "description": "The title."
+        },
+        "kind": {
+          "type": "\"info\" | \"warning\" | \"error\" | \"confirm\" | undefined",
+          "description": "The kind."
+        },
+        "buttons": {
+          "type": "string[] | undefined",
+          "description": "The buttons."
+        },
+        "input": {
+          "type": "string | undefined",
+          "description": "The input."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "button": {
+          "type": "string",
+          "description": "The caption of the pressed button."
+        },
+        "value": {
+          "type": "string",
+          "description": "The text field's text (with input)."
+        }
+      }
+    },
+    "press": {
+      "description": "Press a button of the open message, by caption (as if the person did).",
+      "payload": {
+        "button": {
+          "type": "string",
+          "description": "The button.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: buttons, typing, and Enter / Escape.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "system",
+    "vcl",
+    "dialogs"
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "name": "weapon",
+  "class": "Weapon",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Spawns a projectile prefab at each muzzle with a velocity on fire, limited by a cooldown. The prefab needs 'transform' and 'velocity' components.",
+  "platform": "any",
+  "properties": {
+    "prefab": {
+      "type": "string",
+      "description": "Projectile prefab.",
+      "default": "bullet"
+    },
+    "speed": {
+      "type": "number",
+      "description": "Projectile speed.",
+      "default": 20
+    },
+    "cooldown": {
+      "type": "number",
+      "description": "Seconds between shots.",
+      "default": 0.2
+    },
+    "muzzles": {
+      "type": "[number, number][]",
+      "description": "Spawn offsets from the Thing.",
+      "default": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The Transform to use.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "fire": {
+      "description": "Fire in a direction (normalized).",
+      "payload": {
+        "dx": {
+          "type": "number",
+          "description": "Direction x.",
+          "default": 0
+        },
+        "dy": {
+          "type": "number",
+          "description": "Direction y.",
+          "default": 1
+        }
+      }
+    },
+    "onFirePose": {
+      "description": "Internal reply handler: spawns at the pose.",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "x"
+        },
+        "y": {
+          "type": "number",
+          "description": "y"
+        },
+        "context": {
+          "type": "{ dx, dy }",
+          "description": "Fire direction."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "game",
+    "weapon"
+  ]
+}

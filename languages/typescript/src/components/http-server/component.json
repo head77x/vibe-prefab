@@ -1,0 +1,127 @@
+{
+  "name": "http-server",
+  "class": "HttpServer",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "An HTTP server in Node.js (Delphi's TIdHTTPServer and WebBroker). Routes answer fixed responses or echoes; anything else goes to onRequest, whose handler answers with respond. With cors on, pages from anywhere (file:// included) may call it.",
+  "platform": "node",
+  "properties": {
+    "port": {
+      "type": "number",
+      "description": "Port to listen on; 0 picks a free one (see onListening).",
+      "default": 0
+    },
+    "host": {
+      "type": "string",
+      "description": "The host.",
+      "default": "127.0.0.1"
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Listen at start.",
+      "default": true
+    },
+    "routes": {
+      "type": "HttpRoute[]",
+      "description": "The routes.",
+      "default": []
+    },
+    "cors": {
+      "type": "boolean",
+      "description": "Allow requests from any origin (Access-Control-Allow-*), and answer preflight requests.",
+      "default": true
+    },
+    "timeout": {
+      "type": "number",
+      "description": "Milliseconds before an unanswered request gets 504.",
+      "default": 30000
+    },
+    "onRequest": {
+      "type": "Handler | null",
+      "description": "Requests no route answers: { sender, id, method, path, query, params, headers, body }. Answer with respond.",
+      "default": null
+    },
+    "onListening": {
+      "type": "Handler | null",
+      "description": "Sent once listening: { sender, port, url }.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "The on error.",
+      "default": null
+    }
+  },
+  "actions": {
+    "open": {
+      "description": "Start listening (Active := True).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "port": {
+          "type": "number",
+          "description": "The port."
+        },
+        "url": {
+          "type": "string",
+          "description": "The base URL."
+        }
+      }
+    },
+    "close": {
+      "description": "Stop listening and drop open connections (Active := False).",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "respond": {
+      "description": "Answer a request handed to onRequest. Objects as body become JSON.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "status": {
+          "type": "number | undefined",
+          "description": "The status."
+        },
+        "headers": {
+          "type": "Record<string, string> | undefined",
+          "description": "The headers."
+        },
+        "body": {
+          "type": "unknown",
+          "description": "The body."
+        }
+      }
+    },
+    "setRoute": {
+      "description": "set route.",
+      "payload": {
+        "route": {
+          "type": "HttpRoute",
+          "description": "The route.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "network",
+    "http",
+    "server",
+    "node"
+  ]
+}

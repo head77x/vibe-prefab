@@ -1,0 +1,119 @@
+{
+  "name": "http-memory",
+  "class": "HttpMemory",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "An HTTP server and client in one, inside the Program (implements http). Requests never leave the page: routes answer them, and anything no route answers goes to onRequest, whose handler calls respond. Use it for tests, demos, and offline pages; swap it for http-fetch to talk to the real network.",
+  "platform": "any",
+  "implements": [
+    "http"
+  ],
+  "properties": {
+    "routes": {
+      "type": "HttpRoute[]",
+      "description": "The routes.",
+      "default": []
+    },
+    "onRequest": {
+      "type": "Handler | null",
+      "description": "Requests no route answers: { sender, id, method, path, query, params, headers, body }. Answer with respond.",
+      "default": null
+    },
+    "timeout": {
+      "type": "number",
+      "description": "Milliseconds before an unanswered onRequest request fails with 504.",
+      "default": 30000
+    }
+  },
+  "actions": {
+    "request": {
+      "description": "request.",
+      "payload": {
+        "method": {
+          "type": "string | undefined",
+          "description": "The method."
+        },
+        "url": {
+          "type": "string",
+          "description": "The url.",
+          "required": true
+        },
+        "headers": {
+          "type": "Record<string, string> | undefined",
+          "description": "The headers."
+        },
+        "body": {
+          "type": "string | undefined",
+          "description": "The body."
+        },
+        "timeout": {
+          "type": "number | undefined",
+          "description": "The timeout."
+        },
+        "responseType": {
+          "type": "\"text\" | \"bytes\" | undefined",
+          "description": "The response type."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "respond": {
+      "description": "Answer a request handed to onRequest. Objects as body become JSON.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "status": {
+          "type": "number | undefined",
+          "description": "The status."
+        },
+        "headers": {
+          "type": "Record<string, string> | undefined",
+          "description": "The headers."
+        },
+        "body": {
+          "type": "unknown",
+          "description": "The body."
+        }
+      }
+    },
+    "setRoute": {
+      "description": "Add (or replace, by method and path) a route.",
+      "payload": {
+        "route": {
+          "type": "HttpRoute",
+          "description": "The route.",
+          "required": true
+        }
+      }
+    },
+    "getRequests": {
+      "description": "Answer every request made so far (newest last), for tests.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "requests": {
+          "type": "{ method: string; url: string; body: string }[]",
+          "description": "The requests."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "destroy"
+  ],
+  "tags": [
+    "network",
+    "http",
+    "test"
+  ]
+}

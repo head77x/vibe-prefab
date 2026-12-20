@@ -1,0 +1,88 @@
+{
+  "name": "aspect-ratio-fitter",
+  "class": "AspectRatioFitter",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Keeps a control at an aspect ratio (Unity's AspectRatioFitter): the width sets the height, the height sets the width, or it fits inside its parent (letterboxed) or covers it (cropped), centered. Keeps checking every update while auto is on, so it follows parent resizes.",
+  "platform": "any",
+  "properties": {
+    "aspectMode": {
+      "type": "AspectMode",
+      "description": "The aspect mode.",
+      "default": "fitInParent"
+    },
+    "aspectRatio": {
+      "type": "number",
+      "description": "Width / height.",
+      "default": 1.7777777777777777
+    },
+    "auto": {
+      "type": "boolean",
+      "description": "Check every update (off: only at the start and on fit).",
+      "default": true
+    },
+    "control": {
+      "type": "Address",
+      "description": "The control.",
+      "default": {
+        "component": "control"
+      }
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "fit": {
+      "description": "Measure now and resize."
+    },
+    "setProps": {
+      "description": "Change the mode or ratio, then fit.",
+      "payload": {
+        "aspectMode": {
+          "type": "AspectMode | undefined",
+          "description": "The aspect mode."
+        },
+        "aspectRatio": {
+          "type": "number | undefined",
+          "description": "The aspect ratio."
+        },
+        "auto": {
+          "type": "boolean | undefined",
+          "description": "The auto."
+        }
+      }
+    },
+    "onMeasured": {
+      "description": "From the ui: the element's bounds and its parent's room.",
+      "payload": {
+        "exists": {
+          "type": "boolean",
+          "description": "The exists.",
+          "required": true
+        },
+        "bounds": {
+          "type": "(Size & { left: number; top: number; }) | undefined",
+          "description": "The bounds."
+        },
+        "parentSize": {
+          "type": "Size | undefined",
+          "description": "The parent size."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "ui",
+    "layout",
+    "unity"
+  ]
+}

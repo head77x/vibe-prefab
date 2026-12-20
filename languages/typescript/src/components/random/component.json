@@ -1,0 +1,45 @@
+{
+  "name": "random",
+  "class": "Random",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Deterministic random numbers in [0, 1) from a seed (mulberry32), for replayable games.",
+  "platform": "any",
+  "properties": {
+    "seed": {
+      "type": "number",
+      "description": "Seed.",
+      "default": 1
+    }
+  },
+  "actions": {
+    "next": {
+      "description": "Answer with the next numbers.",
+      "payload": {
+        "count": {
+          "type": "number",
+          "description": "How many (0 to 10000).",
+          "default": 1
+        },
+        "reply": {
+          "type": "Reply",
+          "description": "Where to send the answer.",
+          "required": true
+        }
+      },
+      "replies": {
+        "values": {
+          "type": "number[]",
+          "description": "Numbers in [0, 1)."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "random",
+    "game"
+  ]
+}

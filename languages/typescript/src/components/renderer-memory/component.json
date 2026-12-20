@@ -1,0 +1,140 @@
+{
+  "name": "renderer-memory",
+  "class": "RendererMemory",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A renderer that records frames instead of drawing pixels. Implements the renderer interface; for tests and headless runs.",
+  "platform": "any",
+  "properties": {
+    "frames": {
+      "type": "SceneFrame[]",
+      "description": "Each drawn frame is copied into this array.",
+      "default": []
+    },
+    "keep": {
+      "type": "number",
+      "description": "Only the latest this-many frames are kept (0 keeps all).",
+      "default": 0
+    },
+    "listeners": {
+      "type": "Address[]",
+      "description": "Notified with onDrawn({ objects }) after each draw.",
+      "default": []
+    }
+  },
+  "actions": {
+    "submit": {
+      "description": "submit.",
+      "payload": {
+        "object": {
+          "type": "unknown",
+          "description": "The object.",
+          "required": true
+        }
+      }
+    },
+    "setCamera": {
+      "description": "set camera.",
+      "payload": {
+        "camera": {
+          "type": "unknown",
+          "description": "The camera.",
+          "required": true
+        }
+      }
+    },
+    "setLight": {
+      "description": "set light.",
+      "payload": {
+        "id": {
+          "type": "unknown",
+          "description": "The id.",
+          "required": true
+        },
+        "light": {
+          "type": "unknown",
+          "description": "The light.",
+          "required": true
+        }
+      }
+    },
+    "removeLight": {
+      "description": "remove light.",
+      "payload": {
+        "id": {
+          "type": "unknown",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "setBackground": {
+      "description": "set background.",
+      "payload": {
+        "color": {
+          "type": "unknown",
+          "description": "The color.",
+          "required": true
+        }
+      }
+    },
+    "setFog": {
+      "description": "Set distance fog ({ color, near, far }), or null for none.",
+      "payload": {
+        "fog": {
+          "type": "unknown",
+          "description": "The fog.",
+          "required": true
+        }
+      }
+    },
+    "pick": {
+      "description": "Find the nearest object of the last draw under a point of the view (x, y from 0 to 1; aspect defaults to 1).",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "aspect": {
+          "type": "number | undefined",
+          "description": "The aspect."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "hit": {
+          "type": "boolean",
+          "description": "Whether an object is there."
+        },
+        "id": {
+          "type": "string",
+          "description": "The object's id."
+        },
+        "point": {
+          "type": "[number, number, number]",
+          "description": "Where the ray meets its box."
+        },
+        "distance": {
+          "type": "number",
+          "description": "How far from the camera."
+        },
+        "instance": {
+          "type": "number",
+          "description": "Which instance, for instanced objects."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ]
+}

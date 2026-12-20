@@ -1,0 +1,68 @@
+{
+  "name": "print",
+  "class": "Print",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Prints with the browser's print dialog (Delphi's TPrinter and TPrintDialog; the person picks the printer or \"Save as PDF\" there). print prints the page; printHtml and printText print a document of their own through a hidden frame.",
+  "platform": "browser",
+  "properties": {
+    "document": {
+      "type": "Document | null",
+      "description": "The page; null means globalThis.document.",
+      "default": null
+    }
+  },
+  "actions": {
+    "print": {
+      "description": "Print the whole page."
+    },
+    "printHtml": {
+      "description": "Print an HTML document (BeginDoc … EndDoc).",
+      "payload": {
+        "html": {
+          "type": "string",
+          "description": "The html.",
+          "required": true
+        },
+        "title": {
+          "type": "string | undefined",
+          "description": "The title."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "ok": {
+          "type": "boolean",
+          "description": "The print dialog was opened."
+        }
+      }
+    },
+    "printText": {
+      "description": "Print plain text, keeping its lines.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "title": {
+          "type": "string | undefined",
+          "description": "The title."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "system",
+    "dialogs",
+    "browser"
+  ]
+}

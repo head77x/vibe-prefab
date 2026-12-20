@@ -1,0 +1,75 @@
+{
+  "name": "fire-at-target",
+  "class": "FireAtTarget",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Every interval, aims the Thing's Weapon at another Thing by id and fires.",
+  "platform": "any",
+  "properties": {
+    "target": {
+      "type": "string",
+      "description": "Id of the Thing to aim at.",
+      "default": "player"
+    },
+    "interval": {
+      "type": "number",
+      "description": "Seconds between shots.",
+      "default": 1.5
+    },
+    "firstDelay": {
+      "type": "number",
+      "description": "Seconds before the first shot.",
+      "default": 1
+    },
+    "weapon": {
+      "type": "Address",
+      "description": "The Weapon.",
+      "default": {
+        "component": "weapon"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The Transform to use.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "onOwnPose": {
+      "description": "Internal reply handler: own pose.",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "x"
+        },
+        "y": {
+          "type": "number",
+          "description": "y"
+        }
+      }
+    },
+    "onTargetPose": {
+      "description": "Internal reply handler: target pose; fires.",
+      "payload": {
+        "x": {
+          "type": "number",
+          "description": "x"
+        },
+        "y": {
+          "type": "number",
+          "description": "y"
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "game",
+    "weapon"
+  ]
+}

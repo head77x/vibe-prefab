@@ -1,0 +1,126 @@
+{
+  "name": "tcp-server",
+  "class": "TcpServer",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A TCP server in Node.js (Delphi's TIdTCPServer). Each connection gets an id; onData carries it, and sendText answers that connection. \"line\" mode works in lines, \"raw\" in chunks.",
+  "platform": "node",
+  "properties": {
+    "port": {
+      "type": "number",
+      "description": "Port to listen on; 0 picks a free one (see onListening).",
+      "default": 0
+    },
+    "host": {
+      "type": "string",
+      "description": "The host.",
+      "default": "127.0.0.1"
+    },
+    "mode": {
+      "type": "\"line\" | \"raw\"",
+      "description": "The mode.",
+      "default": "line"
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Listen at start.",
+      "default": true
+    },
+    "onListening": {
+      "type": "Handler | null",
+      "description": "Sent once listening: { sender, port }.",
+      "default": null
+    },
+    "onConnect": {
+      "type": "Handler | null",
+      "description": "Sent for each new connection: { sender, connection, remote }.",
+      "default": null
+    },
+    "onData": {
+      "type": "Handler | null",
+      "description": "Sent for each line (or chunk): { sender, connection, text }.",
+      "default": null
+    },
+    "onDisconnect": {
+      "type": "Handler | null",
+      "description": "The on disconnect.",
+      "default": null
+    },
+    "onError": {
+      "type": "Handler | null",
+      "description": "The on error.",
+      "default": null
+    }
+  },
+  "actions": {
+    "open": {
+      "description": "Start listening.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "port": {
+          "type": "number",
+          "description": "The port."
+        }
+      }
+    },
+    "close": {
+      "description": "close.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "sendText": {
+      "description": "Send to one connection; in line mode a line end is added.",
+      "payload": {
+        "connection": {
+          "type": "string",
+          "description": "The connection.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "sendAll": {
+      "description": "Send to every connection.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        }
+      }
+    },
+    "disconnect": {
+      "description": "Close one connection.",
+      "payload": {
+        "connection": {
+          "type": "string",
+          "description": "The connection.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "network",
+    "tcp",
+    "server",
+    "node"
+  ]
+}

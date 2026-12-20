@@ -1,0 +1,244 @@
+{
+  "name": "physics-raycaster",
+  "class": "PhysicsRaycaster",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Turns pointer events on a 3D view into events on the Things under the pointer (Unity's PhysicsRaycaster, Physics2DRaycaster, and clicking on renderers). It casts the camera ray through the pointer: into the physics world (\"physics\"), at the z = 0 plane of a 2D world (\"physics2d\"), or against what the renderer drew (\"renderer\"), and sends the hit Thing onPointerDown, onPointerUp, onPointerClick, onPointerEnter, and onPointerExit ({ point, button? }) to all its components. view is the Thing whose element shows the scene (a viewport-3d control, or the element renderer-three draws in).",
+  "platform": "any",
+  "properties": {
+    "view": {
+      "type": "string",
+      "description": "Thing id of the element the scene is drawn in.",
+      "default": "view"
+    },
+    "mode": {
+      "type": "\"physics\" | \"physics2d\" | \"renderer\"",
+      "description": "The mode.",
+      "default": "physics"
+    },
+    "layers": {
+      "type": "string[]",
+      "description": "Only colliders on these layers ([] for all).",
+      "default": []
+    },
+    "maxDistance": {
+      "type": "number",
+      "description": "The max distance.",
+      "default": 1000
+    },
+    "hover": {
+      "type": "boolean",
+      "description": "Track the pointer for enter and exit (a ray on every move).",
+      "default": true
+    },
+    "onPointer": {
+      "type": "Handler | null",
+      "description": "Sent for every pointer event with what is under it: { sender, event, thing (\"\" for nothing), point }.",
+      "default": null
+    },
+    "camera": {
+      "type": "Address",
+      "description": "The camera.",
+      "default": {
+        "thing": "camera",
+        "component": "camera"
+      }
+    },
+    "world": {
+      "type": "Address",
+      "description": "The world.",
+      "default": {
+        "thing": "physics",
+        "component": "world"
+      }
+    },
+    "renderer": {
+      "type": "Address",
+      "description": "The renderer.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "getState": {
+      "description": "Answer what the pointer is over and what it pressed.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "hovered": {
+          "type": "string",
+          "description": "Thing under the pointer (\"\" for none)."
+        },
+        "pressed": {
+          "type": "string",
+          "description": "Thing the pointer went down on (\"\" for none)."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a pointer event on the view.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    },
+    "onViewBounds": {
+      "description": "From the ui: the view's size, to turn the pointer into 0–1 view coordinates.",
+      "payload": {
+        "bounds": {
+          "type": "{ width: number; height: number; } | undefined",
+          "description": "The bounds."
+        },
+        "context": {
+          "type": "{ event: string; x: number; y: number; button?: number | undefined; }",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "onView": {
+      "description": "From the camera: cast the ray.",
+      "payload": {
+        "kind": {
+          "type": "\"perspective\" | \"orthographic\"",
+          "description": "The kind.",
+          "required": true
+        },
+        "fov": {
+          "type": "number",
+          "description": "The fov.",
+          "required": true
+        },
+        "height": {
+          "type": "number",
+          "description": "The height.",
+          "required": true
+        },
+        "position": {
+          "type": "Vec3",
+          "description": "The position.",
+          "required": true
+        },
+        "target": {
+          "type": "Vec3",
+          "description": "The target.",
+          "required": true
+        },
+        "context": {
+          "type": "Pending",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "onHit": {
+      "description": "From the world or the renderer: what the ray hit.",
+      "payload": {
+        "hit": {
+          "type": "boolean | undefined",
+          "description": "The hit."
+        },
+        "thing": {
+          "type": "string | undefined",
+          "description": "The thing."
+        },
+        "id": {
+          "type": "string | undefined",
+          "description": "The id."
+        },
+        "things": {
+          "type": "string[] | undefined",
+          "description": "The things."
+        },
+        "point": {
+          "type": "Vec3 | undefined",
+          "description": "The point."
+        },
+        "context": {
+          "type": "Pending & { point?: Vec3 | undefined; }",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "input",
+    "events",
+    "physics",
+    "unity"
+  ]
+}

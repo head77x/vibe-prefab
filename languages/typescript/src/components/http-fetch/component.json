@@ -1,0 +1,64 @@
+{
+  "name": "http-fetch",
+  "class": "HttpFetch",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Real HTTP with the platform's fetch, in browsers and in Node.js (implements http; Delphi's TNetHTTPClient / THTTPClient / TIdHTTP). From a page, the server must allow the page's origin (CORS).",
+  "platform": "any",
+  "implements": [
+    "http"
+  ],
+  "properties": {
+    "headers": {
+      "type": "Record<string, string>",
+      "description": "Headers added to every request (a request's own headers win).",
+      "default": {}
+    },
+    "timeout": {
+      "type": "number",
+      "description": "Default milliseconds before giving up; 0 means never. A request's timeout wins.",
+      "default": 30000
+    }
+  },
+  "actions": {
+    "request": {
+      "description": "request.",
+      "payload": {
+        "method": {
+          "type": "string | undefined",
+          "description": "The method."
+        },
+        "url": {
+          "type": "string",
+          "description": "The url.",
+          "required": true
+        },
+        "headers": {
+          "type": "Record<string, string> | undefined",
+          "description": "The headers."
+        },
+        "body": {
+          "type": "string | undefined",
+          "description": "The body."
+        },
+        "timeout": {
+          "type": "number | undefined",
+          "description": "The timeout."
+        },
+        "responseType": {
+          "type": "\"text\" | \"bytes\" | undefined",
+          "description": "The response type."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "network",
+    "http"
+  ]
+}

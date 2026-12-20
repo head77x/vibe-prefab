@@ -1,0 +1,384 @@
+{
+  "name": "physics-world",
+  "class": "PhysicsWorld",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "The physics world (Unity's Physics / Physics2D settings and simulation). Implements physics with a small built-in engine: in 2D, circles, rotated boxes, capsules, and convex polygons that also spin; in 3D, spheres, axis-aligned boxes, and vertical capsules that move without spinning. It steps on a fixed time step (fixedDeltaTime) in its update, at most maxSubSteps times per update, then sends each body its state and each collider its contacts. pairs is the layer collision matrix: only listed layer pairs meet (empty: every layer meets every layer).",
+  "platform": "any",
+  "implements": [
+    "physics"
+  ],
+  "properties": {
+    "dimensions": {
+      "type": "2 | 3",
+      "description": "The dimensions.",
+      "default": 2
+    },
+    "gravity": {
+      "type": "Vec3",
+      "description": "Acceleration of gravity (Physics.gravity).",
+      "default": [
+        0,
+        -9.81,
+        0
+      ]
+    },
+    "fixedDeltaTime": {
+      "type": "number",
+      "description": "Seconds per physics step (Time.fixedDeltaTime).",
+      "default": 0.016666666666666666
+    },
+    "maxSubSteps": {
+      "type": "number",
+      "description": "The max sub steps.",
+      "default": 5
+    },
+    "iterations": {
+      "type": "number",
+      "description": "Solver iterations per step (more is stiffer and slower).",
+      "default": 8
+    },
+    "pairs": {
+      "type": "[string, string][]",
+      "description": "Layer pairs that collide, such as [[\"player\", \"enemy\"]]; empty means all.",
+      "default": []
+    }
+  },
+  "actions": {
+    "setCollider": {
+      "description": "set collider.",
+      "payload": {
+        "collider": {
+          "type": "ColliderDef",
+          "description": "The collider.",
+          "required": true
+        },
+        "to": {
+          "type": "ResolvedAddress",
+          "description": "The to.",
+          "required": true
+        }
+      }
+    },
+    "removeCollider": {
+      "description": "remove collider.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "setBody": {
+      "description": "set body.",
+      "payload": {
+        "body": {
+          "type": "BodyDef",
+          "description": "The body.",
+          "required": true
+        },
+        "to": {
+          "type": "ResolvedAddress",
+          "description": "The to.",
+          "required": true
+        }
+      }
+    },
+    "removeBody": {
+      "description": "remove body.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "addForce": {
+      "description": "add force.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "force": {
+          "type": "Vec3",
+          "description": "The force.",
+          "required": true
+        },
+        "mode": {
+          "type": "\"force\" | \"impulse\" | \"acceleration\" | \"velocityChange\" | undefined",
+          "description": "The mode."
+        },
+        "point": {
+          "type": "Vec3 | undefined",
+          "description": "The point."
+        }
+      }
+    },
+    "addTorque": {
+      "description": "add torque.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "torque": {
+          "type": "number",
+          "description": "The torque.",
+          "required": true
+        },
+        "mode": {
+          "type": "\"force\" | \"impulse\" | undefined",
+          "description": "The mode."
+        }
+      }
+    },
+    "teleport": {
+      "description": "teleport.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "position": {
+          "type": "Vec3 | undefined",
+          "description": "The position."
+        },
+        "rotation": {
+          "type": "number | undefined",
+          "description": "The rotation."
+        },
+        "velocity": {
+          "type": "Vec3 | undefined",
+          "description": "The velocity."
+        }
+      }
+    },
+    "setJoint": {
+      "description": "set joint.",
+      "payload": {
+        "joint": {
+          "type": "JointDef",
+          "description": "The joint.",
+          "required": true
+        },
+        "to": {
+          "type": "ResolvedAddress | undefined",
+          "description": "The to."
+        }
+      }
+    },
+    "removeJoint": {
+      "description": "remove joint.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "setEffector": {
+      "description": "set effector.",
+      "payload": {
+        "effector": {
+          "type": "EffectorDef",
+          "description": "The effector.",
+          "required": true
+        }
+      }
+    },
+    "removeEffector": {
+      "description": "remove effector.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "setGravity": {
+      "description": "set gravity.",
+      "payload": {
+        "gravity": {
+          "type": "Vec3",
+          "description": "The gravity.",
+          "required": true
+        }
+      }
+    },
+    "raycast": {
+      "description": "Cast a ray (Physics.Raycast / RaycastAll).",
+      "payload": {
+        "origin": {
+          "type": "Vec3",
+          "description": "The origin.",
+          "required": true
+        },
+        "direction": {
+          "type": "Vec3",
+          "description": "The direction.",
+          "required": true
+        },
+        "maxDistance": {
+          "type": "number | undefined",
+          "description": "The max distance."
+        },
+        "layers": {
+          "type": "string[] | undefined",
+          "description": "The layers."
+        },
+        "all": {
+          "type": "boolean | undefined",
+          "description": "The all."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "hit": {
+          "type": "boolean",
+          "description": "Something was hit."
+        },
+        "thing": {
+          "type": "string",
+          "description": "The nearest hit Thing."
+        },
+        "point": {
+          "type": "Vec3",
+          "description": "Where."
+        },
+        "normal": {
+          "type": "Vec3",
+          "description": "The surface normal there."
+        },
+        "distance": {
+          "type": "number",
+          "description": "How far along the ray."
+        },
+        "hits": {
+          "type": "{ thing: string; point: Vec3; normal: Vec3; distance: number }[]",
+          "description": "Every hit, nearest first (with all)."
+        }
+      }
+    },
+    "overlap": {
+      "description": "Things whose colliders touch a circle or sphere (Physics.OverlapSphere / OverlapCircle).",
+      "payload": {
+        "center": {
+          "type": "Vec3",
+          "description": "The center.",
+          "required": true
+        },
+        "radius": {
+          "type": "number",
+          "description": "The radius.",
+          "required": true
+        },
+        "layers": {
+          "type": "string[] | undefined",
+          "description": "The layers."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "things": {
+          "type": "string[]",
+          "description": "The Things."
+        }
+      }
+    },
+    "moveCharacter": {
+      "description": "Move a kinematic body, sliding along colliders (CharacterController.Move).",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "delta": {
+          "type": "Vec3",
+          "description": "The delta.",
+          "required": true
+        },
+        "stepOffset": {
+          "type": "number | undefined",
+          "description": "The step offset."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "position": {
+          "type": "Vec3",
+          "description": "Where it ended."
+        },
+        "grounded": {
+          "type": "boolean",
+          "description": "Standing on something."
+        },
+        "ceiling": {
+          "type": "boolean",
+          "description": "Bumped something above."
+        },
+        "hits": {
+          "type": "string[]",
+          "description": "Things it touched."
+        }
+      }
+    },
+    "getBody": {
+      "description": "Answer a body's state.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "position": {
+          "type": "Vec3",
+          "description": "Position."
+        },
+        "rotation": {
+          "type": "number",
+          "description": "Rotation (2D)."
+        },
+        "velocity": {
+          "type": "Vec3",
+          "description": "Velocity."
+        },
+        "angularVelocity": {
+          "type": "number",
+          "description": "Spin (2D)."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "physics",
+    "unity"
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "name": "event-system",
+  "class": "EventSystem",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "The page-wide half of pointer and keyboard events (Unity's EventSystem with its input module): it keeps the selected object, turns a press followed by movement past dragThreshold into beginDrag / drag / endDrag, finds the drop target, and sends submit (Enter), cancel (Escape), and move (arrow keys) to the selected object. event-trigger components report presses and releases to it and hear back through onSystemEvent. Element listeners run before page listeners, so a press reaches it before the page's pointerdown.",
+  "platform": "any",
+  "properties": {
+    "dragThreshold": {
+      "type": "number",
+      "description": "Pointer movement in px before a press becomes a drag.",
+      "default": 10
+    },
+    "sendUpdateSelected": {
+      "type": "boolean",
+      "description": "Send updateSelected to the selected object every update.",
+      "default": false
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "press": {
+      "description": "From an event-trigger: the pointer went down on it. It becomes the selected object and may start a drag.",
+      "payload": {
+        "to": {
+          "type": "ResolvedAddress",
+          "description": "The to.",
+          "required": true
+        }
+      }
+    },
+    "release": {
+      "description": "From an event-trigger: the pointer came up on it (it is the drop target when something is dragged).",
+      "payload": {
+        "to": {
+          "type": "ResolvedAddress",
+          "description": "The to.",
+          "required": true
+        }
+      }
+    },
+    "setSelected": {
+      "description": "Select an object (null clears the selection): the old one hears deselect, the new one select.",
+      "payload": {
+        "to": {
+          "type": "ResolvedAddress | null",
+          "description": "The to.",
+          "required": true
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer what is selected and dragged.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "selected": {
+          "type": "string",
+          "description": "Thing id of the selected object (\"\" for none)."
+        },
+        "dragging": {
+          "type": "string",
+          "description": "Thing id of the object being dragged (\"\" for none)."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a page-wide pointer or key event.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "ui",
+    "events",
+    "unity"
+  ]
+}

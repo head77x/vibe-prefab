@@ -1,0 +1,326 @@
+{
+  "name": "particle-system",
+  "class": "ParticleSystem",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Emits, moves, and draws many small particles (Unity's ParticleSystem): emission rate and bursts, the emitter shape (cone, sphere, hemisphere, box, circle) pointing along the Thing's +y, start lifetime / speed / size with randomness, gravity, damping, size and color over lifetime, spin, a floor to bounce on, and world or local simulation. All particles go to the renderer as one instanced object, so even thousands draw in one call. Deterministic for a given seed.",
+  "platform": "any",
+  "properties": {
+    "playOnAwake": {
+      "type": "boolean",
+      "description": "The play on awake.",
+      "default": true
+    },
+    "looping": {
+      "type": "boolean",
+      "description": "The looping.",
+      "default": true
+    },
+    "duration": {
+      "type": "number",
+      "description": "Seconds one cycle lasts (bursts repeat each cycle when looping).",
+      "default": 5
+    },
+    "maxParticles": {
+      "type": "number",
+      "description": "The max particles.",
+      "default": 500
+    },
+    "emissionRate": {
+      "type": "number",
+      "description": "Particles per second (Emission.rateOverTime) and bursts at times in the cycle.",
+      "default": 20
+    },
+    "bursts": {
+      "type": "{ time: number; count: number }[]",
+      "description": "The bursts.",
+      "default": []
+    },
+    "startLifetime": {
+      "type": "number",
+      "description": "Seconds a particle lives, its speed, and size; randomness (0–1) spreads each by that fraction.",
+      "default": 2
+    },
+    "startSpeed": {
+      "type": "number",
+      "description": "The start speed.",
+      "default": 3
+    },
+    "startSize": {
+      "type": "number",
+      "description": "The start size.",
+      "default": 0.2
+    },
+    "randomness": {
+      "type": "number",
+      "description": "The randomness.",
+      "default": 0.3
+    },
+    "endSize": {
+      "type": "number",
+      "description": "Size and color at the end of a particle's life (Size / Color over Lifetime).",
+      "default": 0.2
+    },
+    "startColor": {
+      "type": "string",
+      "description": "The start color.",
+      "default": "#ffffff"
+    },
+    "endColor": {
+      "type": "string",
+      "description": "The end color.",
+      "default": "#ffffff"
+    },
+    "spin": {
+      "type": "number",
+      "description": "Degrees per second of spin (Rotation over Lifetime).",
+      "default": 0
+    },
+    "gravityModifier": {
+      "type": "number",
+      "description": "Multiplier of gravity (9.81 down along −y), and slowing (Limit Velocity: dampen).",
+      "default": 0
+    },
+    "damping": {
+      "type": "number",
+      "description": "The damping.",
+      "default": 0
+    },
+    "shape": {
+      "type": "\"cone\" | \"sphere\" | \"hemisphere\" | \"box\" | \"circle\"",
+      "description": "Emitter shape and size: the cone's angle in degrees and the radius (or box size).",
+      "default": "cone"
+    },
+    "angle": {
+      "type": "number",
+      "description": "The angle.",
+      "default": 25
+    },
+    "radius": {
+      "type": "number",
+      "description": "The radius.",
+      "default": 0.1
+    },
+    "boxSize": {
+      "type": "Vec3",
+      "description": "The box size.",
+      "default": [
+        1,
+        1,
+        1
+      ]
+    },
+    "simulationSpace": {
+      "type": "\"world\" | \"local\"",
+      "description": "\"world\": particles stay where they were emitted when the emitter moves; \"local\": they move with it.",
+      "default": "world"
+    },
+    "floorY": {
+      "type": "number | null",
+      "description": "Bounce on a horizontal floor at this height (Collision: planes); null means no floor.",
+      "default": null
+    },
+    "bounce": {
+      "type": "number",
+      "description": "The bounce.",
+      "default": 0.4
+    },
+    "particleShape": {
+      "type": "SceneShape",
+      "description": "How each particle looks: a shape, or a textured billboard (\"plane\" + texture).",
+      "default": "sphere"
+    },
+    "texture": {
+      "type": "string",
+      "description": "The particle image: a URL, a data: URL, or an \"asset:<id>\" reference resolved through assets.",
+      "default": ""
+    },
+    "opacity": {
+      "type": "number",
+      "description": "The opacity.",
+      "default": 1
+    },
+    "unlit": {
+      "type": "boolean",
+      "description": "The unlit.",
+      "default": true
+    },
+    "seed": {
+      "type": "number",
+      "description": "The seed.",
+      "default": 1
+    },
+    "onStopped": {
+      "type": "Handler | null",
+      "description": "Sent when a non-looping system has finished and every particle is gone: { sender }.",
+      "default": null
+    },
+    "windZones": {
+      "type": "Address[]",
+      "description": "Wind zones that push the particles (External Forces module), and how much.",
+      "default": []
+    },
+    "windMultiplier": {
+      "type": "number",
+      "description": "The wind multiplier.",
+      "default": 1
+    },
+    "renderer": {
+      "type": "Address",
+      "description": "The renderer.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    },
+    "assets": {
+      "type": "Address | null",
+      "description": "The asset library that resolves \"asset:<id>\" textures.",
+      "default": {
+        "thing": "assets",
+        "component": "assets"
+      }
+    }
+  },
+  "actions": {
+    "onWind": {
+      "description": "From a wind zone: its push here (applied as acceleration).",
+      "payload": {
+        "force": {
+          "type": "Vec3 | undefined",
+          "description": "The force."
+        },
+        "context": {
+          "type": "number | undefined",
+          "description": "The context."
+        }
+      }
+    },
+    "play": {
+      "description": "play."
+    },
+    "pause": {
+      "description": "pause."
+    },
+    "stop": {
+      "description": "Stop emitting; with clear, remove the particles now too.",
+      "payload": {
+        "clear": {
+          "type": "boolean | undefined",
+          "description": "The clear."
+        }
+      }
+    },
+    "clear": {
+      "description": "clear."
+    },
+    "emit": {
+      "description": "Emit some particles now (Emit).",
+      "payload": {
+        "count": {
+          "type": "number",
+          "description": "The count.",
+          "required": true
+        }
+      }
+    },
+    "setRate": {
+      "description": "set rate.",
+      "payload": {
+        "emissionRate": {
+          "type": "number",
+          "description": "The emission rate.",
+          "required": true
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer the state.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "count": {
+          "type": "number",
+          "description": "Living particles (particleCount)."
+        },
+        "playing": {
+          "type": "boolean",
+          "description": "Emitting (isPlaying)."
+        },
+        "time": {
+          "type": "number",
+          "description": "Seconds into the cycle."
+        }
+      }
+    },
+    "onAsset": {
+      "description": "From the asset library: the URL behind an \"asset:<id>\" texture (used from the next frame).",
+      "payload": {
+        "urls": {
+          "type": "Record<string, string> | undefined",
+          "description": "The urls."
+        }
+      }
+    },
+    "onPose": {
+      "description": "on pose.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "rendering",
+    "effects",
+    "unity"
+  ]
+}

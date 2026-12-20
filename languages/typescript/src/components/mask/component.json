@@ -1,0 +1,77 @@
+{
+  "name": "mask",
+  "class": "Mask",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Clips a control's children to its shape (Unity's Mask and RectMask2D): a rectangle, a rounded rectangle, an ellipse, or the alpha of an image. Without showMaskGraphic the control's own background is not drawn, only what it clips (the control's own background and border styles stay untouched while it is shown). softness blurs the edge of a rectangle (RectMask2D softness), in px.",
+  "platform": "any",
+  "properties": {
+    "shape": {
+      "type": "MaskShape",
+      "description": "The shape.",
+      "default": "rect"
+    },
+    "radius": {
+      "type": "number",
+      "description": "Corner radius for \"rounded\", in px.",
+      "default": 12
+    },
+    "image": {
+      "type": "string",
+      "description": "Image (URL or data: URL) whose alpha is the mask, for \"image\".",
+      "default": ""
+    },
+    "showMaskGraphic": {
+      "type": "boolean",
+      "description": "Draw the control's own background too.",
+      "default": true
+    },
+    "softness": {
+      "type": "number",
+      "description": "Feathered edge, in px (rect and rounded).",
+      "default": 0
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change any of shape, radius, image, showMaskGraphic, softness.",
+      "payload": {
+        "shape": {
+          "type": "MaskShape | undefined",
+          "description": "The shape."
+        },
+        "radius": {
+          "type": "number | undefined",
+          "description": "The radius."
+        },
+        "image": {
+          "type": "string | undefined",
+          "description": "The image."
+        },
+        "showMaskGraphic": {
+          "type": "boolean | undefined",
+          "description": "The show mask graphic."
+        },
+        "softness": {
+          "type": "number | undefined",
+          "description": "The softness."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "unity"
+  ]
+}

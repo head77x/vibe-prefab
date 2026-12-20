@@ -1,0 +1,68 @@
+{
+  "name": "health",
+  "class": "Health",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Hit points with optional invincibility after damage. Broadcasts onDamaged and onDeath to its Thing and tells listeners onHealth({ thing, hp }).",
+  "platform": "any",
+  "properties": {
+    "hp": {
+      "type": "number",
+      "description": "Hit points.",
+      "default": 1
+    },
+    "hurtBy": {
+      "type": "string[]",
+      "description": "Layers that cause 1 damage per hit.",
+      "default": []
+    },
+    "invincibleTime": {
+      "type": "number",
+      "description": "Seconds of invincibility after damage.",
+      "default": 0
+    },
+    "destroyOnDeath": {
+      "type": "boolean",
+      "description": "Destroy the Thing at 0 hp.",
+      "default": true
+    },
+    "listeners": {
+      "type": "Address[]",
+      "description": "Told onHealth({ thing, hp }) at start and after changes.",
+      "default": []
+    }
+  },
+  "actions": {
+    "onHit": {
+      "description": "A collision; hurts when otherLayer is in hurtBy.",
+      "payload": {
+        "otherLayer": {
+          "type": "string",
+          "description": "Layer that hit.",
+          "required": true
+        },
+        "other": {
+          "type": "string",
+          "description": "Id of the other Thing."
+        }
+      }
+    },
+    "damage": {
+      "description": "Lose hit points (ignored while invincible).",
+      "payload": {
+        "amount": {
+          "type": "number",
+          "description": "Damage.",
+          "default": 1
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "game"
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "name": "canvas-group",
+  "class": "CanvasGroup",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Fades and locks a control and everything inside it at once (Unity's CanvasGroup). alpha multiplies with the groups around it, as nested opacity does; interactable off makes the whole subtree inert (no clicks, no focus); blocksRaycasts off lets pointer events pass through to what is behind (drag ghosts, overlays). fade animates alpha. Put it on a control Thing; it styles that Thing's element.",
+  "platform": "any",
+  "properties": {
+    "alpha": {
+      "type": "number",
+      "description": "0 (invisible) to 1.",
+      "default": 1
+    },
+    "interactable": {
+      "type": "boolean",
+      "description": "Children take input and focus.",
+      "default": true
+    },
+    "blocksRaycasts": {
+      "type": "boolean",
+      "description": "Pointer events land on it (off: they pass through to what is behind).",
+      "default": true
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change any of alpha, interactable, blocksRaycasts (stops a running fade when alpha is given).",
+      "payload": {
+        "alpha": {
+          "type": "number | undefined",
+          "description": "The alpha."
+        },
+        "interactable": {
+          "type": "boolean | undefined",
+          "description": "The interactable."
+        },
+        "blocksRaycasts": {
+          "type": "boolean | undefined",
+          "description": "The blocks raycasts."
+        }
+      }
+    },
+    "fade": {
+      "description": "Animate alpha to a value over some seconds (0: at once).",
+      "payload": {
+        "to": {
+          "type": "number",
+          "description": "The to.",
+          "required": true
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    },
+    "getState": {
+      "description": "Answer the group's state.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "alpha": {
+          "type": "number",
+          "description": "Current alpha."
+        },
+        "interactable": {
+          "type": "boolean",
+          "description": "Takes input."
+        },
+        "blocksRaycasts": {
+          "type": "boolean",
+          "description": "Catches pointer events."
+        },
+        "fading": {
+          "type": "boolean",
+          "description": "A fade is running."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "ui",
+    "unity"
+  ]
+}

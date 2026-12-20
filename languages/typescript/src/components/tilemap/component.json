@@ -1,0 +1,281 @@
+{
+  "name": "tilemap",
+  "class": "Tilemap",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A grid of tiles (Unity's Grid + Tilemap + TilemapRenderer + TilemapCollider2D with a CompositeCollider): rows of characters, each looked up in the palette. Each kind of tile is drawn as one instanced batch; solid tiles become colliders, with runs of neighbours merged into one box. In the \"xy\" plane (2D) row 0 is the top row and rows go down from the Thing; in \"xz\" (3D floors and walls) rows go along +z. Tiles can be read and changed (GetTile / SetTile / BoxFill), and cells found from world points (WorldToCell).",
+  "platform": "any",
+  "properties": {
+    "plane": {
+      "type": "\"xy\" | \"xz\"",
+      "description": "The plane.",
+      "default": "xy"
+    },
+    "cellSize": {
+      "type": "number",
+      "description": "The cell size.",
+      "default": 1
+    },
+    "rows": {
+      "type": "string[]",
+      "description": "The tiles, one character per cell; characters not in the palette are empty.",
+      "default": []
+    },
+    "palette": {
+      "type": "Record<string, Tile>",
+      "description": "The palette.",
+      "default": {}
+    },
+    "collide": {
+      "type": "boolean",
+      "description": "Make colliders for solid tiles.",
+      "default": true
+    },
+    "world": {
+      "type": "Address",
+      "description": "The world.",
+      "default": {
+        "thing": "physics",
+        "component": "world"
+      }
+    },
+    "renderer": {
+      "type": "Address",
+      "description": "The renderer.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "onPose": {
+      "description": "From the transform: draw the tiles, and (re)make colliders when the map or its place changed.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "onContact": {
+      "description": "From the world: something touched a tile collider (broadcast like a collider does).",
+      "payload": {
+        "kind": {
+          "type": "ContactKind",
+          "description": "The kind.",
+          "required": true
+        },
+        "trigger": {
+          "type": "boolean",
+          "description": "The trigger.",
+          "required": true
+        },
+        "other": {
+          "type": "string",
+          "description": "The other.",
+          "required": true
+        },
+        "otherLayer": {
+          "type": "string",
+          "description": "The other layer.",
+          "required": true
+        },
+        "point": {
+          "type": "Vec3",
+          "description": "The point.",
+          "required": true
+        },
+        "normal": {
+          "type": "Vec3",
+          "description": "The normal.",
+          "required": true
+        },
+        "relativeSpeed": {
+          "type": "number",
+          "description": "The relative speed.",
+          "required": true
+        }
+      }
+    },
+    "setTile": {
+      "description": "Put a tile in a cell (SetTile); \" \" clears it. Rows and columns grow as needed.",
+      "payload": {
+        "col": {
+          "type": "number",
+          "description": "The col.",
+          "required": true
+        },
+        "row": {
+          "type": "number",
+          "description": "The row.",
+          "required": true
+        },
+        "tile": {
+          "type": "string",
+          "description": "The tile.",
+          "required": true
+        }
+      }
+    },
+    "fill": {
+      "description": "Fill a rectangle of cells with one tile (BoxFill).",
+      "payload": {
+        "col": {
+          "type": "number",
+          "description": "The col.",
+          "required": true
+        },
+        "row": {
+          "type": "number",
+          "description": "The row.",
+          "required": true
+        },
+        "cols": {
+          "type": "number",
+          "description": "The cols.",
+          "required": true
+        },
+        "rows": {
+          "type": "number",
+          "description": "The rows.",
+          "required": true
+        },
+        "tile": {
+          "type": "string",
+          "description": "The tile.",
+          "required": true
+        }
+      }
+    },
+    "getTile": {
+      "description": "The tile in a cell (GetTile).",
+      "payload": {
+        "col": {
+          "type": "number",
+          "description": "The col.",
+          "required": true
+        },
+        "row": {
+          "type": "number",
+          "description": "The row.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "tile": {
+          "type": "string",
+          "description": "Its character (\"\" when empty)."
+        },
+        "solid": {
+          "type": "boolean",
+          "description": "It has a collider."
+        }
+      }
+    },
+    "cellAt": {
+      "description": "The cell under a world point (WorldToCell), and its tile.",
+      "payload": {
+        "position": {
+          "type": "Vec3",
+          "description": "The position.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "col": {
+          "type": "number",
+          "description": "Column."
+        },
+        "row": {
+          "type": "number",
+          "description": "Row."
+        },
+        "tile": {
+          "type": "string",
+          "description": "Its character (\"\" when empty)."
+        }
+      }
+    },
+    "cellCenter": {
+      "description": "The world center of a cell (GetCellCenterWorld).",
+      "payload": {
+        "col": {
+          "type": "number",
+          "description": "The col.",
+          "required": true
+        },
+        "row": {
+          "type": "number",
+          "description": "The row.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "position": {
+          "type": "Vec3",
+          "description": "The center."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update",
+    "destroy"
+  ],
+  "tags": [
+    "rendering",
+    "physics",
+    "unity"
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "name": "program-host",
+  "class": "ProgramHost",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Runs a whole app given as data (a ProjectData) in a Program of its own: the component types are looked up by name in types, so the same project runs in an editor, a preview, or an exported page. Platform Things (ui, renderer, input, audio, editor helpers) stay across reloads; the project's Things are rebuilt on load and stop (those with enabled false are left out). While not running the hosted Program still steps with dt 0, so it draws and answers but does not move.",
+  "platform": "any",
+  "properties": {
+    "types": {
+      "type": "Record<string, ComponentClass>",
+      "description": "Component classes by type name (the host entry passes the catalog it ships).",
+      "default": {}
+    },
+    "platform": {
+      "type": "ThingData[]",
+      "description": "Things the host itself provides, kept across reloads (platform I/O, editor helpers). Added before the project.",
+      "default": []
+    },
+    "project": {
+      "type": "ProjectData | null",
+      "description": "The app to run.",
+      "default": null
+    },
+    "running": {
+      "type": "boolean",
+      "description": "Step the hosted Program with real time (true) or with dt 0 (false).",
+      "default": false
+    },
+    "renderer": {
+      "type": "ResolvedAddress",
+      "description": "The hosted renderer, for the camera set with setCamera.",
+      "default": {
+        "thing": "screen",
+        "component": "renderer"
+      }
+    },
+    "onLog": {
+      "type": "Handler | null",
+      "description": "Sent for errors and notes from the hosted Program: { sender, level: \"error\" | \"info\", message }.",
+      "default": null
+    }
+  },
+  "actions": {
+    "load": {
+      "description": "Run another project (or the same one again from the start); it is built at the next update.",
+      "payload": {
+        "project": {
+          "type": "ProjectData | null",
+          "description": "The project.",
+          "required": true
+        }
+      }
+    },
+    "play": {
+      "description": "Step with real time."
+    },
+    "pause": {
+      "description": "Keep the app as it is, without time passing."
+    },
+    "stop": {
+      "description": "Stop and put the project back as it was loaded."
+    },
+    "post": {
+      "description": "Send a message into the hosted Program (an editor moving what it shows, a test pressing a button).",
+      "payload": {
+        "to": {
+          "type": "ResolvedAddress",
+          "description": "The to.",
+          "required": true
+        },
+        "action": {
+          "type": "string",
+          "description": "The action.",
+          "required": true
+        },
+        "payload": {
+          "type": "Payload | undefined",
+          "description": "The payload."
+        }
+      }
+    },
+    "request": {
+      "description": "Send a request into the hosted Program; its answer comes back to reply.",
+      "payload": {
+        "to": {
+          "type": "ResolvedAddress",
+          "description": "The to.",
+          "required": true
+        },
+        "action": {
+          "type": "string",
+          "description": "The action.",
+          "required": true
+        },
+        "payload": {
+          "type": "Payload | undefined",
+          "description": "The payload."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {}
+    },
+    "setCamera": {
+      "description": "Look through this camera instead of the project's (an editor's scene camera); same payload as the renderer's setCamera.",
+      "payload": {
+        "camera": {
+          "type": "unknown",
+          "description": "The camera.",
+          "required": true
+        }
+      }
+    },
+    "clearCamera": {
+      "description": "Look through the project's cameras again (they apply at their next setView or reload)."
+    },
+    "setBackground": {
+      "description": "From a camera pointed at the host: the background stays the project's."
+    },
+    "getState": {
+      "description": "Answer what is running.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "running": {
+          "type": "boolean",
+          "description": "Whether time passes."
+        },
+        "things": {
+          "type": "string[]",
+          "description": "Ids of the project's Things now in the hosted Program."
+        },
+        "errors": {
+          "type": "number",
+          "description": "Errors since the last load."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update",
+    "destroy"
+  ],
+  "tags": [
+    "system",
+    "editor"
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "name": "audio-listener",
+  "class": "AudioListener",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "The ears of the scene (Unity's AudioListener): every frame it tells the audio output where it is and which way it faces. It follows a camera (hearing from the camera, facing its target) when camera is set, otherwise this Thing's transform with a fixed forward and up.",
+  "platform": "any",
+  "properties": {
+    "camera": {
+      "type": "Address | null",
+      "description": "Follow this camera's position and view direction; null follows the transform.",
+      "default": null
+    },
+    "forward": {
+      "type": "Vec3",
+      "description": "The forward.",
+      "default": [
+        0,
+        0,
+        -1
+      ]
+    },
+    "up": {
+      "type": "Vec3",
+      "description": "The up.",
+      "default": [
+        0,
+        1,
+        0
+      ]
+    },
+    "volume": {
+      "type": "number",
+      "description": "Master volume (AudioListener.volume).",
+      "default": 1
+    },
+    "audio": {
+      "type": "Address",
+      "description": "The audio.",
+      "default": {
+        "thing": "audio",
+        "component": "audio"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change the listener's volume, direction, or camera.",
+      "payload": {
+        "camera": {
+          "type": "Address | null | undefined",
+          "description": "Follow this camera's position and view direction; null follows the transform."
+        },
+        "forward": {
+          "type": "Vec3 | undefined",
+          "description": "The forward."
+        },
+        "up": {
+          "type": "Vec3 | undefined",
+          "description": "The up."
+        },
+        "volume": {
+          "type": "number | undefined",
+          "description": "Master volume (AudioListener.volume)."
+        }
+      }
+    },
+    "onPose": {
+      "description": "From the transform.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    },
+    "onView": {
+      "description": "From the camera: hear from where it is, facing what it looks at.",
+      "payload": {
+        "position": {
+          "type": "Vec3",
+          "description": "The position.",
+          "required": true
+        },
+        "target": {
+          "type": "Vec3",
+          "description": "The target.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update"
+  ],
+  "tags": [
+    "audio",
+    "unity"
+  ]
+}

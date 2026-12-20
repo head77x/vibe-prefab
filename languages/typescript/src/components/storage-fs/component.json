@@ -1,0 +1,229 @@
+{
+  "name": "storage-fs",
+  "class": "StorageFs",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Storage that keeps each entry as a file named <key><extension> in one folder (text as UTF-8). Implements storage.",
+  "platform": "node",
+  "implements": [
+    "storage"
+  ],
+  "properties": {
+    "root": {
+      "type": "string",
+      "description": "Folder that holds one file per entry. Created on the first write.",
+      "default": "storage"
+    },
+    "extension": {
+      "type": "string",
+      "description": "File name extension added to every key, such as \".md\".",
+      "default": ""
+    }
+  },
+  "actions": {
+    "list": {
+      "description": "list.",
+      "payload": {
+        "prefix": {
+          "type": "string | undefined",
+          "description": "The prefix."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "read": {
+      "description": "read.",
+      "payload": {
+        "keys": {
+          "type": "string[]",
+          "description": "The keys.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "write": {
+      "description": "write.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "remove": {
+      "description": "remove.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "writeBytes": {
+      "description": "Write bytes: replace the file, or with append add them to its end.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "bytes": {
+          "type": "Uint8Array<ArrayBufferLike>",
+          "description": "The bytes.",
+          "required": true
+        },
+        "append": {
+          "type": "boolean | undefined",
+          "description": "The append."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "key": {
+          "type": "string",
+          "description": "The written key."
+        },
+        "size": {
+          "type": "number",
+          "description": "The entry's size in bytes after the write."
+        }
+      }
+    },
+    "readBytes": {
+      "description": "Read a range of a file's bytes.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "offset": {
+          "type": "number | undefined",
+          "description": "The offset."
+        },
+        "length": {
+          "type": "number | undefined",
+          "description": "The length."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "bytes": {
+          "type": "Uint8Array",
+          "description": "The bytes read."
+        },
+        "size": {
+          "type": "number",
+          "description": "The whole entry's size in bytes."
+        }
+      }
+    },
+    "stat": {
+      "description": "The size in bytes of several entries; missing keys are left out.",
+      "payload": {
+        "keys": {
+          "type": "string[]",
+          "description": "The keys.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "entries": {
+          "type": "StorageStat[]",
+          "description": "Found { key, size } entries, in the requested order."
+        }
+      }
+    },
+    "blob": {
+      "description": "The whole file as a Blob that reads from disk (valid until the entry changes).",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "type": {
+          "type": "string | undefined",
+          "description": "The type."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "blob": {
+          "type": "Blob",
+          "description": "The entry's bytes."
+        }
+      }
+    },
+    "space": {
+      "description": "The free space on the disk that holds the folder; files stay until removed.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "available": {
+          "type": "number | null",
+          "description": "Free bytes for this process on that disk."
+        },
+        "persisted": {
+          "type": "boolean",
+          "description": "Always true."
+        }
+      }
+    },
+    "persist": {
+      "description": "Files are already kept.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "persisted": {
+          "type": "boolean",
+          "description": "Always true."
+        }
+      }
+    }
+  },
+  "lifecycle": []
+}

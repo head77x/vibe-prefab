@@ -1,0 +1,125 @@
+{
+  "name": "audio-reverb-zone",
+  "class": "AudioReverbZone",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Makes the space around the Thing echo (Unity's AudioReverbZone): while the listener is within minDistance it hears the full reverb, fading out toward maxDistance. A preset sets decay and wet; \"custom\" uses them as given.",
+  "platform": "any",
+  "properties": {
+    "preset": {
+      "type": "\"custom\" | \"room\" | \"hallway\" | \"cave\" | \"arena\" | \"underwater\"",
+      "description": "The preset.",
+      "default": "cave"
+    },
+    "minDistance": {
+      "type": "number",
+      "description": "The min distance.",
+      "default": 10
+    },
+    "maxDistance": {
+      "type": "number",
+      "description": "The max distance.",
+      "default": 15
+    },
+    "decay": {
+      "type": "number",
+      "description": "Echo length in seconds (custom).",
+      "default": 1.5
+    },
+    "wet": {
+      "type": "number",
+      "description": "How much echo (0–1, custom).",
+      "default": 0.5
+    },
+    "audio": {
+      "type": "Address",
+      "description": "The audio.",
+      "default": {
+        "thing": "audio",
+        "component": "audio"
+      }
+    },
+    "transform": {
+      "type": "Address",
+      "description": "The transform.",
+      "default": {
+        "component": "transform"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change the preset, distances, or echo.",
+      "payload": {
+        "preset": {
+          "type": "\"custom\" | \"room\" | \"hallway\" | \"cave\" | \"arena\" | \"underwater\" | undefined",
+          "description": "The preset."
+        },
+        "minDistance": {
+          "type": "number | undefined",
+          "description": "The min distance."
+        },
+        "maxDistance": {
+          "type": "number | undefined",
+          "description": "The max distance."
+        },
+        "decay": {
+          "type": "number | undefined",
+          "description": "Echo length in seconds (custom)."
+        },
+        "wet": {
+          "type": "number | undefined",
+          "description": "How much echo (0–1, custom)."
+        }
+      }
+    },
+    "onPose": {
+      "description": "From the transform: register the zone where the Thing is.",
+      "payload": {
+        "thing": {
+          "type": "string",
+          "description": "The thing.",
+          "required": true
+        },
+        "x": {
+          "type": "number",
+          "description": "The x.",
+          "required": true
+        },
+        "y": {
+          "type": "number",
+          "description": "The y.",
+          "required": true
+        },
+        "z": {
+          "type": "number",
+          "description": "The z.",
+          "required": true
+        },
+        "rx": {
+          "type": "number",
+          "description": "The rx.",
+          "required": true
+        },
+        "ry": {
+          "type": "number",
+          "description": "The ry.",
+          "required": true
+        },
+        "rz": {
+          "type": "number",
+          "description": "The rz.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "update",
+    "destroy"
+  ],
+  "tags": [
+    "audio",
+    "unity"
+  ]
+}
