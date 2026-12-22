@@ -49,6 +49,7 @@ requestAnimationFrame(function frame() { program.tick(1 / 60); requestAnimationF
 Apps are built top-down. Start from a real app, split it into Things and Components only as far as needed, then assemble it. Your app lives in **its own repository** and depends on the `vibe-prefab` package. It can stay private and be sold: Vibe Prefab's Apache 2.0 license only asks that its copyright and license notice travel with what you ship, and the single-HTML build puts that notice in for you.
 
 - [`docs/building-apps.md`](docs/building-apps.md) explains how to start an app repository, how it uses the package, and what the license asks of you.
+- [`docs/migration.md`](docs/migration.md) lists, version by version, what an app on an older tag changes to run on a newer one.
 - [`templates/app/`](templates/app/) is a ready-to-copy app repository with one small app, its tests, CI, and a `CLAUDE.md` for AI-assisted work.
 
 ## Examples

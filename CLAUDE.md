@@ -9,6 +9,8 @@
 모든 작업은 이 목적에 맞춘다: **AI가 레포를 한 번 훑고 바로 Component를 골라 조합할 수 있어야 한다.**
 
 - AI용 진입점은 `llms.txt`, 앱 조립 안내는 `docs/ai-guide.md`(손으로 쓴다)다.
+- 앱을 새 태그로 올리는 안내는 `docs/migration.md`(손으로 쓴다)다. 버전마다 무엇이 깨지고 대신 무엇을 쓰는지, 순서를 적는다.
+  Component의 공개 API를 바꾸면(action·property·이벤트를 없애거나 이름을 바꾸거나, 앱이 저장할 수 있는 데이터 모양을 바꾸면) 같은 PR에서 다음 버전 절에 그 내용을 추가한다.
 - `docs/components.md`, `docs/components/<name>.md`, `docs/interfaces.md`, `llms-full.txt`는 `tools/generate-docs.mjs`가 manifest와 인터페이스 정의로 만든다. 손으로 고치지 않는다.
   Component나 인터페이스를 바꾸면 `npm run docs:generate`를 실행해 함께 커밋한다. `npm test`가 최신인지 검사한다.
 - 문서의 품질은 manifest의 설명(JSDoc)에서 나온다. Component·property·action마다 무엇을 하는지 한 문장으로 분명히 쓰고, `@tags`를 단다.
@@ -95,6 +97,7 @@
 1. **앱에서 우회 코드를 만들지 않는다.** 동작하지 않는 기능 대신 다른 컨트롤을 쓰거나(예: 고장 난 체크박스 대신 버튼), 프레임워크가 해야 할 일을 앱 Component가 대신하거나(예: dataset이 못 하는 집계를 앱이 직접 계산), 프레임워크 코드를 복사해 고쳐 쓰지 않는다.
 2. **vibe-prefab에서 고친다.** 버그는 원인 Component를 고치고 그 버그를 잡는 테스트를 함께 넣는다. 브라우저에서만 드러나는 문제는 브라우저 스모크 테스트로 잡는다. 부족한 기능은 기존 Component를 리팩토링해 받아들인다(위의 모듈 재사용 규칙).
 3. **새 태그를 만들고 앱이 그 태그를 쓴다.** 앱 저장소의 `vibe-prefab` 태그를 올리고, 앱은 고쳐진 기능을 정상적으로 쓴다.
+   API가 바뀌어 앱이 깨지면 프레임워크를 앱에 맞추지 않고, 앱을 `docs/migration.md`대로 새 프레임워크에 맞춰 고친다.
 4. **급하게 앱을 먼저 내야 해서 임시로 피해 가야 한다면** 사용자와 먼저 합의하고, 그 자리에 프레임워크 쪽 수정(PR)을 적어 두고, 태그가 나오면 바로 걷어낸다.
 
 ## 구조 메모

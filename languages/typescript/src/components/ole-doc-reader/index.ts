@@ -5,7 +5,7 @@ import { decodeBinaryDoc } from "./doc.js";
 
 /**
  * Reads a legacy binary Word document (97–2003, OLE) into a rich-text tree: load it into a document-tree,
- * and a rich-text-editor edits it (save as .docx with ooxml-codec, since a .doc is not written back).
+ * and a rich-text-editor edits it (save it as .docx with docx-codec, since a .doc is not written back).
  * decodeDoc parses the compound file (header, FAT, mini FAT, and directory), the File Information
  * Block, and the piece table, then answers paragraphs, headings, list items, and tables as tree nodes. UTF-16LE text,
  * including Korean, and CP1252 text are both read. The answer carries sourceFormat "doc" and
