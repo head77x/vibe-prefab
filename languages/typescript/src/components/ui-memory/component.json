@@ -333,7 +333,7 @@
       }
     },
     "listen": {
-      "description": "Keep a listener (prevent, preventKeys, and preserveComposition mean nothing without a browser).",
+      "description": "Keep a listener. prevent and preventKeys mean nothing without a browser; preserveComposition follows IME compositions dispatched to the element by the same rules as ui-dom.",
       "payload": {
         "id": {
           "type": "string",

@@ -15,7 +15,12 @@ type Entry = {
   /** Nodes this element drew itself (text or content), as opposed to child controls. */
   own: Node[];
   listeners: Listener[];
+  /** IME state of an element that draws its own text (a listener asked for preserveComposition). */
+  ime?: Composition;
 };
+
+/** An IME composition in an element: while active, its listeners hear only composition events and redraws wait. */
+type Composition = { active: boolean; start: SlotCaret | null; committed: string | null; held: { nodes?: UiNode[]; caret?: SlotCaret } };
 
 const FIELD = "input, select, textarea";
 /** Content elements that content() always builds anew instead of updating in place (their state is not in attributes). */
@@ -148,6 +153,11 @@ export class UiDom extends Component {
 
   content({ id, nodes }: { id: string; nodes: UiNode[] }): void {
     const entry = this.#entry(id);
+    // Redrawing under an IME would cancel the syllable being composed: draw when the composition ends.
+    if (entry.ime?.active) {
+      entry.ime.held.nodes = nodes;
+      return;
+    }
     entry.own = this.#morph(entry.el, entry.own, nodes, false);
   }
 
@@ -310,11 +320,12 @@ export class UiDom extends Component {
     }
     this.#entry(id).listeners.push(listener);
     this.#bind(id, listener);
+    if (preserveComposition) this.#trackComposition(id);
   }
 
-  dispatch({ id, event, value, checked, key, data, x, y, button, deltaY, shift, ctrl, alt }: Omit<UiEvent, "id"> & { id: string }): void {
+  dispatch({ id, event, value, checked, key, data, x, y, button, deltaY, shift, ctrl, alt, inputType }: Omit<UiEvent, "id"> & { id: string }): void {
     const doc = this.#doc();
-    const win = doc.defaultView as unknown as { Event: typeof Event; KeyboardEvent: typeof KeyboardEvent; MouseEvent: typeof MouseEvent };
+    const win = doc.defaultView as unknown as { Event: typeof Event; KeyboardEvent: typeof KeyboardEvent; MouseEvent: typeof MouseEvent; CompositionEvent?: typeof CompositionEvent; InputEvent?: typeof InputEvent };
     let target: HTMLElement = id === ROOT ? doc.body : this.#entry(id).el;
     if (data && Object.keys(data).length > 0 && id !== ROOT) {
       const selector = Object.entries(data)
@@ -338,8 +349,22 @@ export class UiDom extends Component {
     const box = (id === ROOT ? doc.documentElement : target).getBoundingClientRect();
     const mouse = { ...init, clientX: box.left + (x ?? 0), clientY: box.top + (y ?? 0), button: button ?? 0 };
     const wheel = (doc.defaultView as unknown as { WheelEvent?: typeof WheelEvent }).WheelEvent;
-    const e = key !== undefined ? new win.KeyboardEvent(event, { ...init, key }) : event === "wheel" && wheel ? new wheel(event, { ...mouse, deltaY: deltaY ?? 0 }) : /click|pointer|mouse|contextmenu/.test(event) ? new win.MouseEvent(event, mouse) : new win.Event(event, init);
-    ((field && /input|change/.test(event) ? field : target) as HTMLElement).dispatchEvent(e);
+    const e =
+      key !== undefined
+        ? new win.KeyboardEvent(event, { ...init, key })
+        : event === "wheel" && wheel
+          ? new wheel(event, { ...mouse, deltaY: deltaY ?? 0 })
+          : /click|pointer|mouse|contextmenu/.test(event)
+            ? new win.MouseEvent(event, mouse)
+            : event.startsWith("composition") && win.CompositionEvent
+              ? new win.CompositionEvent(event, { ...init, data: value ?? "" })
+              : inputType && win.InputEvent
+                ? new win.InputEvent(event, { ...init, inputType, data: value ?? null })
+                : new win.Event(event, init);
+    // Some DOMs ignore data in the event's init; the event still carries the text the person typed.
+    if (value !== undefined && (e instanceof (win.CompositionEvent ?? Object) || inputType) && (e as InputEvent).data !== value) Object.defineProperty(e, "data", { value });
+    const fieldEvent = field && /input|change/.test(event) && !inputType;
+    ((fieldEvent ? field : target) as HTMLElement).dispatchEvent(e);
   }
 
   /**
@@ -350,6 +375,10 @@ export class UiDom extends Component {
     this.#carets.set(id, caret);
     const entry = this.#entries.get(id);
     if (!entry) return;
+    if (entry.ime?.active) {
+      entry.ime.held.caret = caret;
+      return;
+    }
     const start = slotNode(entry.el, caret.anchorSlot, caret.anchorOffset);
     const end = slotNode(entry.el, caret.focusSlot, caret.focusOffset);
     if (!start || !end) return;
@@ -560,6 +589,36 @@ export class UiDom extends Component {
     return el;
   }
 
+  /** Follow IME compositions in an element (once): where they start, what they commit, and redraws held meanwhile. */
+  #trackComposition(id: string): void {
+    const entry = this.#entry(id);
+    if (entry.ime) return;
+    const ime: Composition = { active: false, start: null, committed: null, held: {} };
+    entry.ime = ime;
+    // Capture on the element itself runs before the listeners' own handlers, so their delivery sees the new state.
+    entry.el.addEventListener(
+      "compositionstart",
+      () => {
+        ime.active = true;
+        ime.start = readSlotSelection(entry.el);
+        ime.committed = null;
+      },
+      true,
+    );
+    entry.el.addEventListener(
+      "compositionend",
+      (e) => {
+        ime.active = false;
+        ime.committed = (e as CompositionEvent).data ?? "";
+        const held = ime.held;
+        ime.held = {};
+        if (held.nodes) this.content({ id, nodes: held.nodes });
+        if (held.caret) this.setSelection({ id, ...held.caret });
+      },
+      true,
+    );
+  }
+
   #bind(id: string, listener: Listener): void {
     const el = this.#entry(id).el;
     const capture = NO_BUBBLE.has(listener.event);
@@ -575,12 +634,25 @@ export class UiDom extends Component {
       matched = matched?.closest(listener.selector) ?? null;
       if (!matched || !scope.contains(matched)) return;
     }
-    if (listener.prevent) e.preventDefault();
-    else if (listener.preserveComposition && e.type === "beforeinput") {
-      const input = e as InputEvent;
-      const composing = input.isComposing || input.inputType === "insertCompositionText" || input.inputType === "deleteCompositionText";
-      if (!composing) e.preventDefault();
+    const ime = id === ROOT ? undefined : this.#entries.get(id)?.ime;
+    if (ime) {
+      const composition = e.type.startsWith("composition");
+      // During a composition only the composition events are heard; the browser keeps the provisional text.
+      if (ime.active && !composition) return;
+      if (e.type === "beforeinput") {
+        const input = e as InputEvent;
+        if (input.isComposing || /Composition/.test(input.inputType ?? "")) return;
+        // Some browsers repeat the committed text as insertText right after compositionend: it is already in.
+        if (ime.committed !== null && /^insert(Text|FromComposition)$/.test(input.inputType ?? "") && input.data === ime.committed) {
+          ime.committed = null;
+          if (listener.preserveComposition) e.preventDefault();
+          return;
+        }
+        ime.committed = null;
+      }
     }
+    if (listener.prevent) e.preventDefault();
+    else if (listener.preserveComposition && e.type === "beforeinput") e.preventDefault();
     const target = (matched ?? scope) as HTMLElement;
     const field = (target.matches?.(FIELD) ? target : target.closest?.(FIELD)) as HTMLInputElement | null;
     const k = e as KeyboardEvent & MouseEvent;
@@ -626,7 +698,9 @@ export class UiDom extends Component {
     if (typeof input.inputType === "string" && input.inputType) payload.inputType = input.inputType;
     if (e.type.startsWith("composition")) payload.value = (e as CompositionEvent).data ?? "";
     else if (!field && typeof input.data === "string") payload.value = input.data;
-    const selected = readSlotSelection(scope);
+    // A paste or drop into editable content brings its plain text (beforeinput carries it in dataTransfer).
+    else if (!field && input.dataTransfer) payload.value = input.dataTransfer.getData("text/plain");
+    const selected = e.type === "compositionend" && ime?.start ? ime.start : readSlotSelection(scope);
     if (selected) payload.data = { ...data, slot: String(selected.anchorSlot), offset: String(selected.anchorOffset), endSlot: String(selected.focusSlot), endOffset: String(selected.focusOffset) };
     this.send(listener.to, listener.action, payload);
   }

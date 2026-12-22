@@ -32,7 +32,11 @@ export type MemoryElement = {
   focused: boolean;
   /** Recorded media state (video / audio / camera). */
   media: { playing: boolean; time: number; volume: number; muted: boolean; camera: string | null };
+  /** IME state, the same rules as ui-dom: set once a listener asks for preserveComposition. */
+  ime?: { active: boolean; start: Caret | null; committed: string | null; held: { nodes?: UiNode[]; caret?: Caret } };
 };
+
+type Caret = { anchorSlot: number; anchorOffset: number; focusSlot: number; focusOffset: number };
 
 const flatten = (nodes: UiNode[]): string => nodes.map((n) => (n.text ?? "") + flatten(n.children ?? [])).join("");
 
@@ -50,7 +54,7 @@ export class UiMemory extends Component {
   height = 768;
 
   readonly #elements = new Map<string, MemoryElement>();
-  readonly #carets = new Map<string, { anchorSlot: number; anchorOffset: number; focusSlot: number; focusOffset: number }>();
+  readonly #carets = new Map<string, Caret>();
   readonly #rootListeners: MemoryElement["listeners"] = [];
 
   mount({ id, tag, attrs }: { id: string; tag: string; attrs?: Record<string, string> }): void {
@@ -105,6 +109,10 @@ export class UiMemory extends Component {
 
   content({ id, nodes }: { id: string; nodes: UiNode[] }): void {
     const el = this.#el(id);
+    if (el.ime?.active) {
+      el.ime.held.nodes = structuredClone(nodes);
+      return;
+    }
     el.nodes = structuredClone(nodes);
     el.text = flatten(nodes);
   }
@@ -162,8 +170,10 @@ export class UiMemory extends Component {
    * Place the caret or range by text-slot offsets. Headless tests read it back with getSelection; there is no page selection to move.
    */
   setSelection({ id, anchorSlot, anchorOffset, focusSlot, focusOffset }: { id: string; anchorSlot: number; anchorOffset: number; focusSlot?: number; focusOffset?: number }): void {
-    this.#el(id);
-    this.#carets.set(id, { anchorSlot, anchorOffset, focusSlot: focusSlot ?? anchorSlot, focusOffset: focusOffset ?? anchorOffset });
+    const el = this.#el(id);
+    const caret = { anchorSlot, anchorOffset, focusSlot: focusSlot ?? anchorSlot, focusOffset: focusOffset ?? anchorOffset };
+    if (el.ime?.active) el.ime.held.caret = caret;
+    else this.#carets.set(id, caret);
   }
 
   /**
@@ -177,10 +187,17 @@ export class UiMemory extends Component {
     this.reply(reply, this.#carets.get(id) ?? { anchorSlot: 0, anchorOffset: 0, focusSlot: 0, focusOffset: 0 });
   }
 
-  /** Keep a listener (prevent, preventKeys, and preserveComposition mean nothing without a browser). */
-  listen({ id, event, to, action, selector }: { id: string; event: string; to: ResolvedAddress; action: string; selector?: string; prevent?: boolean; preventKeys?: string[]; preserveComposition?: boolean }): void {
+  /**
+   * Keep a listener. prevent and preventKeys mean nothing without a browser; preserveComposition follows IME
+   * compositions dispatched to the element by the same rules as ui-dom.
+   */
+  listen({ id, event, to, action, selector, preserveComposition }: { id: string; event: string; to: ResolvedAddress; action: string; selector?: string; prevent?: boolean; preventKeys?: string[]; preserveComposition?: boolean }): void {
     const list = id === ROOT ? this.#rootListeners : this.#el(id).listeners;
     list.push(selector ? { event, to, action, selector } : { event, to, action });
+    if (preserveComposition && id !== ROOT) {
+      const el = this.#el(id);
+      el.ime ??= { active: false, start: null, committed: null, held: {} };
+    }
   }
 
   /**
@@ -198,7 +215,44 @@ export class UiMemory extends Component {
     const payload: UiEvent = { id, event, value: value ?? el?.value, checked: checked ?? el?.checked, data: data ?? {} };
     if (key !== undefined) payload.key = key;
     for (const [k, v] of Object.entries(pointer)) if (v !== undefined) (payload as Record<string, unknown>)[k] = v;
+    if (el?.ime && !this.#composition(id, el.ime, payload)) return;
     for (const l of list) if (l.event === event) this.send(l.to, l.action, payload);
+  }
+
+  /** The IME rules of ui-dom for a dispatched event: false when the listeners do not hear it. */
+  #composition(id: string, ime: NonNullable<MemoryElement["ime"]>, payload: UiEvent): boolean {
+    const where = (d: Record<string, string> | undefined): Caret | null =>
+      d?.slot !== undefined && d.offset !== undefined
+        ? { anchorSlot: Number(d.slot), anchorOffset: Number(d.offset), focusSlot: Number(d.endSlot ?? d.slot), focusOffset: Number(d.endOffset ?? d.offset) }
+        : (this.#carets.get(id) ?? null);
+    const asData = (c: Caret) => ({ slot: String(c.anchorSlot), offset: String(c.anchorOffset), endSlot: String(c.focusSlot), endOffset: String(c.focusOffset) });
+    if (payload.event === "compositionstart") {
+      ime.active = true;
+      ime.start = where(payload.data);
+      ime.committed = null;
+      return true;
+    }
+    if (payload.event === "compositionupdate") return true;
+    if (payload.event === "compositionend") {
+      ime.active = false;
+      ime.committed = payload.value ?? "";
+      if (ime.start) payload.data = { ...payload.data, ...asData(ime.start) };
+      const held = ime.held;
+      ime.held = {};
+      if (held.nodes) this.content({ id, nodes: held.nodes });
+      if (held.caret) this.setSelection({ id, ...held.caret });
+      return true;
+    }
+    if (ime.active) return false;
+    if (payload.event === "beforeinput") {
+      if (/Composition/.test(payload.inputType ?? "")) return false;
+      if (ime.committed !== null && payload.inputType === "insertText" && payload.value === ime.committed) {
+        ime.committed = null;
+        return false;
+      }
+      ime.committed = null;
+    }
+    return true;
   }
 
   get({ id, reply }: { id: string; reply?: Reply }): void {

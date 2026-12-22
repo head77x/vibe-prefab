@@ -19,7 +19,7 @@ const check = process.argv.includes("--check");
  * Address keys whose component is not found by its name or by the interface it implements. A default address in
  * a manifest that resolves to no component makes this script fail, so add new ones here.
  */
-const KEY_ALIASES = { world: "physics-world", navmesh: "nav-mesh", assets: "asset-library", score: "score-keeper" };
+const KEY_ALIASES = { world: "physics-world", navmesh: "nav-mesh", assets: "asset-library", score: "score-keeper", document: "document-tree" };
 
 const names = (await readdir(join(src, "components"), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort();
 const manifests = [];

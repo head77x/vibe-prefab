@@ -52,6 +52,8 @@ import { StatusBar } from "../../languages/typescript/src/components/status-bar/
 import { Tabs } from "../../languages/typescript/src/components/tabs/index.js";
 import { Timer } from "../../languages/typescript/src/components/timer/index.js";
 import { TreeView } from "../../languages/typescript/src/components/tree-view/index.js";
+import { DocumentTree } from "../../languages/typescript/src/components/document-tree/index.js";
+import { RichTextEditor } from "../../languages/typescript/src/components/rich-text-editor/index.js";
 import type { Component, ComponentClass, PropsOf } from "../../languages/typescript/src/framework/component.js";
 import { type ComponentSpec, Program, type ProgramOptions, type ThingSpec, use } from "../../languages/typescript/src/framework/program.js";
 import type { Handler } from "../../languages/typescript/src/interfaces/ui.js";
@@ -331,6 +333,18 @@ export function galleryThings(): ThingSpec[] {
     control("date", inPage(w32, 170, 32, "TDateTimePicker"), "date", DatePicker, { value: "2026-11-29", onChange: ev("OnChange") }),
     control("time", inPage(w32, 130, 32, "TTimePicker"), "date", DatePicker, { kind: "time", value: "09:30", onChange: ev("OnChange") }),
     control("calendar", inPage(w32, 260, 230, "TMonthCalendar"), "calendar", Calendar, { date: "2026-11-29", onChange: ev("OnChange") }),
+    // TRichEdit = a document-tree (the text, its undo) + a rich-text-editor (typing, IME, caret, marks) on one Thing.
+    {
+      id: "richEdit",
+      components: [
+        use("control", Control, inPage(w32, 320, 110, "TRichEdit")),
+        use("document", DocumentTree, {
+          root: { id: "root", type: "doc", children: [{ type: "block", props: { style: "paragraph" }, children: [{ type: "run", props: { text: "TRichEdit " } }, { type: "run", props: { text: "bold", bold: true } }] }] },
+          listeners: [{ component: "editor" }],
+        }),
+        use("editor", RichTextEditor, { placeholder: "Type here" }),
+      ],
+    },
     control("groupBox", inPage(w32, 320, 110), "panel", Panel, { frame: "group", caption: "TGroupBox + TGridPanel", layout: "grid", columns: 2, gap: 6, padding: 10 }),
     ...["Bold", "Italic", "Underline", "Strike"].map((caption) => control(`opt${caption}`, { parent: "groupBox", width: 0, height: 26 }, "check", CheckBox, { caption, onClick: ev("OnClick") })),
 

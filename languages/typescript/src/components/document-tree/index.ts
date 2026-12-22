@@ -15,32 +15,44 @@ export type TreeOp =
 
 type Flat = { id: string; type: string; props: Record<string, unknown>; children: string[]; parent: string | null };
 type State = { root: string; nodes: Record<string, Flat>; next: number };
+/** A tree state in the history, with the selection to show when it comes back. */
+type Step = { state: State; selection: unknown };
 
 const clone = <T>(value: T): T => structuredClone(value);
 
 /**
  * An editable tree of typed nodes with properties (a document, a page, a scene graph).
  * Changes are applied as a list of operations that succeed or fail together and form one undo step.
- * Listeners hear onChanged({ tree, canUndo, canRedo }) after every change.
+ * Listeners hear onChanged({ tree, canUndo, canRedo, selection }) after every change.
+ * A step can carry the editor's selection from before and after it, so undo and redo put the caret back where it was.
+ *
+ * @tags document, editor, undo
  */
 export class DocumentTree extends Component {
   /** The starting tree. */
   root: NewNode = { id: "root", type: "root" };
   /** How many undo steps are kept. */
   historyLimit = 100;
+  /** Who hears onChanged({ tree, canUndo, canRedo, selection }). */
   listeners: Address[] = [];
 
   #state: State = { root: "root", nodes: {}, next: 1 };
-  #undo: State[] = [];
-  #redo: State[] = [];
+  #undo: Step[] = [];
+  #redo: Step[] = [];
+  #selection: unknown = undefined;
 
   start(): void {
     this.#state = this.#build(this.root);
     this.#notify();
   }
 
-  /** Apply operations as one step. Answers { ids } (ids of inserted nodes, in order) or { error }; nothing changes on error. */
-  apply({ ops, reply }: { ops: TreeOp[]; reply?: Reply }): void {
+  /**
+   * Apply operations as one step. Answers { ids } (ids of inserted nodes, in order) or { error }; nothing changes on error.
+   * selection is kept with the step: before comes back on undo, after now and on redo (an editor's caret, any shape).
+   * @replies ids: string[] - Ids of the inserted nodes, in order.
+   * @replies error: string - Why nothing changed.
+   */
+  apply({ ops, selection, reply }: { ops: TreeOp[]; selection?: { before?: unknown; after?: unknown }; reply?: Reply }): void {
     const draft = clone(this.#state);
     const ids: string[] = [];
     try {
@@ -49,10 +61,13 @@ export class DocumentTree extends Component {
       return this.reply(reply, { error: error instanceof Error ? error.message : String(error) });
     }
     if (ops.length > 0) {
-      this.#undo.push(this.#state);
-      if (this.#undo.length > this.historyLimit) this.#undo.shift();
+      if (this.historyLimit > 0) {
+        this.#undo.push({ state: this.#state, selection: selection ? clone(selection.before) : this.#selection });
+        while (this.#undo.length > this.historyLimit) this.#undo.shift();
+      }
       this.#redo = [];
       this.#state = draft;
+      this.#selection = selection ? clone(selection.after) : undefined;
       this.#notify();
     }
     this.reply(reply, { ids });
@@ -74,23 +89,28 @@ export class DocumentTree extends Component {
     }
     this.#undo = [];
     this.#redo = [];
+    this.#selection = undefined;
     this.#notify();
     this.reply(reply, { loaded: true });
   }
 
+  /** Go back one step. Listeners get the selection from before that step. */
   undo(): void {
     const previous = this.#undo.pop();
     if (!previous) return;
-    this.#redo.push(this.#state);
-    this.#state = previous;
+    this.#redo.push({ state: this.#state, selection: this.#selection });
+    this.#state = previous.state;
+    this.#selection = previous.selection;
     this.#notify();
   }
 
+  /** Go forward one step. Listeners get the selection from after that step. */
   redo(): void {
     const next = this.#redo.pop();
     if (!next) return;
-    this.#undo.push(this.#state);
-    this.#state = next;
+    this.#undo.push({ state: this.#state, selection: this.#selection });
+    this.#state = next.state;
+    this.#selection = next.selection;
     this.#notify();
   }
 
@@ -179,7 +199,7 @@ export class DocumentTree extends Component {
   #notify(): void {
     const tree = this.#snapshot(this.#state, this.#state.root);
     for (const listener of this.listeners) {
-      this.send(listener, "onChanged", { tree, canUndo: this.#undo.length > 0, canRedo: this.#redo.length > 0 });
+      this.send(listener, "onChanged", { tree, canUndo: this.#undo.length > 0, canRedo: this.#redo.length > 0, ...(this.#selection === undefined ? {} : { selection: clone(this.#selection) }) });
     }
   }
 }

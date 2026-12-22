@@ -107,6 +107,27 @@ await el("slider").locator("input").fill("8");
 assert.equal(await el("progress").getAttribute("aria-valuenow"), "80");
 await el("calendar").locator('[data-date="2026-11-17"]').click();
 assert.equal(await firstLog(), "calendar.OnChange  date=2026-11-17");
+// TRichEdit: typing goes into the document-tree and is drawn back with the caret after it; a Korean IME
+// composition (driven through Chromium's own IME input) commits each syllable once.
+const rich = el("richEdit");
+const richText = () => rich.evaluate((e) => e.textContent);
+await rich.locator("p").click();
+await page.keyboard.press("End");
+await page.keyboard.type(" Hi");
+await page.waitForFunction(() => document.querySelector('[data-ui-id="richEdit"]')?.textContent === "TRichEdit bold Hi");
+const ime = await page.context().newCDPSession(page);
+for (const [steps, syllable] of [[["ㅎ", "하", "한"], "한"], [["ㄱ", "그", "글"], "글"]]) {
+  for (const text of steps) await ime.send("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length });
+  await ime.send("Input.insertText", { text: syllable });
+}
+await page.waitForFunction(() => document.querySelector('[data-ui-id="richEdit"]')?.textContent === "TRichEdit bold Hi한글", null, { timeout: 5000 }).catch(async () => {
+  assert.fail(`IME text was not committed once: ${JSON.stringify(await richText())}`);
+});
+await page.keyboard.type("!");
+await page.keyboard.press("Backspace");
+await page.keyboard.press("Backspace");
+await page.waitForFunction(() => document.querySelector('[data-ui-id="richEdit"]')?.textContent === "TRichEdit bold Hi한");
+assert.equal(await rich.locator("span[style*='font-weight: 700']").textContent(), "bold");
 if (shots) await page.screenshot({ path: join(shots, "gallery-win32.png") });
 
 // System tab: the timer ticks, F3 opens the find dialog, the popup menu opens and closes.
