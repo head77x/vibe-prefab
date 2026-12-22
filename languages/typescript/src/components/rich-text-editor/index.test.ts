@@ -4,27 +4,44 @@ import { test } from "node:test";
 import { Window } from "happy-dom";
 import type { Payload } from "../../framework/component.js";
 import { createTestProgram } from "../../framework/testing.js";
-import { controlHarness, PROBE_HANDLER } from "../../interfaces/ui.testkit.js";
+import { controlHarness } from "../../interfaces/ui.testkit.js";
 import type { UiNode } from "../../interfaces/ui.js";
+import { DocumentTree, type NewNode, type TreeNode, type TreeOp } from "../document-tree/index.js";
 import { UiDom } from "../ui-dom/index.js";
 import { UiMemory } from "../ui-memory/index.js";
 import { RichTextEditor } from "./index.js";
-import type { RichDocument, RichRun } from "./model.js";
+import { fromTree, plainText } from "./model.js";
 
-const harness = (props: Record<string, unknown> = {}) => {
-  const h = controlHarness(UiMemory, [{ id: "e", components: [{ key: "editor", type: RichTextEditor, props: { onChange: PROBE_HANDLER, ...props } }] }]);
+const EDITOR = { thing: "e", component: "editor" };
+const DOCUMENT = { thing: "e", component: "document" };
+const para = (text: string, marks: Record<string, unknown> = {}): NewNode => ({ type: "block", props: { style: "paragraph" }, children: text ? [{ type: "run", props: { text, ...marks } }] : [] });
+const docOf = (...blocks: NewNode[]): NewNode => ({ id: "root", type: "doc", children: blocks });
+
+const things = (props: Record<string, unknown> = {}, root: NewNode = docOf(para(""))) => [
+  {
+    id: "e",
+    components: [
+      { key: "document", type: DocumentTree, props: { root, listeners: [{ component: "editor" }] } },
+      { key: "editor", type: RichTextEditor, props },
+    ],
+  },
+];
+
+const harness = (props: Record<string, unknown> = {}, root?: NewNode) => {
+  const h = controlHarness(UiMemory, things(props, root));
   let n = 0;
-  const act = async (action: string, payload: Payload = {}) => {
+  const ask = async (to: typeof EDITOR, action: string, payload: Payload = {}) => {
     const name = `r${n++}`;
-    await h.t.request({ thing: "e", component: "editor" }, action, { ...payload, reply: h.t.replyTo(name) });
+    await h.t.request(to, action, { ...payload, reply: h.t.replyTo(name) });
     return h.t.payloads(name)[0] ?? {};
   };
-  return { ...h, act };
+  const act = (action: string, payload: Payload = {}) => ask(EDITOR, action, payload);
+  const tree = async () => (await ask(DOCUMENT, "get")).node as TreeNode;
+  const text = async () => plainText(fromTree(await tree()));
+  const apply = (ops: TreeOp[]) => ask(DOCUMENT, "apply", { ops });
+  const shown = async () => ((await h.inspect("e"))?.nodes ?? []) as UiNode[];
+  return { ...h, act, tree, text, apply, shown };
 };
-
-const textOf = (doc: RichDocument) => doc.blocks;
-
-const runs = (payload: Payload) => ((payload.document as RichDocument).blocks[0] as { runs: RichRun[] }).runs;
 
 const walk = (nodes: UiNode[], visit: (node: UiNode) => void) => {
   for (const node of nodes) {
@@ -33,193 +50,232 @@ const walk = (nodes: UiNode[], visit: (node: UiNode) => void) => {
   }
 };
 
-test("rich-text-editor: types, deletes by code point, and splits paragraphs", async () => {
+test("rich-text-editor: types, deletes by code point, and splits blocks in the document-tree", async () => {
   const h = harness();
-  assert.equal((await h.act("insertText", { text: "한글" })).text, "한글");
-  assert.equal((await h.act("deleteText", { direction: "backward" })).text, "한");
-  assert.equal((await h.act("insertText", { text: "a😀b" })).text, "한a😀b");
-  const beforeEmoji = "한a😀".length;
-  await h.act("setSelection", { anchor: { slot: 0, offset: beforeEmoji } });
-  assert.equal((await h.act("deleteText", { direction: "backward" })).text, "한ab");
+  await h.t.program.whenIdle();
+  await h.act("insertText", { text: "한글" });
+  assert.equal(await h.text(), "한글");
+  await h.act("deleteText", { direction: "backward" });
+  assert.equal(await h.text(), "한");
+  await h.act("insertText", { text: "a😀b" });
+  await h.act("setSelection", { anchor: { slot: 0, offset: "한a😀".length } });
+  await h.act("deleteText", { direction: "backward" });
+  assert.equal(await h.text(), "한ab");
   await h.act("setSelection", { anchor: { slot: 0, offset: 1 }, focus: { slot: 0, offset: 2 } });
-  assert.equal((await h.act("deleteText")).text, "한b");
-  assert.equal((await h.act("insertText", { text: "\nnext" })).text, "한\nnextb");
-  assert.deepEqual(textOf((await h.act("getDocument")).document as RichDocument).map((block) => block.type), ["paragraph", "paragraph"]);
+  await h.act("deleteText");
+  assert.equal(await h.text(), "한b");
+  await h.act("insertText", { text: "\nnext" });
+  assert.equal(await h.text(), "한\nnextb");
+  const tree = await h.tree();
+  assert.deepEqual(tree.children.map((block) => [block.type, block.props.style]), [["block", "paragraph"], ["block", "paragraph"]]);
+  assert.deepEqual(tree.children[1]?.children.map((run) => run.props.text), ["nextb"]);
   assert.deepEqual(h.t.errors, []);
 });
 
-test("rich-text-editor: merges paragraphs, formats runs, and toggles marks", async () => {
-  const h = harness();
-  await h.act("setDocument", {
-    document: { blocks: [{ type: "paragraph", runs: [{ text: "Hello" }] }, { type: "paragraph", runs: [{ text: "World" }] }] },
-  });
+test("rich-text-editor: typing updates the run in place, so one keystroke is one small tree step", async () => {
+  const h = harness({}, docOf(para("Hello")));
+  await h.t.program.whenIdle();
+  const before = await h.tree();
+  await h.act("setSelection", { anchor: { slot: 0, offset: 5 } });
+  await h.act("insertText", { text: "!" });
+  const after = await h.tree();
+  assert.equal(after.children[0]?.children[0]?.id, before.children[0]?.children[0]?.id, "the run node is kept");
+  assert.equal(after.children[0]?.children[0]?.props.text, "Hello!");
+});
+
+test("rich-text-editor: merges blocks, formats runs, and toggles marks", async () => {
+  const h = harness({}, docOf(para("Hello"), para("World")));
+  await h.t.program.whenIdle();
   await h.act("setSelection", { anchor: { slot: 0, offset: 1 }, focus: { slot: 0, offset: 4 } });
   await h.act("applyFormat", { bold: true, italic: true, color: "#112233", fontFamily: "Times New Roman", fontSize: 18 });
-  assert.deepEqual(runs(await h.act("getDocument")).map((run) => ({ text: run.text, bold: run.bold, color: run.color, fontSize: run.fontSize })), [
+  const runs = (await h.tree()).children[0]?.children.map((run) => ({ text: run.props.text, bold: run.props.bold, color: run.props.color, fontSize: run.props.fontSize }));
+  assert.deepEqual(runs, [
     { text: "H", bold: undefined, color: undefined, fontSize: undefined },
     { text: "ell", bold: true, color: "#112233", fontSize: 18 },
     { text: "o", bold: undefined, color: undefined, fontSize: undefined },
   ]);
-  const shown = await h.inspect("e");
   const styles: string[] = [];
-  walk((shown?.nodes ?? []) as UiNode[], (node) => {
+  walk(await h.shown(), (node) => {
     if (node.attrs?.style) styles.push(node.attrs.style);
   });
   assert.match(styles.join("\n"), /font-weight: 700/);
   assert.match(styles.join("\n"), /font-family: "Times New Roman"/);
-  assert.match(styles.join("\n"), /color: #112233/);
   await h.act("toggleFormat", { mark: "bold" });
-  assert.equal(runs(await h.act("getDocument"))[1]?.bold, undefined);
+  assert.equal((await h.tree()).children[0]?.children[1]?.props.bold, undefined);
   await h.act("setSelection", { anchor: { slot: 0, offset: 3 }, focus: { slot: 1, offset: 2 } });
-  assert.equal((await h.act("deleteText")).text, "Helrld");
-  await h.act("setDocument", { document: { blocks: [{ type: "paragraph", runs: [{ text: "Hello" }] }, { type: "paragraph", runs: [{ text: "World" }] }] } });
-  await h.act("setSelection", { anchor: { slot: 1, offset: 0 } });
-  assert.equal((await h.act("deleteText", { direction: "backward" })).text, "HelloWorld");
+  await h.act("deleteText");
+  assert.equal(await h.text(), "Helrld");
+  await h.act("insertText", { text: "\n" });
+  await h.act("deleteText", { direction: "backward" });
+  assert.equal(await h.text(), "Helrld");
+  const bad = await h.act("applyFormat", { color: "red; background: url(x)" });
+  assert.equal(bad.error, undefined);
+  assert.ok(!JSON.stringify(await h.tree()).includes("url("), "an unsafe color never reaches the tree");
 });
 
-test("rich-text-editor: headings, lists, and tables", async () => {
+test("rich-text-editor: block styles and tables come from document-tree operations on the nodes getSelection names", async () => {
   const h = harness({ placeholder: "Write" });
   await h.t.program.whenIdle();
-  const empty = await h.inspect("e");
   const placeholders: string[] = [];
-  walk((empty?.nodes ?? []) as UiNode[], (node) => {
+  walk(await h.shown(), (node) => {
     if (node.attrs?.["data-placeholder"]) placeholders.push(node.attrs["data-placeholder"]);
   });
   assert.deepEqual(placeholders, ["Write"]);
   await h.act("insertText", { text: "Title" });
-  await h.act("setBlock", { type: "heading", level: 2 });
-  let nodes = ((await h.inspect("e"))?.nodes ?? []) as UiNode[];
-  assert.equal(nodes[0]?.tag, "h2");
-  await h.act("setBlock", { type: "list", ordered: false });
-  nodes = ((await h.inspect("e"))?.nodes ?? []) as UiNode[];
-  assert.equal(nodes[0]?.tag, "ul");
-  await h.act("insertText", { text: "\nSecond" });
-  await h.act("setBlock", { type: "list", ordered: true });
-  nodes = ((await h.inspect("e"))?.nodes ?? []) as UiNode[];
-  assert.equal(nodes[0]?.tag, "ol");
-  assert.equal((nodes[0]?.children ?? []).length, 2);
-  await h.act("setBlock", { type: "paragraph" });
-  await h.act("insertTable", { rows: 2, columns: 2 });
-  const table = (await h.act("getDocument")).document as RichDocument;
-  const tableBlock = table.blocks.find((block) => block.type === "table");
-  assert.equal(tableBlock?.type, "table");
-  if (tableBlock?.type === "table") assert.deepEqual([tableBlock.rows.length, tableBlock.rows[0]?.cells.length], [2, 2]);
-  await h.act("insertText", { text: "A1" });
-  await h.act("editTable", { op: "insertRow" });
-  await h.act("editTable", { op: "insertColumn" });
-  const grown = (await h.act("getDocument")).document as RichDocument;
-  const grownTable = grown.blocks.find((block) => block.type === "table");
-  if (grownTable?.type !== "table") assert.fail("table missing");
-  assert.deepEqual([grownTable.rows.length, grownTable.rows[0]?.cells.length], [3, 3]);
-  assert.equal(grownTable.rows[0]?.cells[0]?.runs.map((run) => run.text).join(""), "A1");
-  await h.act("editTable", { op: "deleteRow", index: 2 });
-  await h.act("editTable", { op: "deleteColumn", index: 2 });
-  const shrunk = (await h.act("getDocument")).document as RichDocument;
-  const shrunkTable = shrunk.blocks.find((block) => block.type === "table");
-  if (shrunkTable?.type !== "table") assert.fail("table missing");
-  assert.deepEqual([shrunkTable.rows.length, shrunkTable.rows[0]?.cells.length], [2, 2]);
-  const refused = await h.act("setBlock", { type: "heading" });
-  assert.match(String(refused.error), /table/);
-  nodes = ((await h.inspect("e"))?.nodes ?? []) as UiNode[];
-  assert.ok(nodes.some((node) => node.tag === "table"));
-});
-
-test("rich-text-editor: keeps images, merges, headers, and page setup on the document", async () => {
-  const h = harness();
-  const document: RichDocument = {
-    blocks: [
-      { type: "paragraph", align: "center", runs: [{ text: "가" }, { text: "\uFFFC", image: { media: "word/media/a.png", width: 914400, height: 914400, alt: "점" } }] },
-      { type: "table", rows: [{ cells: [{ runs: [{ text: "병합" }], colSpan: 2, shading: "#ffff00" }] }] },
-    ],
-    headers: [{ kind: "default", blocks: [{ type: "paragraph", runs: [{ text: "머리글" }] }] }],
-    page: { width: 12240, height: 15840, orient: "portrait", marginTop: 720 },
-    media: { "word/media/a.png": { contentType: "image/png", data: "aGk=" } },
-    preservedParts: { "word/comments.xml": { contentType: "application/xml", data: "<c/>", encoding: "utf8" } },
+  const restyle = async (props: Record<string, unknown>) => {
+    const { nodes } = (await h.act("getSelection")) as { nodes: string[] };
+    await h.apply(nodes.map((id) => ({ op: "update", id, props })));
   };
-  const loaded = await h.act("setDocument", { document });
-  assert.equal(loaded.error, undefined);
-  const back = loaded.document as RichDocument;
-  const first = back.blocks[0];
-  assert.equal(first?.type, "paragraph");
-  if (first?.type === "paragraph") {
-    assert.equal(first.align, "center");
-    assert.equal(first.runs[1]?.image?.alt, "점");
-  }
-  const table = back.blocks[1];
-  assert.equal(table?.type, "table");
-  if (table?.type === "table") {
-    assert.equal(table.rows[0]?.cells[0]?.colSpan, 2);
-    assert.equal(table.rows[0]?.cells[0]?.shading, "#ffff00");
-  }
-  assert.equal(back.headers?.[0]?.kind, "default");
-  assert.equal(back.page?.orient, "portrait");
-  assert.equal(back.preservedParts?.["word/comments.xml"]?.data, "<c/>");
-  const shown = await h.inspect("e");
-  const tags: string[] = [];
-  walk((shown?.nodes ?? []) as UiNode[], (node) => tags.push(node.tag));
-  assert.ok(tags.includes("img"));
-  assert.match(String((await h.act("getDocument")).text), /가/);
-});
-
-test("rich-text-editor: undo and redo restore the document, and a bad snapshot is refused", async () => {
-  const h = harness();
-  await h.act("insertText", { text: "A" });
-  await h.act("insertText", { text: "B" });
-  assert.equal((await h.act("undo")).text, "A");
-  assert.equal((await h.act("undo")).text, "");
-  assert.match(String((await h.act("undo")).error), /undo/);
-  assert.equal((await h.act("redo")).text, "A");
-  assert.equal((await h.act("redo")).text, "AB");
-  const bad = await h.act("setDocument", { document: { blocks: [] } });
-  assert.match(String(bad.error), /snapshot/);
-  assert.equal((await h.act("getDocument")).text, "AB");
-  await h.act("setReadOnly", { readOnly: true });
-  assert.match(String((await h.act("insertText", { text: "C" })).error), /read-only/);
-  assert.equal((await h.act("getDocument")).text, "AB");
-});
-
-test("rich-text-editor: ui events insert, compose Korean once, and move the caret", async () => {
-  const h = harness();
-  await h.t.program.whenIdle();
-  await h.dispatch("e", "beforeinput", { inputType: "insertText", value: "Hi" });
-  assert.equal((await h.act("getDocument")).text, "Hi");
-  await h.dispatch("e", "pointerup", { data: { slot: "0", offset: "1", endSlot: "0", endOffset: "1" } });
-  await h.dispatch("e", "beforeinput", { inputType: "insertText", value: "X", data: { slot: "0", offset: "1", endSlot: "0", endOffset: "1" } });
-  assert.equal((await h.act("getDocument")).text, "HXi");
-  await h.dispatch("e", "compositionstart", { data: { slot: "0", offset: "3", endSlot: "0", endOffset: "3" } });
-  await h.dispatch("e", "compositionupdate", { value: "ㅎ" });
-  await h.dispatch("e", "compositionend", { value: "한" });
-  await h.dispatch("e", "beforeinput", { inputType: "insertText", value: "한" });
-  assert.equal((await h.act("getDocument")).text, "HXi한");
-  assert.equal(h.handled("onChange").length > 0, true);
-  const last = h.handled("onChange").at(-1) as { text?: string };
-  assert.equal(last?.text, "HXi한");
+  await restyle({ style: "heading", level: 2 });
+  assert.equal((await h.shown())[0]?.tag, "h2");
+  await restyle({ style: "bullet" });
+  assert.equal((await h.shown())[0]?.tag, "ul");
+  await h.act("insertText", { text: "\nSecond" });
+  let shown = await h.shown();
+  assert.equal(shown[0]?.tag, "ul");
+  assert.equal((shown[0]?.children ?? []).length, 2, "Enter in a list item makes another item");
+  await h.act("insertText", { text: "\n\n" });
+  assert.equal((await h.tree()).children.at(-1)?.props.style, "paragraph", "Enter on an empty item ends the list");
+  // A 2 x 2 table after the current block, then a row: plain document-tree inserts.
+  const cell = (): NewNode => ({ type: "cell", children: [] });
+  const { ids } = (await h.apply([{ op: "insert", parent: "root", node: { type: "table", children: [{ type: "row", children: [cell(), cell()] }, { type: "row", children: [cell(), cell()] }] } }])) as { ids: string[] };
+  shown = await h.shown();
+  assert.ok(shown.some((node) => node.tag === "table"));
+  await h.act("setSelection", { anchor: { slot: 3, offset: 0 } });
+  await h.act("insertText", { text: "A1" });
+  const table = (await h.tree()).children.find((node) => node.id === ids[0]);
+  assert.equal(table?.children[0]?.children[0]?.children[0]?.props.text, "A1");
+  await h.act("insertText", { text: "\nx" });
+  assert.equal((await h.tree()).children.find((node) => node.id === ids[0])?.children[0]?.children[0]?.children[0]?.props.text, "A1\nx", "Enter in a cell is a line break");
+  const { nodes } = (await h.act("getSelection")) as { nodes: string[] };
+  assert.equal(nodes.length, 1);
   assert.deepEqual(h.t.errors, []);
 });
 
-test("rich-text-editor: ui-dom commits a composition once and prevents a plain beforeinput from doubling it", async () => {
+test("rich-text-editor: document-tree undo and redo restore the text and put the caret back", async () => {
+  const h = harness();
+  await h.t.program.whenIdle();
+  await h.act("insertText", { text: "AB" });
+  await h.act("setSelection", { anchor: { slot: 0, offset: 1 } });
+  await h.act("insertText", { text: "x" });
+  assert.equal(await h.text(), "AxB");
+  await h.t.request(DOCUMENT, "undo", {});
+  assert.equal(await h.text(), "AB");
+  assert.deepEqual((await h.act("getSelection")).anchor, { slot: 0, offset: 1 }, "the caret goes back to where the edit started");
+  await h.t.request(DOCUMENT, "redo", {});
+  assert.equal(await h.text(), "AxB");
+  assert.deepEqual((await h.act("getSelection")).anchor, { slot: 0, offset: 2 });
+  await h.act("setReadOnly", { readOnly: true });
+  assert.match(String((await h.act("insertText", { text: "C" })).error), /read-only/);
+  assert.equal(await h.text(), "AxB");
+});
+
+test("rich-text-editor: ui events type, compose Korean once at the caret where it began, and undo", async () => {
+  const h = harness();
+  await h.t.program.whenIdle();
+  await h.dispatch("e", "beforeinput", { inputType: "insertText", value: "Hi" });
+  assert.equal(await h.text(), "Hi");
+  const at = (offset: number) => ({ slot: "0", offset: String(offset), endSlot: "0", endOffset: String(offset) });
+  await h.dispatch("e", "pointerup", { data: at(1) });
+  await h.dispatch("e", "beforeinput", { inputType: "insertText", value: "X", data: at(1) });
+  assert.equal(await h.text(), "HXi");
+  await h.dispatch("e", "compositionstart", { data: at(3) });
+  await h.dispatch("e", "beforeinput", { inputType: "insertCompositionText", value: "ㅎ", data: at(4) });
+  await h.dispatch("e", "keyup", { key: "Process", data: at(4) });
+  await h.dispatch("e", "compositionend", { value: "한", data: at(4) });
+  await h.dispatch("e", "beforeinput", { inputType: "insertText", value: "한" });
+  assert.equal(await h.text(), "HXi한");
+  await h.dispatch("e", "compositionstart", { data: at(4) });
+  await h.dispatch("e", "compositionend", { value: "글" });
+  assert.equal(await h.text(), "HXi한글");
+  await h.dispatch("e", "beforeinput", { inputType: "insertFromPaste", value: "!", data: at(6) });
+  assert.equal(await h.text(), "HXi한글!");
+  await h.dispatch("e", "beforeinput", { inputType: "historyUndo", data: at(7) });
+  assert.equal(await h.text(), "HXi한글");
+  await h.dispatch("e", "beforeinput", { inputType: "deleteContentBackward", data: at(6) });
+  assert.equal(await h.text(), "HXi한");
+  assert.deepEqual(h.t.errors, []);
+});
+
+test("rich-text-editor: in ui-dom a composition commits once and a plain beforeinput after it does not double it", async () => {
   const document = new Window({ width: 1024, height: 768 }).document as unknown as Document;
-  const t = createTestProgram([
-    { id: "ui", components: [{ key: "ui", type: UiDom, props: { document, theme: "none" } }] },
-    { id: "e", components: [{ key: "editor", type: RichTextEditor }] },
-  ]);
+  const t = createTestProgram([{ id: "ui", components: [{ key: "ui", type: UiDom, props: { document, theme: "none" } }] }, ...things()]);
   await t.program.whenIdle();
   const el = document.querySelector('[data-ui-id="e"]') as HTMLElement;
   assert.equal(el.getAttribute("contenteditable"), "true");
   assert.equal(el.className, "pc-rich-text");
   const view = document.defaultView as unknown as { CompositionEvent: typeof CompositionEvent; InputEvent: typeof InputEvent };
-  el.dispatchEvent(new view.CompositionEvent("compositionstart", { bubbles: true, data: "" }));
-  el.dispatchEvent(new view.CompositionEvent("compositionupdate", { bubbles: true, data: "ㅎ" }));
-  el.dispatchEvent(new view.CompositionEvent("compositionend", { bubbles: true, data: "한" }));
+  // happy-dom drops data from the init dictionary, so it is set on the event as a browser would.
+  const withData = <E extends Event>(e: E, data: string): E => Object.defineProperty(e, "data", { value: data });
+  const compose = (type: string, data: string) => el.dispatchEvent(withData(new view.CompositionEvent(type, { bubbles: true }), data));
+  const input = (inputType: string, data: string) => {
+    const e = withData(new view.InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType }), data);
+    el.dispatchEvent(e);
+    return e;
+  };
+  compose("compositionstart", "");
+  compose("compositionupdate", "ㅎ");
+  assert.equal(input("insertCompositionText", "ㅎ").defaultPrevented, false, "the browser keeps the composing syllable");
+  compose("compositionend", "한");
   await t.program.whenIdle();
-  el.dispatchEvent(new view.InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data: "한" }));
+  assert.equal(input("insertText", "한").defaultPrevented, true, "a repeat of the committed text is swallowed");
   await t.program.whenIdle();
-  await t.request({ thing: "e", component: "editor" }, "getDocument", { reply: t.replyTo("doc") });
-  assert.equal(t.payloads("doc")[0]?.text, "한");
-  el.dispatchEvent(new view.InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data: "!" }));
+  const text = async () => {
+    const name = `doc${t.received.length}`;
+    await t.request(DOCUMENT, "get", { reply: t.replyTo(name) });
+    return plainText(fromTree(t.payloads(name)[0]?.node as TreeNode));
+  };
+  assert.equal(await text(), "한");
+  assert.equal(input("insertText", "!").defaultPrevented, true, "the editor draws typed text itself");
   await t.program.whenIdle();
-  await t.request({ thing: "e", component: "editor" }, "getDocument", { reply: t.replyTo("more") });
-  assert.equal(t.payloads("more")[0]?.text, "한!");
+  assert.equal(await text(), "한!");
   assert.equal(el.textContent, "한!");
   assert.deepEqual(t.errors, []);
+});
+
+test("rich-text-editor: pictures are one character, layout props stay through edits, and Word cells draw merged", async () => {
+  const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const root: NewNode = {
+    id: "root",
+    type: "doc",
+    props: { media: { "word/media/a.png": { contentType: "image/png", data: PNG } } },
+    children: [
+      { type: "block", props: { style: "paragraph", align: "center", indentLeft: 720 }, children: [{ type: "run", props: { text: "ab" } }, { type: "image", props: { media: "word/media/a.png", width: 952500, height: 476250, alt: "dot" } }, { type: "run", props: { text: "cd" } }] },
+      { type: "table", children: [{ type: "row", children: [{ type: "cell", props: { colSpan: 2, shading: "FFF2CC" }, children: [] }] }] },
+    ],
+  };
+  const h = harness({}, root);
+  await h.t.program.whenIdle();
+  const img = (nodes: UiNode[]) => {
+    const found: UiNode[] = [];
+    walk(nodes, (node) => {
+      if (node.tag === "img") found.push(node);
+    });
+    return found;
+  };
+  let pictures = img(await h.shown());
+  assert.equal(pictures.length, 1);
+  assert.equal(pictures[0]?.attrs?.src, `data:image/png;base64,${PNG}`);
+  assert.deepEqual([pictures[0]?.attrs?.width, pictures[0]?.attrs?.height, pictures[0]?.attrs?.["data-char"]], ["100", "50", "\uFFFC"]);
+  const p = (await h.shown())[0];
+  assert.match(String(p?.attrs?.style), /text-align: center; margin-left: 48px/);
+  const td = (await h.shown())[1]?.children?.[0]?.children?.[0]?.children?.[0] as UiNode;
+  assert.deepEqual([td.tag, td.attrs?.colspan, td.attrs?.style], ["td", "2", "background-color: #FFF2CC"]);
+  // Type after the picture (offset 3 is just past it), then split the paragraph before the picture.
+  await h.act("setSelection", { anchor: { slot: 0, offset: 3 } });
+  await h.act("insertText", { text: "X" });
+  assert.equal(await h.text(), "ab\uFFFCXcd\n");
+  await h.act("setSelection", { anchor: { slot: 0, offset: 1 } });
+  await h.act("insertText", { text: "\n" });
+  const tree = await h.tree();
+  assert.deepEqual(tree.children.slice(0, 2).map((b) => [b.props.align, b.props.indentLeft, b.children.map((c) => c.type)]), [
+    ["center", 720, ["run"]],
+    ["center", 720, ["run", "image", "run"]],
+  ]);
+  pictures = img(await h.shown());
+  assert.equal(pictures.length, 1, "the picture survives the edits");
+  await h.act("setSelection", { anchor: { slot: 1, offset: 2 } });
+  await h.act("deleteText", { direction: "backward" });
+  assert.equal(img(await h.shown()).length, 0, "Backspace removes the picture like a character");
+  assert.deepEqual(h.t.errors, []);
 });

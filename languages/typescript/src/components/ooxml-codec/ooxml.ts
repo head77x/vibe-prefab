@@ -21,8 +21,8 @@ import {
   type RichRun,
   type RichStory,
   type RichTable,
-} from "../rich-text-editor/model.js";
-import { cleanZipName, packZip, unpackZip, type ZipFile } from "../zip-codec/zip.js";
+} from "./document.js";
+import { cleanZipName } from "../zip-codec/zip.js";
 import { attr, childElements, escapeAttr, escapeText, findDescendant, firstChild, localName, parseXml, textOf, type XmlElement } from "./xml.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -653,11 +653,8 @@ function keepRel(rel: RichRel, source: string, consumed: Set<string>): boolean {
   return !consumed.has(part);
 }
 
-/** Parse OOXML package files into a rich-text document. */
-export function decodeDocx(bytes: Uint8Array, maxBytes: number): { document: RichDocument } | { error: string } {
-  const unpacked = unpackZip(bytes, maxBytes);
-  if ("error" in unpacked) return unpacked;
-  const files = new Map(unpacked.files.map((file) => [file.name, file.data]));
+/** Parse the files of an OOXML package (as zip-codec unpacks them) into the codec's document. */
+export function decodeDocx(files: Map<string, Uint8Array>): { document: RichDocument } | { error: string } {
   const documentXml = decodeXml(files.get("word/document.xml"));
   if (!documentXml) return { error: "The package has no word/document.xml." };
   let root: XmlElement;
@@ -1005,8 +1002,8 @@ function partBytes(part: RichPart): Uint8Array | null {
   return encoder().encode(part.data);
 }
 
-/** Serialize a rich-text document to an OOXML .docx package. */
-export function encodeDocx(document: RichDocument, maxBytes: number): { bytes: Uint8Array } | { error: string } {
+/** Write the codec's document as the files of an OOXML package, for zip-codec to pack. */
+export function encodeDocx(document: RichDocument): { files: Map<string, Uint8Array> } | { error: string } {
   const normalized = normalizeDocument(document);
   if (!normalized) return { error: "The document is not a rich-text snapshot." };
   const paths = mediaPaths(normalized.media);
@@ -1089,7 +1086,5 @@ export function encodeDocx(document: RichDocument, maxBytes: number): { bytes: U
     if (part.contentType) overrides.push({ part: name, type: part.contentType });
   }
   files.set("[Content_Types].xml", xmlBytes(contentTypesXml(overrides)));
-  const packed = packZip([...files].map(([name, data]) => ({ name, data }) satisfies ZipFile));
-  if (packed.length > maxBytes) return { error: `The document is larger than ${maxBytes} bytes.` };
-  return { bytes: packed };
+  return { files };
 }

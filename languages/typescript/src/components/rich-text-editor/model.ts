@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { TreeNode, TreeOp } from "../document-tree/index.js";
 import type { UiNode } from "../../interfaces/ui.js";
 
-/** Marks on a run of text. Absent means off; a color is #rgb, #rrggbb, or rgb()/rgba(). */
+/**
+ * The rich-text tree that a document-tree holds and this editor edits:
+ *
+ *   root (any type)
+ *     block  { style: "paragraph" | "heading" | "bullet" | "number", level?: 1-6, listLevel?, align?,
+ *              spaceBefore?, spaceAfter?, indentLeft?, indentRight?, indentFirst? (twips) }   → run | image …
+ *     table  { borders?, width? }  → row {} → cell { colSpan?, vMerge?: "restart" | "continue", shading? } → run | image …
+ *     run    { text, bold?, italic?, underline?, strike?, color?, background?, fontFamily?, fontSize? }
+ *     image  { media, width?, height? (EMU, 914400 an inch), alt? }: a picture in the text, one character wide
+ * The root's props.media maps a media name to { contentType, data (base64) } for the pictures.
+ *
+ * Text lives in runs. Blocks and cells hold runs and are the editor's text slots, in document order.
+ * Props the editor does not use stay on their nodes. Other node types at the top level are kept and drawn as nothing.
+ */
 export type RichMark = {
   fontFamily?: string;
   fontSize?: number;
@@ -13,577 +27,33 @@ export type RichMark = {
   background?: string;
 };
 
-/** An inline picture. width and height are English Metric Units (914400 is one inch). `media` names an entry of the document's media. */
-export type RichImage = {
-  media: string;
-  width?: number;
-  height?: number;
-  alt?: string;
-};
+/** A run of text, or a picture (text "\uFFFC" with image set: the props of its image node). */
+export type RichRun = { text: string; image?: Record<string, unknown> } & RichMark;
+export const PICTURE = "\uFFFC";
+export type BlockStyle = "paragraph" | "heading" | "bullet" | "number";
 
-export type RichRun = { text: string; image?: RichImage } & RichMark;
+/** A run as read from the tree, with the id of its node when it has one. */
+type Held = { id?: string; run: RichRun };
+type Cell = { id: string; props: Record<string, unknown>; runs: Held[] };
+export type Top =
+  | { kind: "block"; id?: string; style: BlockStyle; level: number; props: Record<string, unknown>; runs: Held[] }
+  | { kind: "table"; id: string; props: Record<string, unknown>; rows: { id: string; cells: Cell[] }[] }
+  | { kind: "other"; id: string };
+type Media = Record<string, { contentType?: unknown; data?: unknown }>;
+/** The editor's working copy of the tree: the root's children as text blocks, tables, and other nodes. */
+export type Doc = { root: string; top: Top[]; media: Media };
 
-export type RichAlign = "left" | "center" | "right" | "justify";
-
-/**
- * Layout shared by paragraphs, headings, and list items.
- * Spacing and indents are twips (1440 is one inch). With lineRule "auto", a line of 240 is single spacing.
- */
-export type RichParagraphProps = {
-  align?: RichAlign;
-  spaceBefore?: number;
-  spaceAfter?: number;
-  line?: number;
-  lineRule?: "auto" | "exact" | "atLeast";
-  indentLeft?: number;
-  indentRight?: number;
-  /** First-line indent in twips. Negative is a hanging indent. */
-  indentFirst?: number;
-  pageBreakBefore?: boolean;
-};
-
-export type RichParagraph = { type: "paragraph"; runs: RichRun[] } & RichParagraphProps;
-export type RichHeading = { type: "heading"; level: number; runs: RichRun[] } & RichParagraphProps;
-export type RichListItem = { runs: RichRun[]; level?: number } & RichParagraphProps;
-export type RichList = { type: "list"; ordered: boolean; items: RichListItem[] };
-
-export type RichBorder = { style?: string; size?: number; color?: string };
-export type RichBorders = {
-  top?: RichBorder;
-  left?: RichBorder;
-  bottom?: RichBorder;
-  right?: RichBorder;
-  insideH?: RichBorder;
-  insideV?: RichBorder;
-};
-
-export type RichCell = {
-  runs: RichRun[];
-  /** How many grid columns this cell covers (OOXML gridSpan). */
-  colSpan?: number;
-  /** Vertical merge. "continue" extends the restarted cell above. */
-  vMerge?: "restart" | "continue";
-  shading?: string;
-  borders?: RichBorders;
-};
-
-export type RichTable = { type: "table"; rows: { cells: RichCell[] }[]; borders?: RichBorders; width?: number };
-export type RichBlock = RichParagraph | RichHeading | RichList | RichTable;
-
-/** Page setup in twips. */
-export type RichPageSetup = {
-  width?: number;
-  height?: number;
-  orient?: "portrait" | "landscape";
-  marginTop?: number;
-  marginRight?: number;
-  marginBottom?: number;
-  marginLeft?: number;
-  marginHeader?: number;
-  marginFooter?: number;
-};
-
-export type RichHeaderKind = "default" | "first" | "even";
-/** A header or footer story. kind selects the default, first-page, or even-page story. */
-export type RichStory = { kind?: RichHeaderKind; blocks: RichBlock[] };
-
-/** Embedded image bytes, base64, so a document snapshot stays text. */
-export type RichMedia = { contentType: string; data: string };
-
-/** An OOXML part this editor does not change. data is UTF-8 text or base64 bytes. */
-export type RichPart = { contentType?: string; data: string; encoding: "utf8" | "base64" };
-
-/** A package relationship kept so an untouched part stays connected. */
-export type RichRel = { id: string; type: string; target: string; targetMode?: string };
-
-export type RichDocument = {
-  blocks: RichBlock[];
-  headers?: RichStory[];
-  footers?: RichStory[];
-  page?: RichPageSetup;
-  media?: Record<string, RichMedia>;
-  preservedParts?: Record<string, RichPart>;
-  /** Relationships from word/_rels/document.xml.rels that point at preserved parts. */
-  preservedRels?: RichRel[];
-  /** Relationships from _rels/.rels other than the main document. */
-  preservedPackageRels?: RichRel[];
-};
-
-/** A caret in the document's text slots (paragraphs, headings, list items, and table cells, in order). */
+/** A caret in the document's text slots (blocks and table cells, in order). */
 export type RichPoint = { slot: number; offset: number };
 export type RichSelection = { anchor: RichPoint; focus: RichPoint };
 
-export type SlotInfo = {
-  index: number;
-  block: number;
-  kind: "flow" | "cell";
-  item?: number;
-  row?: number;
-  cell?: number;
-};
+type Slot = { index: number; top: number; kind: "flow" | "cell"; row?: number; cell?: number };
 
 const MARK_BOOL = ["bold", "italic", "underline", "strike"] as const;
-type BoolMark = (typeof MARK_BOOL)[number];
+export type BoolMark = (typeof MARK_BOOL)[number];
+const STYLES: BlockStyle[] = ["paragraph", "heading", "bullet", "number"];
 
-export function emptyDocument(): RichDocument {
-  return { blocks: [{ type: "paragraph", runs: [{ text: "" }] }] };
-}
-
-export function marksOf(run: RichRun | undefined): RichMark {
-  if (!run) return {};
-  const marks: RichMark = {};
-  if (run.fontFamily) marks.fontFamily = run.fontFamily;
-  if (run.fontSize) marks.fontSize = run.fontSize;
-  if (run.bold) marks.bold = true;
-  if (run.italic) marks.italic = true;
-  if (run.underline) marks.underline = true;
-  if (run.strike) marks.strike = true;
-  if (run.color) marks.color = run.color;
-  if (run.background) marks.background = run.background;
-  return marks;
-}
-
-export function runWith(text: string, marks: RichMark, image?: RichImage): RichRun {
-  const run: RichRun = { text };
-  if (marks.fontFamily) run.fontFamily = marks.fontFamily;
-  if (marks.fontSize) run.fontSize = marks.fontSize;
-  if (marks.bold) run.bold = true;
-  if (marks.italic) run.italic = true;
-  if (marks.underline) run.underline = true;
-  if (marks.strike) run.strike = true;
-  if (marks.color) run.color = marks.color;
-  if (marks.background) run.background = marks.background;
-  if (image) run.image = { media: image.media, ...(image.width ? { width: image.width } : {}), ...(image.height ? { height: image.height } : {}), ...(image.alt ? { alt: image.alt } : {}) };
-  return run;
-}
-
-export function flowProps(block: RichParagraphProps, keepBreak = true): RichParagraphProps {
-  const props: RichParagraphProps = {};
-  if (block.align) props.align = block.align;
-  if (block.spaceBefore !== undefined) props.spaceBefore = block.spaceBefore;
-  if (block.spaceAfter !== undefined) props.spaceAfter = block.spaceAfter;
-  if (block.line !== undefined) props.line = block.line;
-  if (block.lineRule) props.lineRule = block.lineRule;
-  if (block.indentLeft !== undefined) props.indentLeft = block.indentLeft;
-  if (block.indentRight !== undefined) props.indentRight = block.indentRight;
-  if (block.indentFirst !== undefined) props.indentFirst = block.indentFirst;
-  if (keepBreak && block.pageBreakBefore) props.pageBreakBefore = true;
-  return props;
-}
-
-const sameMarks = (a: RichRun, b: RichRun) =>
-  a.fontFamily === b.fontFamily &&
-  a.fontSize === b.fontSize &&
-  !!a.bold === !!b.bold &&
-  !!a.italic === !!b.italic &&
-  !!a.underline === !!b.underline &&
-  !!a.strike === !!b.strike &&
-  a.color === b.color &&
-  a.background === b.background;
-
-export function mergeRuns(runs: RichRun[]): RichRun[] {
-  const out: RichRun[] = [];
-  for (const run of runs) {
-    if (!run.text && !run.image) continue;
-    const prev = out[out.length - 1];
-    if (prev && !prev.image && !run.image && sameMarks(prev, run)) prev.text += run.text;
-    else out.push(runWith(run.text, marksOf(run), run.image));
-  }
-  return out.length > 0 ? out : [{ text: "" }];
-}
-
-export function runsText(runs: RichRun[]): string {
-  return runs.map((run) => run.text).join("");
-}
-
-export function listSlots(doc: RichDocument): SlotInfo[] {
-  const slots: SlotInfo[] = [];
-  doc.blocks.forEach((block, blockIndex) => {
-    if (block.type === "paragraph" || block.type === "heading") slots.push({ index: slots.length, block: blockIndex, kind: "flow" });
-    else if (block.type === "list") for (let item = 0; item < block.items.length; item++) slots.push({ index: slots.length, block: blockIndex, kind: "flow", item });
-    else block.rows.forEach((row, rowIndex) => row.cells.forEach((_, cell) => slots.push({ index: slots.length, block: blockIndex, kind: "cell", row: rowIndex, cell })));
-  });
-  return slots;
-}
-
-export function slotRuns(doc: RichDocument, slot: SlotInfo): RichRun[] {
-  const block = doc.blocks[slot.block];
-  if (!block) return [{ text: "" }];
-  if (block.type === "paragraph" || block.type === "heading") return block.runs;
-  if (block.type === "list") return block.items[slot.item ?? 0]?.runs ?? [{ text: "" }];
-  const row = block.rows[slot.row ?? 0];
-  return row?.cells[slot.cell ?? 0]?.runs ?? [{ text: "" }];
-}
-
-export function setSlotRuns(doc: RichDocument, slot: SlotInfo, runs: RichRun[]): void {
-  const block = doc.blocks[slot.block];
-  if (!block) return;
-  const next = mergeRuns(runs);
-  if (block.type === "paragraph" || block.type === "heading") block.runs = next;
-  else if (block.type === "list" && slot.item !== undefined && block.items[slot.item]) block.items[slot.item]!.runs = next;
-  else if (block.type === "table" && slot.row !== undefined && slot.cell !== undefined) {
-    const row = block.rows[slot.row];
-    if (row?.cells[slot.cell]) row.cells[slot.cell]!.runs = next;
-  }
-}
-
-export function plainText(doc: RichDocument): string {
-  return listSlots(doc)
-    .map((slot) => runsText(slotRuns(doc, slot)))
-    .join("\n");
-}
-
-export function clampPoint(doc: RichDocument, point: RichPoint): RichPoint {
-  const slots = listSlots(doc);
-  const slot = Math.max(0, Math.min(slots.length - 1, point.slot | 0));
-  const info = slots[slot];
-  const len = info ? runsText(slotRuns(doc, info)).length : 0;
-  return { slot, offset: Math.max(0, Math.min(len, point.offset | 0)) };
-}
-
-export function clampSelection(doc: RichDocument, selection: RichSelection): RichSelection {
-  return { anchor: clampPoint(doc, selection.anchor), focus: clampPoint(doc, selection.focus) };
-}
-
-export function caret(slot: number, offset: number): RichSelection {
-  return { anchor: { slot, offset }, focus: { slot, offset } };
-}
-
-export function rangeOf(selection: RichSelection): { start: RichPoint; end: RichPoint; collapsed: boolean } {
-  const { anchor, focus } = selection;
-  const flipped = focus.slot < anchor.slot || (focus.slot === anchor.slot && focus.offset < anchor.offset);
-  const start = flipped ? focus : anchor;
-  const end = flipped ? anchor : focus;
-  return { start, end, collapsed: start.slot === end.slot && start.offset === end.offset };
-}
-
-export function stepBackward(text: string, offset: number): number {
-  if (offset <= 0) return 0;
-  const prev = offset - 1;
-  const code = text.charCodeAt(prev);
-  if (code >= 0xdc00 && code <= 0xdfff && prev > 0) {
-    const lead = text.charCodeAt(prev - 1);
-    if (lead >= 0xd800 && lead <= 0xdbff) return prev - 1;
-  }
-  return prev;
-}
-
-export function stepForward(text: string, offset: number): number {
-  if (offset >= text.length) return text.length;
-  const code = text.charCodeAt(offset);
-  if (code >= 0xd800 && code <= 0xdbff && offset + 1 < text.length) {
-    const tail = text.charCodeAt(offset + 1);
-    if (tail >= 0xdc00 && tail <= 0xdfff) return offset + 2;
-  }
-  return offset + 1;
-}
-
-function takeRuns(runs: RichRun[], start: number, end: number): RichRun[] {
-  const out: RichRun[] = [];
-  let pos = 0;
-  for (const run of runs) {
-    const from = pos;
-    const to = pos + run.text.length;
-    pos = to;
-    if (to <= start || from >= end || !run.text) continue;
-    const text = run.text.slice(Math.max(0, start - from), Math.max(0, end - from));
-    if (text) out.push(runWith(text, marksOf(run), text.includes("\uFFFC") ? run.image : undefined));
-  }
-  return out;
-}
-
-export function marksAt(runs: RichRun[], offset: number): RichMark {
-  const len = runsText(runs).length;
-  if (len === 0) return marksOf(runs[0]);
-  const at = Math.max(0, Math.min(len, offset));
-  if (at === 0) return marksOf(runs[0]);
-  let pos = 0;
-  for (const run of runs) {
-    const next = pos + run.text.length;
-    if (at > pos && at <= next) return marksOf(run);
-    pos = next;
-  }
-  return marksOf(runs[runs.length - 1]);
-}
-
-export function insertIntoRuns(runs: RichRun[], offset: number, text: string, marks: RichMark): RichRun[] {
-  if (!text) return mergeRuns(runs);
-  const len = runsText(runs).length;
-  const at = Math.max(0, Math.min(len, offset));
-  return mergeRuns([...takeRuns(runs, 0, at), runWith(text, marks), ...takeRuns(runs, at, len)]);
-}
-
-export function deleteInRuns(runs: RichRun[], start: number, end: number): RichRun[] {
-  const len = runsText(runs).length;
-  const from = Math.max(0, Math.min(len, start));
-  const to = Math.max(from, Math.min(len, end));
-  return mergeRuns([...takeRuns(runs, 0, from), ...takeRuns(runs, to, len)]);
-}
-
-export function mapRange(runs: RichRun[], start: number, end: number, update: (marks: RichMark) => RichMark): RichRun[] {
-  const len = runsText(runs).length;
-  const from = Math.max(0, Math.min(len, start));
-  const to = Math.max(from, Math.min(len, end));
-  if (from === to) return mergeRuns(runs);
-  const mid = takeRuns(runs, from, to).map((run) => runWith(run.text, update(marksOf(run)), run.image));
-  return mergeRuns([...takeRuns(runs, 0, from), ...mid, ...takeRuns(runs, to, len)]);
-}
-
-function removeSlots(doc: RichDocument, slots: SlotInfo[]): void {
-  const sorted = [...slots].sort((a, b) => b.index - a.index);
-  for (const slot of sorted) {
-    const block = doc.blocks[slot.block];
-    if (!block) continue;
-    if (block.type === "list" && slot.item !== undefined) {
-      block.items.splice(slot.item, 1);
-      if (block.items.length === 0) doc.blocks.splice(slot.block, 1);
-    } else if (block.type === "paragraph" || block.type === "heading") doc.blocks.splice(slot.block, 1);
-  }
-  if (doc.blocks.length === 0) doc.blocks.push({ type: "paragraph", runs: [{ text: "" }] });
-}
-
-/** Delete the selected range. Flow slots that the range crosses are merged; table cells are cleared in place. */
-export function deleteSelection(doc: RichDocument, selection: RichSelection): RichSelection {
-  const { start, end, collapsed } = rangeOf(selection);
-  if (collapsed) return caret(start.slot, start.offset);
-  const slots = listSlots(doc);
-  const first = slots[start.slot];
-  const last = slots[end.slot];
-  if (!first || !last) return caret(start.slot, start.offset);
-  if (start.slot === end.slot) {
-    setSlotRuns(doc, first, deleteInRuns(slotRuns(doc, first), start.offset, end.offset));
-    return caret(start.slot, start.offset);
-  }
-  const touched = slots.slice(start.slot, end.slot + 1);
-  if (touched.some((slot) => slot.kind === "cell")) {
-    for (const slot of touched) {
-      const len = runsText(slotRuns(doc, slot)).length;
-      const from = slot.index === start.slot ? start.offset : 0;
-      const to = slot.index === end.slot ? end.offset : len;
-      setSlotRuns(doc, slot, deleteInRuns(slotRuns(doc, slot), from, to));
-    }
-    return caret(start.slot, start.offset);
-  }
-  const head = takeRuns(slotRuns(doc, first), 0, start.offset);
-  const tail = takeRuns(slotRuns(doc, last), end.offset, runsText(slotRuns(doc, last)).length);
-  setSlotRuns(doc, first, mergeRuns([...head, ...tail]));
-  removeSlots(doc, touched.slice(1));
-  return caret(first.index, start.offset);
-}
-
-export function deleteBackward(doc: RichDocument, selection: RichSelection): RichSelection {
-  const { start, collapsed } = rangeOf(selection);
-  if (!collapsed) return deleteSelection(doc, selection);
-  const slots = listSlots(doc);
-  const slot = slots[start.slot];
-  if (!slot) return caret(0, 0);
-  if (start.offset > 0) {
-    const text = runsText(slotRuns(doc, slot));
-    const from = stepBackward(text, start.offset);
-    setSlotRuns(doc, slot, deleteInRuns(slotRuns(doc, slot), from, start.offset));
-    return caret(start.slot, from);
-  }
-  const prev = slots[start.slot - 1];
-  if (!prev || slot.kind !== "flow" || prev.kind !== "flow") return caret(start.slot, 0);
-  const prevLen = runsText(slotRuns(doc, prev)).length;
-  setSlotRuns(doc, prev, mergeRuns([...slotRuns(doc, prev), ...slotRuns(doc, slot)]));
-  removeSlots(doc, [slot]);
-  return caret(prev.index, prevLen);
-}
-
-export function deleteForward(doc: RichDocument, selection: RichSelection): RichSelection {
-  const { start, collapsed } = rangeOf(selection);
-  if (!collapsed) return deleteSelection(doc, selection);
-  const slots = listSlots(doc);
-  const slot = slots[start.slot];
-  if (!slot) return caret(0, 0);
-  const text = runsText(slotRuns(doc, slot));
-  if (start.offset < text.length) {
-    const to = stepForward(text, start.offset);
-    setSlotRuns(doc, slot, deleteInRuns(slotRuns(doc, slot), start.offset, to));
-    return caret(start.slot, start.offset);
-  }
-  const next = slots[start.slot + 1];
-  if (!next || slot.kind !== "flow" || next.kind !== "flow") return caret(start.slot, start.offset);
-  setSlotRuns(doc, slot, mergeRuns([...slotRuns(doc, slot), ...slotRuns(doc, next)]));
-  removeSlots(doc, [next]);
-  return caret(start.slot, start.offset);
-}
-
-/** Insert text at the caret. A range is deleted first. `marks` null inherits the marks at the caret. */
-export function insertText(doc: RichDocument, selection: RichSelection, text: string, marks: RichMark | null): RichSelection {
-  const collapsed = rangeOf(selection).collapsed ? selection : deleteSelection(doc, selection);
-  const point = rangeOf(collapsed).start;
-  const slot = listSlots(doc)[point.slot];
-  if (!slot) return caret(0, 0);
-  const used = marks ?? marksAt(slotRuns(doc, slot), point.offset);
-  setSlotRuns(doc, slot, insertIntoRuns(slotRuns(doc, slot), point.offset, text, used));
-  return caret(point.slot, point.offset + text.length);
-}
-
-/** Split a paragraph, heading, or list item at the caret. A table cell gains a newline instead. */
-export function splitBlock(doc: RichDocument, selection: RichSelection): RichSelection {
-  const point = rangeOf(selection).collapsed ? rangeOf(selection).start : deleteSelection(doc, selection).anchor;
-  const slot = listSlots(doc)[point.slot];
-  if (!slot) return caret(0, 0);
-  const runs = slotRuns(doc, slot);
-  if (slot.kind === "cell") {
-    const marks = marksAt(runs, point.offset);
-    setSlotRuns(doc, slot, insertIntoRuns(runs, point.offset, "\n", marks));
-    return caret(point.slot, point.offset + 1);
-  }
-  const len = runsText(runs).length;
-  const head = takeRuns(runs, 0, point.offset);
-  const tail = takeRuns(runs, point.offset, len);
-  setSlotRuns(doc, slot, head);
-  const block = doc.blocks[slot.block];
-  const tailRuns = tail.length > 0 ? tail : [{ text: "" }];
-  if (block?.type === "list" && slot.item !== undefined) {
-    const item = block.items[slot.item];
-    block.items.splice(slot.item + 1, 0, { runs: tailRuns, ...(item ? flowProps(item, false) : {}) });
-    return caret(point.slot + 1, 0);
-  }
-  const props = block && block.type !== "table" && block.type !== "list" ? flowProps(block, false) : {};
-  const created: RichBlock = block?.type === "heading" ? { type: "heading", level: block.level, runs: tailRuns, ...props } : { type: "paragraph", runs: tailRuns, ...props };
-  doc.blocks.splice(slot.block + 1, 0, created);
-  return caret(point.slot + 1, 0);
-}
-
-export function formatRange(doc: RichDocument, selection: RichSelection, update: (marks: RichMark) => RichMark): void {
-  const { start, end, collapsed } = rangeOf(selection);
-  if (collapsed) return;
-  const slots = listSlots(doc);
-  for (let index = start.slot; index <= end.slot; index++) {
-    const slot = slots[index];
-    if (!slot) continue;
-    const len = runsText(slotRuns(doc, slot)).length;
-    const from = index === start.slot ? start.offset : 0;
-    const to = index === end.slot ? end.offset : len;
-    if (from >= to) continue;
-    setSlotRuns(doc, slot, mapRange(slotRuns(doc, slot), from, to, update));
-  }
-}
-
-export function rangeHasMark(doc: RichDocument, selection: RichSelection, mark: BoolMark): boolean {
-  const { start, end, collapsed } = rangeOf(selection);
-  if (collapsed) return false;
-  const slots = listSlots(doc);
-  let saw = false;
-  for (let index = start.slot; index <= end.slot; index++) {
-    const slot = slots[index];
-    if (!slot) continue;
-    const len = runsText(slotRuns(doc, slot)).length;
-    const from = index === start.slot ? start.offset : 0;
-    const to = index === end.slot ? end.offset : len;
-    if (from >= to) continue;
-    let pos = 0;
-    for (const run of slotRuns(doc, slot)) {
-      const next = pos + run.text.length;
-      if (next > from && pos < to && run.text) {
-        saw = true;
-        if (!run[mark]) return false;
-      }
-      pos = next;
-    }
-  }
-  return saw;
-}
-
-const clampLevel = (level: number) => Math.max(1, Math.min(6, level | 0 || 1));
-
-function convertBlock(doc: RichDocument, index: number, type: "paragraph" | "heading" | "list", level: number, ordered: boolean): boolean {
-  const block = doc.blocks[index];
-  if (!block || block.type === "table") return false;
-  if (type === "list") {
-    if (block.type === "list") {
-      block.ordered = ordered;
-      return true;
-    }
-    doc.blocks.splice(index, 1, { type: "list", ordered, items: [{ runs: block.runs, ...flowProps(block) }] });
-    return true;
-  }
-  if (block.type === "list") {
-    const made: RichBlock[] = block.items.map((item) =>
-      type === "heading" ? { type: "heading", level, runs: item.runs, ...flowProps(item) } : { type: "paragraph", runs: item.runs, ...flowProps(item) },
-    );
-    doc.blocks.splice(index, 1, ...(made.length > 0 ? made : [{ type: "paragraph" as const, runs: [{ text: "" }] }]));
-    return true;
-  }
-  const props = flowProps(block);
-  if (type === "heading") doc.blocks.splice(index, 1, { type: "heading", level, runs: block.runs, ...props });
-  else doc.blocks.splice(index, 1, { type: "paragraph", runs: block.runs, ...props });
-  return true;
-}
-
-/** Turn the blocks touched by the selection into paragraphs, headings, or a list. Tables are left as they are. */
-export function setBlockType(doc: RichDocument, selection: RichSelection, type: "paragraph" | "heading" | "list", options: { level?: number; ordered?: boolean }): boolean {
-  const { start, end } = rangeOf(selection);
-  const slots = listSlots(doc);
-  const blocks = new Set<number>();
-  for (let index = start.slot; index <= end.slot; index++) {
-    const slot = slots[index];
-    if (slot) blocks.add(slot.block);
-  }
-  const level = clampLevel(options.level ?? 1);
-  let converted = false;
-  for (const index of [...blocks].sort((a, b) => b - a)) {
-    const block = doc.blocks[index];
-    const ordered = options.ordered ?? (block?.type === "list" ? block.ordered : false);
-    const headingLevel = options.level ?? (block?.type === "heading" ? block.level : 1);
-    if (convertBlock(doc, index, type, clampLevel(headingLevel), ordered)) converted = true;
-  }
-  return converted;
-}
-
-export function insertTable(doc: RichDocument, selection: RichSelection, rows: number, columns: number): RichSelection {
-  const count = (n: number, fallback: number) => Math.max(1, Math.min(20, Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback));
-  const rowCount = count(rows, 2);
-  const columnCount = count(columns, 2);
-  const slots = listSlots(doc);
-  const slot = slots[rangeOf(selection).start.slot] ?? slots[0];
-  const table: RichTable = {
-    type: "table",
-    rows: Array.from({ length: rowCount }, () => ({ cells: Array.from({ length: columnCount }, () => ({ runs: [{ text: "" }] })) })),
-  };
-  const blockIndex = slot?.block ?? 0;
-  const block = doc.blocks[blockIndex];
-  const replace = block?.type === "paragraph" && runsText(block.runs) === "";
-  doc.blocks.splice(replace ? blockIndex : blockIndex + 1, replace ? 1 : 0, table);
-  const placed = listSlots(doc).find((info) => doc.blocks[info.block] === table);
-  return caret(placed?.index ?? 0, 0);
-}
-
-export function editTable(doc: RichDocument, selection: RichSelection, op: "insertRow" | "deleteRow" | "insertColumn" | "deleteColumn", index?: number): { error?: string } {
-  const slot = listSlots(doc)[rangeOf(selection).start.slot];
-  if (!slot || slot.kind !== "cell" || slot.row === undefined || slot.cell === undefined) return { error: "The caret is not in a table." };
-  const block = doc.blocks[slot.block];
-  if (!block || block.type !== "table") return { error: "The caret is not in a table." };
-  const rows = block.rows.length;
-  const columns = block.rows[0]?.cells.length ?? 0;
-  const at = (value: number | undefined, fallback: number, max: number) => Math.max(0, Math.min(max, value === undefined || !Number.isFinite(value) ? fallback : Math.floor(value)));
-  if (op === "insertRow") {
-    const where = at(index, slot.row + 1, rows);
-    block.rows.splice(where, 0, { cells: Array.from({ length: columns }, () => ({ runs: [{ text: "" }] })) });
-    return {};
-  }
-  if (op === "deleteRow") {
-    if (rows <= 1) return { error: "A table needs a row." };
-    block.rows.splice(at(index, slot.row, rows - 1), 1);
-    return {};
-  }
-  if (op === "insertColumn") {
-    const where = at(index, slot.cell + 1, columns);
-    for (const row of block.rows) row.cells.splice(where, 0, { runs: [{ text: "" }] });
-    return {};
-  }
-  if (op === "deleteColumn") {
-    if (columns <= 1) return { error: "A table needs a column." };
-    const where = at(index, slot.cell, columns - 1);
-    for (const row of block.rows) row.cells.splice(where, 1);
-    return {};
-  }
-  return { error: "Unknown table edit." };
-}
+// ---------- marks ----------
 
 const safeColor = (value: unknown): string | undefined => {
   if (typeof value !== "string") return undefined;
@@ -607,6 +77,7 @@ const safeSize = (value: unknown): number | undefined => {
   return size;
 };
 
+/** Marks that are safe to draw: unknown keys, unsafe colors, and odd sizes are dropped. */
 export function sanitizeMarks(value: unknown): RichMark {
   const raw = value && typeof value === "object" ? (value as RichMark) : {};
   const marks: RichMark = {};
@@ -616,14 +87,26 @@ export function sanitizeMarks(value: unknown): RichMark {
   const background = safeColor(raw.background);
   if (family) marks.fontFamily = family;
   if (size) marks.fontSize = size;
-  if (raw.bold) marks.bold = true;
-  if (raw.italic) marks.italic = true;
-  if (raw.underline) marks.underline = true;
-  if (raw.strike) marks.strike = true;
+  for (const key of MARK_BOOL) if (raw[key] === true) marks[key] = true;
   if (color) marks.color = color;
   if (background) marks.background = background;
   return marks;
 }
+
+export function marksOf(run: RichRun | undefined): RichMark {
+  if (!run) return {};
+  const { text: _text, image: _image, ...marks } = run;
+  return sanitizeMarks(marks);
+}
+
+export function runWith(text: string, marks: RichMark, image?: Record<string, unknown>): RichRun {
+  return image ? { text: PICTURE, image, ...sanitizeMarks(marks) } : { text, ...sanitizeMarks(marks) };
+}
+
+const key = (value: unknown) => JSON.stringify(value, value && typeof value === "object" ? Object.keys(value).sort() : undefined);
+const sameMarks = (a: RichMark, b: RichMark) => key(sanitizeMarks(a)) === key(sanitizeMarks(b));
+/** Same marks, and the same picture (or both text). */
+const sameKind = (a: RichRun, b: RichRun | undefined) => !!b && sameMarks(marksOf(a), marksOf(b)) && key(a.image ?? null) === key(b.image ?? null);
 
 /** Apply a format patch. An empty string clears a color, family, or (with font size 0) the size. */
 export function patchMarks(marks: RichMark, patch: RichMark): RichMark {
@@ -634,332 +117,395 @@ export function patchMarks(marks: RichMark, patch: RichMark): RichMark {
       else delete next[key];
     }
   }
-  if ("fontFamily" in patch) {
-    if (patch.fontFamily) next.fontFamily = patch.fontFamily;
-    else delete next.fontFamily;
+  for (const key of ["fontFamily", "fontSize", "color", "background"] as const) {
+    if (!(key in patch)) continue;
+    if (patch[key]) (next as Record<string, unknown>)[key] = patch[key];
+    else delete next[key];
   }
-  if ("fontSize" in patch) {
-    if (patch.fontSize) next.fontSize = patch.fontSize;
-    else delete next.fontSize;
-  }
-  if ("color" in patch) {
-    if (patch.color) next.color = patch.color;
-    else delete next.color;
-  }
-  if ("background" in patch) {
-    if (patch.background) next.background = patch.background;
-    else delete next.background;
-  }
-  return next;
+  return sanitizeMarks(next);
 }
 
-function normalizeImage(value: unknown): RichImage | undefined | null {
-  if (value === undefined) return undefined;
-  if (!value || typeof value !== "object") return null;
-  const raw = value as RichImage;
-  if (typeof raw.media !== "string" || !raw.media || raw.media.length > 200 || raw.media.includes("..") || /[\\<>]/.test(raw.media)) return null;
-  const image: RichImage = { media: raw.media };
-  if (raw.width !== undefined) {
-    if (typeof raw.width !== "number" || !Number.isFinite(raw.width) || raw.width <= 0) return null;
-    image.width = Math.round(raw.width);
+// ---------- runs ----------
+
+/** Join neighbours with the same marks and drop empty runs (an empty slot has no runs). */
+export function mergeRuns(runs: RichRun[]): RichRun[] {
+  const out: RichRun[] = [];
+  for (const run of runs) {
+    if (!run.text) continue;
+    const prev = out[out.length - 1];
+    if (prev && !prev.image && !run.image && sameMarks(marksOf(prev), marksOf(run))) prev.text += run.text;
+    else out.push(runWith(run.text, marksOf(run), run.image));
   }
-  if (raw.height !== undefined) {
-    if (typeof raw.height !== "number" || !Number.isFinite(raw.height) || raw.height <= 0) return null;
-    image.height = Math.round(raw.height);
-  }
-  if (raw.alt !== undefined) {
-    if (typeof raw.alt !== "string" || raw.alt.length > 200) return null;
-    if (raw.alt) image.alt = raw.alt;
-  }
-  return image;
+  return out;
 }
 
-const FLOW_NUMBERS = ["spaceBefore", "spaceAfter", "line", "indentLeft", "indentRight", "indentFirst"] as const;
-
-function normalizeFlow(value: unknown): RichParagraphProps | null {
-  if (!value || typeof value !== "object") return {};
-  const raw = value as RichParagraphProps;
-  const props: RichParagraphProps = {};
-  if (raw.align !== undefined) {
-    if (raw.align !== "left" && raw.align !== "center" && raw.align !== "right" && raw.align !== "justify") return null;
-    props.align = raw.align;
-  }
-  for (const key of FLOW_NUMBERS) {
-    const n = raw[key];
-    if (n === undefined) continue;
-    if (typeof n !== "number" || !Number.isFinite(n)) return null;
-    props[key] = Math.round(n);
-  }
-  if (raw.lineRule !== undefined) {
-    if (raw.lineRule !== "auto" && raw.lineRule !== "exact" && raw.lineRule !== "atLeast") return null;
-    props.lineRule = raw.lineRule;
-  }
-  if (raw.pageBreakBefore) props.pageBreakBefore = true;
-  return props;
+export function runsText(runs: RichRun[]): string {
+  return runs.map((run) => run.text).join("");
 }
 
-const BORDER_SIDES = ["top", "left", "bottom", "right", "insideH", "insideV"] as const;
-
-function normalizeBorder(value: unknown): RichBorder | null {
-  if (!value || typeof value !== "object") return null;
-  const raw = value as RichBorder;
-  const border: RichBorder = {};
-  if (raw.style !== undefined) {
-    if (typeof raw.style !== "string" || !raw.style || raw.style.length > 40) return null;
-    border.style = raw.style;
+function takeRuns(runs: RichRun[], start: number, end: number): RichRun[] {
+  const out: RichRun[] = [];
+  let pos = 0;
+  for (const run of runs) {
+    const from = pos;
+    const to = pos + run.text.length;
+    pos = to;
+    if (to <= start || from >= end || !run.text) continue;
+    const text = run.text.slice(Math.max(0, start - from), Math.max(0, end - from));
+    if (text) out.push(runWith(text, marksOf(run), run.image));
   }
-  if (raw.size !== undefined) {
-    if (typeof raw.size !== "number" || !Number.isFinite(raw.size) || raw.size < 0) return null;
-    border.size = Math.round(raw.size);
-  }
-  if (raw.color !== undefined) {
-    const color = safeColor(raw.color);
-    if (!color) return null;
-    border.color = color;
-  }
-  return border;
+  return out;
 }
 
-function normalizeBorders(value: unknown): RichBorders | undefined | null {
-  if (value === undefined) return undefined;
-  if (!value || typeof value !== "object") return null;
-  const raw = value as RichBorders;
-  const borders: RichBorders = {};
-  for (const side of BORDER_SIDES) {
-    if (raw[side] === undefined) continue;
-    const border = normalizeBorder(raw[side]);
-    if (!border) return null;
-    borders[side] = border;
+/** The marks that text typed at offset takes: those of the character before it (or the first run at the start). */
+export function marksAt(runs: RichRun[], offset: number): RichMark {
+  if (runs.length === 0) return {};
+  const at = Math.max(0, Math.min(runsText(runs).length, offset));
+  if (at === 0) return marksOf(runs[0]);
+  let pos = 0;
+  for (const run of runs) {
+    const next = pos + run.text.length;
+    if (at > pos && at <= next) return marksOf(run);
+    pos = next;
   }
-  return borders;
+  return marksOf(runs[runs.length - 1]);
 }
 
-function normalizeRuns(value: unknown): RichRun[] | null {
-  if (!Array.isArray(value)) return null;
-  const runs: RichRun[] = [];
-  for (const run of value) {
-    if (!run || typeof run !== "object" || typeof (run as RichRun).text !== "string") return null;
-    const image = normalizeImage((run as RichRun).image);
-    if (image === null) return null;
-    runs.push(runWith((run as RichRun).text, sanitizeMarks(run), image));
-  }
-  return mergeRuns(runs);
+export function insertIntoRuns(runs: RichRun[], offset: number, text: string, marks: RichMark): RichRun[] {
+  const len = runsText(runs).length;
+  const at = Math.max(0, Math.min(len, offset));
+  return mergeRuns([...takeRuns(runs, 0, at), runWith(text, marks), ...takeRuns(runs, at, len)]);
 }
 
-function normalizeCell(value: unknown): RichCell | null {
-  if (!value || typeof value !== "object") return null;
-  const raw = value as RichCell;
-  const runs = normalizeRuns(raw.runs);
-  if (!runs) return null;
-  const cell: RichCell = { runs };
-  if (raw.colSpan !== undefined) {
-    if (typeof raw.colSpan !== "number" || !Number.isFinite(raw.colSpan) || raw.colSpan < 1) return null;
-    if (raw.colSpan > 1) cell.colSpan = Math.min(64, Math.floor(raw.colSpan));
-  }
-  if (raw.vMerge !== undefined) {
-    if (raw.vMerge !== "restart" && raw.vMerge !== "continue") return null;
-    cell.vMerge = raw.vMerge;
-  }
-  if (raw.shading !== undefined) {
-    const shading = safeColor(raw.shading);
-    if (!shading) return null;
-    cell.shading = shading;
-  }
-  const borders = normalizeBorders(raw.borders);
-  if (borders === null) return null;
-  if (borders && Object.keys(borders).length > 0) cell.borders = borders;
-  return cell;
+export function deleteInRuns(runs: RichRun[], start: number, end: number): RichRun[] {
+  const len = runsText(runs).length;
+  const from = Math.max(0, Math.min(len, start));
+  const to = Math.max(from, Math.min(len, end));
+  return mergeRuns([...takeRuns(runs, 0, from), ...takeRuns(runs, to, len)]);
 }
 
-function normalizeBlock(value: unknown): RichBlock | null {
-  if (!value || typeof value !== "object") return null;
-  const block = value as RichBlock;
-  if (block.type === "paragraph" || block.type === "heading") {
-    const runs = normalizeRuns(block.runs);
-    const props = normalizeFlow(block);
-    if (!runs || !props) return null;
-    return block.type === "heading" ? { type: "heading", level: clampLevel(block.level), runs, ...props } : { type: "paragraph", runs, ...props };
+export function mapRange(runs: RichRun[], start: number, end: number, update: (marks: RichMark) => RichMark): RichRun[] {
+  const len = runsText(runs).length;
+  const from = Math.max(0, Math.min(len, start));
+  const to = Math.max(from, Math.min(len, end));
+  const mid = takeRuns(runs, from, to).map((run) => runWith(run.text, update(marksOf(run)), run.image));
+  return mergeRuns([...takeRuns(runs, 0, from), ...mid, ...takeRuns(runs, to, len)]);
+}
+
+/** The previous code point boundary (a surrogate pair is one step). */
+export function stepBackward(text: string, offset: number): number {
+  if (offset <= 0) return 0;
+  const prev = offset - 1;
+  const code = text.charCodeAt(prev);
+  if (code >= 0xdc00 && code <= 0xdfff && prev > 0) {
+    const lead = text.charCodeAt(prev - 1);
+    if (lead >= 0xd800 && lead <= 0xdbff) return prev - 1;
   }
-  if (block.type === "list") {
-    if (!Array.isArray(block.items) || block.items.length === 0) return null;
-    const items: RichListItem[] = [];
-    for (const item of block.items) {
-      if (!item || typeof item !== "object") return null;
-      const runs = normalizeRuns((item as RichListItem).runs);
-      const props = normalizeFlow(item);
-      if (!runs || !props) return null;
-      const next: RichListItem = { runs, ...props };
-      const level = (item as RichListItem).level;
-      if (level !== undefined) {
-        if (typeof level !== "number" || !Number.isFinite(level) || level < 0) return null;
-        if (level > 0) next.level = Math.min(8, Math.floor(level));
+  return prev;
+}
+
+/** The next code point boundary. */
+export function stepForward(text: string, offset: number): number {
+  if (offset >= text.length) return text.length;
+  const code = text.charCodeAt(offset);
+  if (code >= 0xd800 && code <= 0xdbff && offset + 1 < text.length) {
+    const tail = text.charCodeAt(offset + 1);
+    if (tail >= 0xdc00 && tail <= 0xdfff) return offset + 2;
+  }
+  return offset + 1;
+}
+
+// ---------- reading the tree ----------
+
+const runOf = (node: TreeNode): Held => {
+  const props = node.props ?? {};
+  if (node.type === "image") return { id: node.id, run: runWith(PICTURE, {}, structuredClone(props)) };
+  return { id: node.id, run: runWith(typeof props.text === "string" ? props.text : "", props as RichMark) };
+};
+const runsIn = (node: TreeNode): Held[] => (node.children ?? []).filter((child) => child.type === "run" || child.type === "image").map(runOf);
+const without = (props: Record<string, unknown> | undefined, ...keys: string[]) => {
+  const out = { ...(props ?? {}) };
+  for (const k of keys) delete out[k];
+  return out;
+};
+const clampLevel = (level: unknown) => Math.max(1, Math.min(6, Number(level) | 0 || 1));
+
+/** The editor's working copy of a rich-text tree (a document-tree snapshot). */
+export function fromTree(tree: TreeNode): Doc {
+  const top: Top[] = (tree.children ?? []).map((node): Top => {
+    if (node.type === "block") {
+      const style = STYLES.includes(node.props?.style as BlockStyle) ? (node.props.style as BlockStyle) : "paragraph";
+      return { kind: "block", id: node.id, style, level: clampLevel(node.props?.level), props: without(node.props, "style", "level"), runs: runsIn(node) };
+    }
+    if (node.type === "table") {
+      const rows = (node.children ?? [])
+        .filter((row) => row.type === "row")
+        .map((row) => ({ id: row.id, cells: (row.children ?? []).filter((cell) => cell.type === "cell").map((cell) => ({ id: cell.id, props: { ...(cell.props ?? {}) }, runs: runsIn(cell) })) }));
+      return { kind: "table", id: node.id, props: { ...(node.props ?? {}) }, rows };
+    }
+    return { kind: "other", id: node.id };
+  });
+  const media = tree.props?.media;
+  return { root: tree.id, top, media: media && typeof media === "object" ? (media as Media) : {} };
+}
+
+// ---------- slots ----------
+
+export function listSlots(doc: Doc): Slot[] {
+  const slots: Slot[] = [];
+  doc.top.forEach((item, top) => {
+    if (item.kind === "block") slots.push({ index: slots.length, top, kind: "flow" });
+    else if (item.kind === "table") item.rows.forEach((row, r) => row.cells.forEach((_, c) => slots.push({ index: slots.length, top, kind: "cell", row: r, cell: c })));
+  });
+  return slots;
+}
+
+function container(doc: Doc, slot: Slot): { runs: Held[]; id?: string } | undefined {
+  const item = doc.top[slot.top];
+  if (item?.kind === "block") return item;
+  if (item?.kind === "table") return item.rows[slot.row ?? 0]?.cells[slot.cell ?? 0];
+  return undefined;
+}
+
+/** The ids of the tree nodes that hold each slot's text (a block without an id is new). */
+export function slotIds(doc: Doc): (string | undefined)[] {
+  return listSlots(doc).map((slot) => container(doc, slot)?.id);
+}
+
+export function slotRuns(doc: Doc, slot: Slot): RichRun[] {
+  return (container(doc, slot)?.runs ?? []).map((held) => held.run);
+}
+
+/** Replace a slot's runs. Runs that keep their text and marks keep their nodes. */
+function setSlotRuns(doc: Doc, slot: Slot, runs: RichRun[]): void {
+  const box = container(doc, slot);
+  if (!box) return;
+  box.runs = mergeRuns(runs).map((run) => ({ run }));
+}
+
+export function plainText(doc: Doc): string {
+  return listSlots(doc)
+    .map((slot) => runsText(slotRuns(doc, slot)))
+    .join("\n");
+}
+
+const slotLength = (doc: Doc, slot: Slot) => runsText(slotRuns(doc, slot)).length;
+
+export function clampPoint(doc: Doc, point: RichPoint): RichPoint {
+  const slots = listSlots(doc);
+  if (slots.length === 0) return { slot: 0, offset: 0 };
+  const slot = Math.max(0, Math.min(slots.length - 1, Number(point?.slot) | 0));
+  return { slot, offset: Math.max(0, Math.min(slotLength(doc, slots[slot] as Slot), Number(point?.offset) | 0)) };
+}
+
+export function clampSelection(doc: Doc, selection: RichSelection): RichSelection {
+  return { anchor: clampPoint(doc, selection.anchor), focus: clampPoint(doc, selection.focus ?? selection.anchor) };
+}
+
+export function caret(slot: number, offset: number): RichSelection {
+  return { anchor: { slot, offset }, focus: { slot, offset } };
+}
+
+export function rangeOf(selection: RichSelection): { start: RichPoint; end: RichPoint; collapsed: boolean } {
+  const { anchor, focus } = selection;
+  const flipped = focus.slot < anchor.slot || (focus.slot === anchor.slot && focus.offset < anchor.offset);
+  const start = flipped ? focus : anchor;
+  const end = flipped ? anchor : focus;
+  return { start, end, collapsed: start.slot === end.slot && start.offset === end.offset };
+}
+
+// ---------- editing (on the working copy) ----------
+
+/** Remove flow slots (text blocks). A document keeps at least one block. */
+function removeFlows(doc: Doc, slots: Slot[]): void {
+  for (const slot of [...slots].sort((a, b) => b.top - a.top)) doc.top.splice(slot.top, 1);
+  if (!doc.top.some((item) => item.kind === "block")) doc.top.push({ kind: "block", style: "paragraph", level: 1, props: {}, runs: [] });
+}
+
+/** Delete the selected range. Text blocks the range crosses are merged; table cells are cleared in place. */
+export function deleteSelection(doc: Doc, selection: RichSelection): RichSelection {
+  const { start, end, collapsed } = rangeOf(selection);
+  if (collapsed) return caret(start.slot, start.offset);
+  const slots = listSlots(doc);
+  const first = slots[start.slot];
+  const last = slots[end.slot];
+  if (!first || !last) return caret(start.slot, start.offset);
+  if (start.slot === end.slot) {
+    setSlotRuns(doc, first, deleteInRuns(slotRuns(doc, first), start.offset, end.offset));
+    return caret(start.slot, start.offset);
+  }
+  const touched = slots.slice(start.slot, end.slot + 1);
+  if (touched.some((slot) => slot.kind === "cell")) {
+    for (const slot of touched) {
+      const from = slot.index === start.slot ? start.offset : 0;
+      const to = slot.index === end.slot ? end.offset : slotLength(doc, slot);
+      setSlotRuns(doc, slot, deleteInRuns(slotRuns(doc, slot), from, to));
+    }
+    return caret(start.slot, start.offset);
+  }
+  const head = takeRuns(slotRuns(doc, first), 0, start.offset);
+  const tail = takeRuns(slotRuns(doc, last), end.offset, slotLength(doc, last));
+  setSlotRuns(doc, first, [...head, ...tail]);
+  removeFlows(doc, touched.slice(1));
+  return caret(first.index, start.offset);
+}
+
+export function deleteBackward(doc: Doc, selection: RichSelection): RichSelection {
+  const { start, collapsed } = rangeOf(selection);
+  if (!collapsed) return deleteSelection(doc, selection);
+  const slots = listSlots(doc);
+  const slot = slots[start.slot];
+  if (!slot) return caret(0, 0);
+  if (start.offset > 0) {
+    const from = stepBackward(runsText(slotRuns(doc, slot)), start.offset);
+    setSlotRuns(doc, slot, deleteInRuns(slotRuns(doc, slot), from, start.offset));
+    return caret(start.slot, from);
+  }
+  const prev = slots[start.slot - 1];
+  if (!prev || slot.kind !== "flow" || prev.kind !== "flow" || prev.top !== slot.top - 1) {
+    // Backspace at the start of a heading or list item first makes it a paragraph, like word processors do.
+    const item = doc.top[slot.top];
+    if (item?.kind === "block" && item.style !== "paragraph") item.style = "paragraph";
+    return caret(start.slot, 0);
+  }
+  const prevLen = slotLength(doc, prev);
+  setSlotRuns(doc, prev, [...slotRuns(doc, prev), ...slotRuns(doc, slot)]);
+  removeFlows(doc, [slot]);
+  return caret(prev.index, prevLen);
+}
+
+export function deleteForward(doc: Doc, selection: RichSelection): RichSelection {
+  const { start, collapsed } = rangeOf(selection);
+  if (!collapsed) return deleteSelection(doc, selection);
+  const slots = listSlots(doc);
+  const slot = slots[start.slot];
+  if (!slot) return caret(0, 0);
+  const text = runsText(slotRuns(doc, slot));
+  if (start.offset < text.length) {
+    setSlotRuns(doc, slot, deleteInRuns(slotRuns(doc, slot), start.offset, stepForward(text, start.offset)));
+    return caret(start.slot, start.offset);
+  }
+  const next = slots[start.slot + 1];
+  if (!next || slot.kind !== "flow" || next.kind !== "flow" || next.top !== slot.top + 1) return caret(start.slot, start.offset);
+  setSlotRuns(doc, slot, [...slotRuns(doc, slot), ...slotRuns(doc, next)]);
+  removeFlows(doc, [next]);
+  return caret(start.slot, start.offset);
+}
+
+/** Insert text (no newlines) at the caret. A range is deleted first. `marks` null takes the marks at the caret. */
+export function insertText(doc: Doc, selection: RichSelection, text: string, marks: RichMark | null): RichSelection {
+  const point = rangeOf(rangeOf(selection).collapsed ? selection : deleteSelection(doc, selection)).start;
+  const slot = listSlots(doc)[point.slot];
+  if (!slot || !text) return caret(point.slot, point.offset);
+  const used = marks ?? marksAt(slotRuns(doc, slot), point.offset);
+  setSlotRuns(doc, slot, insertIntoRuns(slotRuns(doc, slot), point.offset, text, used));
+  return caret(point.slot, point.offset + text.length);
+}
+
+/** Split a text block at the caret; the new block keeps its style. A table cell gains a line break instead. */
+export function splitBlock(doc: Doc, selection: RichSelection): RichSelection {
+  const point = rangeOf(rangeOf(selection).collapsed ? selection : deleteSelection(doc, selection)).start;
+  const slot = listSlots(doc)[point.slot];
+  if (!slot) return caret(0, 0);
+  const runs = slotRuns(doc, slot);
+  if (slot.kind === "cell") {
+    setSlotRuns(doc, slot, insertIntoRuns(runs, point.offset, "\n", marksAt(runs, point.offset)));
+    return caret(point.slot, point.offset + 1);
+  }
+  const item = doc.top[slot.top] as Extract<Top, { kind: "block" }>;
+  // Enter on an empty list item ends the list, like word processors do.
+  if (runs.length === 0 && (item.style === "bullet" || item.style === "number")) {
+    item.style = "paragraph";
+    return caret(point.slot, 0);
+  }
+  const tail = takeRuns(runs, point.offset, runsText(runs).length);
+  setSlotRuns(doc, slot, takeRuns(runs, 0, point.offset));
+  // The new block keeps the paragraph's layout (alignment, spacing, indents), not a page break before it.
+  doc.top.splice(slot.top + 1, 0, { kind: "block", style: item.style, level: item.level, props: without(item.props, "pageBreakBefore"), runs: mergeRuns(tail).map((run) => ({ run })) });
+  return caret(point.slot + 1, 0);
+}
+
+export function formatRange(doc: Doc, selection: RichSelection, update: (marks: RichMark) => RichMark): void {
+  const { start, end, collapsed } = rangeOf(selection);
+  if (collapsed) return;
+  const slots = listSlots(doc);
+  for (let index = start.slot; index <= end.slot; index++) {
+    const slot = slots[index];
+    if (!slot) continue;
+    const from = index === start.slot ? start.offset : 0;
+    const to = index === end.slot ? end.offset : slotLength(doc, slot);
+    if (from < to) setSlotRuns(doc, slot, mapRange(slotRuns(doc, slot), from, to, update));
+  }
+}
+
+/** Whether every selected character has the mark. */
+export function rangeHasMark(doc: Doc, selection: RichSelection, mark: BoolMark): boolean {
+  const { start, end, collapsed } = rangeOf(selection);
+  if (collapsed) return false;
+  const slots = listSlots(doc);
+  let saw = false;
+  for (let index = start.slot; index <= end.slot; index++) {
+    const slot = slots[index];
+    if (!slot) continue;
+    const from = index === start.slot ? start.offset : 0;
+    const to = index === end.slot ? end.offset : slotLength(doc, slot);
+    let pos = 0;
+    for (const run of slotRuns(doc, slot)) {
+      const next = pos + run.text.length;
+      if (next > from && pos < to && run.text) {
+        saw = true;
+        if (!run[mark]) return false;
       }
-      items.push(next);
+      pos = next;
     }
-    return { type: "list", ordered: !!block.ordered, items };
   }
-  if (block.type === "table") {
-    if (!Array.isArray(block.rows) || block.rows.length === 0) return null;
-    const rows: { cells: RichCell[] }[] = [];
-    for (const row of block.rows) {
-      if (!row || !Array.isArray(row.cells) || row.cells.length === 0) return null;
-      const cells: RichCell[] = [];
-      for (const cell of row.cells) {
-        const parsed = normalizeCell(cell);
-        if (!parsed) return null;
-        cells.push(parsed);
-      }
-      rows.push({ cells });
+  return saw;
+}
+
+// ---------- writing back ----------
+
+const runNode = (run: RichRun) => (run.image ? { type: "image", props: { ...run.image } } : { type: "run", props: { ...marksOf(run), text: run.text } });
+
+function runOps(parent: string, before: Held[], after: Held[], ops: TreeOp[]): void {
+  const old = before.filter((held) => held.run.text !== "");
+  if (old.length === after.length && old.every((held, i) => sameKind(held.run, after[i]?.run))) {
+    old.forEach((held, i) => {
+      const text = after[i]?.run.text ?? "";
+      if (held.id && held.run.text !== text) ops.push({ op: "update", id: held.id, props: { text } });
+    });
+    if (old.every((held) => held.id)) return;
+  }
+  for (const held of before) if (held.id) ops.push({ op: "remove", id: held.id });
+  after.forEach((held, index) => ops.push({ op: "insert", parent, index, node: runNode(held.run) }));
+}
+
+const blockNode = (item: Extract<Top, { kind: "block" }>) => ({
+  type: "block",
+  props: { ...item.props, style: item.style, ...(item.style === "heading" ? { level: item.level } : {}) },
+  children: item.runs.map((held) => runNode(held.run)),
+});
+
+/** The document-tree operations that turn `before` into `after` (both working copies of the same tree). */
+export function diff(before: Doc, after: Doc): TreeOp[] {
+  const ops: TreeOp[] = [];
+  const kept = new Set(after.top.map((item) => item.id).filter(Boolean));
+  for (const item of before.top) if (item.id && !kept.has(item.id)) ops.push({ op: "remove", id: item.id });
+  const old = new Map(before.top.map((item) => [item.id, item]));
+  after.top.forEach((item, index) => {
+    if (item.kind === "block" && !item.id) return ops.push({ op: "insert", parent: after.root, index, node: blockNode(item) });
+    const was = old.get(item.id);
+    if (item.kind === "block" && was?.kind === "block") {
+      if (was.style !== item.style || (item.style === "heading" && was.level !== item.level)) ops.push({ op: "update", id: item.id as string, props: { style: item.style, level: item.level } });
+      runOps(item.id as string, was.runs, item.runs, ops);
+    } else if (item.kind === "table" && was?.kind === "table") {
+      item.rows.forEach((row, r) => row.cells.forEach((cell, c) => runOps(cell.id, was.rows[r]?.cells[c]?.runs ?? [], cell.runs, ops)));
     }
-    const table: RichTable = { type: "table", rows };
-    const borders = normalizeBorders(block.borders);
-    if (borders === null) return null;
-    if (borders && Object.keys(borders).length > 0) table.borders = borders;
-    if (block.width !== undefined) {
-      if (typeof block.width !== "number" || !Number.isFinite(block.width) || block.width < 0) return null;
-      if (block.width > 0) table.width = Math.round(block.width);
-    }
-    return table;
-  }
-  return null;
+    return undefined;
+  });
+  return ops;
 }
 
-const PAGE_NUMBERS = ["width", "height", "marginTop", "marginRight", "marginBottom", "marginLeft", "marginHeader", "marginFooter"] as const;
-
-function normalizePage(value: unknown): RichPageSetup | undefined | null {
-  if (value === undefined) return undefined;
-  if (!value || typeof value !== "object") return null;
-  const raw = value as RichPageSetup;
-  const page: RichPageSetup = {};
-  for (const key of PAGE_NUMBERS) {
-    const n = raw[key];
-    if (n === undefined) continue;
-    if (typeof n !== "number" || !Number.isFinite(n)) return null;
-    page[key] = Math.round(n);
-  }
-  if (raw.orient !== undefined) {
-    if (raw.orient !== "portrait" && raw.orient !== "landscape") return null;
-    page.orient = raw.orient;
-  }
-  return page;
-}
-
-function normalizeStory(value: unknown): RichStory | null {
-  if (!value || typeof value !== "object" || !Array.isArray((value as RichStory).blocks)) return null;
-  const blocks: RichBlock[] = [];
-  for (const block of (value as RichStory).blocks) {
-    const parsed = normalizeBlock(block);
-    if (!parsed) return null;
-    blocks.push(parsed);
-  }
-  const story: RichStory = { blocks: blocks.length > 0 ? blocks : [{ type: "paragraph", runs: [{ text: "" }] }] };
-  const kind = (value as RichStory).kind;
-  if (kind !== undefined) {
-    if (kind !== "default" && kind !== "first" && kind !== "even") return null;
-    story.kind = kind;
-  }
-  return story;
-}
-
-function normalizeStories(value: unknown): RichStory[] | undefined | null {
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value)) return null;
-  const stories: RichStory[] = [];
-  for (const story of value) {
-    const parsed = normalizeStory(story);
-    if (!parsed) return null;
-    stories.push(parsed);
-  }
-  return stories;
-}
-
-function normalizeMedia(value: unknown): Record<string, RichMedia> | undefined | null {
-  if (value === undefined) return undefined;
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const media: Record<string, RichMedia> = {};
-  for (const [key, raw] of Object.entries(value)) {
-    if (!key || key.length > 200 || key.includes("..") || key.startsWith("/") || /[\\<>]/.test(key)) return null;
-    if (!raw || typeof raw !== "object" || typeof (raw as RichMedia).contentType !== "string" || typeof (raw as RichMedia).data !== "string") return null;
-    const contentType = (raw as RichMedia).contentType.trim();
-    if (!contentType || contentType.length > 120 || /[\s;]/.test(contentType)) return null;
-    media[key] = { contentType, data: (raw as RichMedia).data };
-  }
-  return media;
-}
-
-function normalizeParts(value: unknown): Record<string, RichPart> | undefined | null {
-  if (value === undefined) return undefined;
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const parts: Record<string, RichPart> = {};
-  for (const [key, raw] of Object.entries(value)) {
-    if (!key || key.length > 240 || key.includes("..") || key.startsWith("/") || /[\\<>]/.test(key)) return null;
-    if (!raw || typeof raw !== "object" || typeof (raw as RichPart).data !== "string") return null;
-    const encoding = (raw as RichPart).encoding;
-    if (encoding !== "utf8" && encoding !== "base64") return null;
-    const part: RichPart = { data: (raw as RichPart).data, encoding };
-    const contentType = (raw as RichPart).contentType;
-    if (contentType !== undefined) {
-      if (typeof contentType !== "string" || !contentType.trim() || contentType.length > 160) return null;
-      part.contentType = contentType.trim();
-    }
-    parts[key] = part;
-  }
-  return parts;
-}
-
-function normalizeRels(value: unknown): RichRel[] | undefined | null {
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value)) return null;
-  const rels: RichRel[] = [];
-  for (const raw of value) {
-    if (!raw || typeof raw !== "object") return null;
-    const rel = raw as RichRel;
-    if (typeof rel.id !== "string" || !rel.id || typeof rel.type !== "string" || !rel.type || typeof rel.target !== "string" || !rel.target) return null;
-    const next: RichRel = { id: rel.id, type: rel.type, target: rel.target };
-    if (rel.targetMode !== undefined) {
-      if (typeof rel.targetMode !== "string" || !rel.targetMode) return null;
-      next.targetMode = rel.targetMode;
-    }
-    rels.push(next);
-  }
-  return rels;
-}
-
-/** Accept a document snapshot, or null when it is not one. Word fields (images, merges, headers, page setup, preserved parts) stay. */
-export function normalizeDocument(value: unknown): RichDocument | null {
-  if (!value || typeof value !== "object" || !Array.isArray((value as RichDocument).blocks)) return null;
-  const raw = value as RichDocument;
-  const blocks: RichBlock[] = [];
-  for (const block of raw.blocks) {
-    const parsed = normalizeBlock(block);
-    if (!parsed) return null;
-    blocks.push(parsed);
-  }
-  if (blocks.length === 0) return null;
-  const doc: RichDocument = { blocks };
-  const headers = normalizeStories(raw.headers);
-  if (headers === null) return null;
-  if (headers && headers.length > 0) doc.headers = headers;
-  const footers = normalizeStories(raw.footers);
-  if (footers === null) return null;
-  if (footers && footers.length > 0) doc.footers = footers;
-  const page = normalizePage(raw.page);
-  if (page === null) return null;
-  if (page && Object.keys(page).length > 0) doc.page = page;
-  const media = normalizeMedia(raw.media);
-  if (media === null) return null;
-  if (media && Object.keys(media).length > 0) doc.media = media;
-  const preservedParts = normalizeParts(raw.preservedParts);
-  if (preservedParts === null) return null;
-  if (preservedParts && Object.keys(preservedParts).length > 0) doc.preservedParts = preservedParts;
-  const preservedRels = normalizeRels(raw.preservedRels);
-  if (preservedRels === null) return null;
-  if (preservedRels && preservedRels.length > 0) doc.preservedRels = preservedRels;
-  const preservedPackageRels = normalizeRels(raw.preservedPackageRels);
-  if (preservedPackageRels === null) return null;
-  if (preservedPackageRels && preservedPackageRels.length > 0) doc.preservedPackageRels = preservedPackageRels;
-  return doc;
-}
+// ---------- drawing ----------
 
 const cssFamily = (value: string) =>
   value
@@ -982,78 +528,96 @@ function runStyle(run: RichRun): string {
   return bits.join("; ");
 }
 
-function blockStyle(props: RichParagraphProps): string {
-  if (!props.align || props.align === "left") return "";
-  return `text-align: ${props.align === "justify" ? "justify" : props.align}`;
+const IMAGE_TYPES = /^image\/(png|jpeg|gif|bmp|webp)$/;
+const EMU_PER_PX = 9525;
+const TWIP_PER_PX = 15;
+
+/** A picture's data: URL from the document's media, or "" when it is missing or not a safe image. */
+function pictureSrc(media: Media, image: Record<string, unknown>): string {
+  const file = typeof image.media === "string" ? media[image.media] : undefined;
+  const type = typeof file?.contentType === "string" ? file.contentType : "";
+  const data = typeof file?.data === "string" ? file.data.replace(/\s+/g, "") : "";
+  return IMAGE_TYPES.test(type) && /^[A-Za-z0-9+/]+=*$/.test(data) ? `data:${type};base64,${data}` : "";
 }
 
-function runNodes(runs: RichRun[], media: RichDocument["media"]): UiNode[] {
-  const nodes: UiNode[] = [];
-  for (const run of runs) {
+function textNode(doc: Doc, tag: string, attrs: Record<string, string>, runs: Held[]): UiNode {
+  const children: UiNode[] = [];
+  for (const { run } of runs) {
     if (run.image) {
-      const file = media?.[run.image.media];
-      const attrs: Record<string, string> = { alt: run.image.alt ?? "" };
-      if (file) attrs.src = `data:${file.contentType};base64,${file.data}`;
-      if (run.image.width) attrs.width = String(Math.max(1, Math.round((run.image.width / 914400) * 96)));
-      if (run.image.height) attrs.height = String(Math.max(1, Math.round((run.image.height / 914400) * 96)));
-      nodes.push({ tag: "img", attrs });
+      const px = (v: unknown) => (typeof v === "number" && v > 0 ? String(Math.round(v / EMU_PER_PX)) : "");
+      const img: Record<string, string> = { "data-char": PICTURE, alt: typeof run.image.alt === "string" ? run.image.alt : "" };
+      const src = pictureSrc(doc.media, run.image);
+      if (src) img.src = src;
+      if (px(run.image.width)) img.width = px(run.image.width);
+      if (px(run.image.height)) img.height = px(run.image.height);
+      children.push({ tag: "img", attrs: img });
+      continue;
     }
     const style = runStyle(run);
-    const visible = run.image ? run.text.replaceAll("\uFFFC", "") : run.text;
-    const parts = visible.split("\n");
-    parts.forEach((part, index) => {
-      if (index > 0) nodes.push({ tag: "br" });
-      if (!part) return;
-      nodes.push(style ? { tag: "span", attrs: { style }, text: part } : { tag: "span", text: part });
+    run.text.split("\n").forEach((part, index) => {
+      if (index > 0) children.push({ tag: "br", attrs: { "data-char": "\n" } });
+      if (part) children.push(style ? { tag: "span", attrs: { style }, text: part } : { tag: "span", text: part });
     });
   }
-  return nodes;
+  // A trailing line break needs a second <br> to show its empty line, and an empty slot one to have a height.
+  const last = children[children.length - 1];
+  if (!last || last.attrs?.["data-char"] === "\n") children.push({ tag: "br" });
+  return { tag, attrs, children };
 }
 
-function textBlock(tag: string, attrs: Record<string, string>, runs: RichRun[], props: RichParagraphProps, media: RichDocument["media"]): UiNode {
-  const style = blockStyle(props);
-  const next = style ? { ...attrs, style: attrs.style ? `${attrs.style}; ${style}` : style } : attrs;
-  const children = runNodes(runs, media);
-  return { tag, attrs: next, children: children.length > 0 ? children : [{ tag: "br" }] };
+/** CSS for a block's layout props: alignment, spacing, and indents (twips). */
+function layoutStyle(props: Record<string, unknown>): string {
+  const bits: string[] = [];
+  const twips = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v / TWIP_PER_PX) : null);
+  if (["left", "center", "right", "justify"].includes(props.align as string)) bits.push(`text-align: ${props.align}`);
+  const pairs: [string, string][] = [["spaceBefore", "margin-top"], ["spaceAfter", "margin-bottom"], ["indentLeft", "margin-left"], ["indentRight", "margin-right"], ["indentFirst", "text-indent"]];
+  for (const [prop, css] of pairs) {
+    const px = twips(props[prop]);
+    if (px !== null) bits.push(`${css}: ${px}px`);
+  }
+  if (typeof props.listLevel === "number" && props.listLevel > 0) bits.push(`margin-left: ${Math.min(9, props.listLevel) * 24}px`);
+  return bits.join("; ");
 }
 
-/** The element tree both ui adapters draw. Slots carry data-slot so a caret maps back onto the document. */
-export function renderDocument(doc: RichDocument, placeholder: string): UiNode[] {
+const withStyle = (attrs: Record<string, string>, style: string) => (style ? { ...attrs, style } : attrs);
+
+function shade(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const hex = value.startsWith("#") ? value : `#${value}`;
+  return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex) ? hex : "";
+}
+
+/** The element tree both ui adapters draw. Each slot carries data-slot so a caret maps back onto the document. */
+export function render(doc: Doc, placeholder: string): UiNode[] {
   let slot = 0;
-  const media = doc.media;
-  return doc.blocks.map((block, blockIndex) => {
-    const blockAttr = { "data-block": String(blockIndex) };
-    if (block.type === "paragraph" || block.type === "heading") {
-      const attrs: Record<string, string> = { ...blockAttr, "data-slot": String(slot++) };
-      if (placeholder && doc.blocks.length === 1 && block.type === "paragraph" && runsText(block.runs) === "") attrs["data-placeholder"] = placeholder;
-      return textBlock(block.type === "heading" ? `h${clampLevel(block.level)}` : "p", attrs, block.runs, block, media);
+  const out: UiNode[] = [];
+  let list: UiNode | null = null;
+  const empty = plainText(doc) === "" && doc.top.filter((item) => item.kind !== "other").length === 1;
+  for (const item of doc.top) {
+    if (item.kind === "block" && (item.style === "bullet" || item.style === "number")) {
+      const tag = item.style === "bullet" ? "ul" : "ol";
+      if (!list || list.tag !== tag) out.push((list = { tag, children: [] }));
+      (list.children as UiNode[]).push(textNode(doc, "li", withStyle({ "data-slot": String(slot++) }, layoutStyle(item.props)), item.runs));
+      continue;
     }
-    if (block.type === "list") {
-      return {
-        tag: block.ordered ? "ol" : "ul",
-        attrs: blockAttr,
-        children: block.items.map((item) => textBlock("li", { "data-slot": String(slot++) }, item.runs, item, media)),
-      };
+    list = null;
+    if (item.kind === "block") {
+      const attrs: Record<string, string> = { "data-slot": String(slot++) };
+      if (placeholder && empty) attrs["data-placeholder"] = placeholder;
+      out.push(textNode(doc, item.style === "heading" ? `h${item.level}` : "p", withStyle(attrs, layoutStyle(item.props)), item.runs));
+    } else if (item.kind === "table") {
+      const rows = item.rows.map((row) => ({
+        tag: "tr",
+        children: row.cells.map((cell) => {
+          const attrs: Record<string, string> = { "data-slot": String(slot++) };
+          const span = Number(cell.props.colSpan);
+          if (Number.isInteger(span) && span > 1) attrs.colspan = String(Math.min(span, 63));
+          const bits = [cell.props.vMerge === "continue" ? "border-top-color: transparent" : "", shade(cell.props.shading) ? `background-color: ${shade(cell.props.shading)}` : ""].filter(Boolean);
+          return textNode(doc, "td", withStyle(attrs, bits.join("; ")), cell.runs);
+        }),
+      }));
+      out.push({ tag: "table", children: [{ tag: "tbody", children: rows }] });
     }
-    return {
-      tag: "table",
-      attrs: blockAttr,
-      children: [
-        {
-          tag: "tbody",
-          children: block.rows.map((row, rowIndex) => ({
-            tag: "tr",
-            attrs: { "data-row": String(rowIndex) },
-            children: row.cells.map((cell) => {
-              const attrs: Record<string, string> = { "data-slot": String(slot++) };
-              if (cell.colSpan && cell.colSpan > 1) attrs.colspan = String(cell.colSpan);
-              if (cell.vMerge) attrs["data-vmerge"] = cell.vMerge;
-              if (cell.shading) attrs.style = `background-color: ${cell.shading}`;
-              return textBlock("td", attrs, cell.runs, {}, media);
-            }),
-          })),
-        },
-      ],
-    };
-  });
+  }
+  return out;
 }

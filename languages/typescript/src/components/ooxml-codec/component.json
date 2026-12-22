@@ -3,22 +3,16 @@
   "class": "OoxmlCodec",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "Reads and writes a .docx (OOXML WordprocessingML) as a rich-text document. decodeDocx unpacks the ZIP and parses word/document.xml, styles, numbering, headers, footers, and media into paragraphs, headings, lists, tables, images, and page setup. encodeDocx writes that document back to a .docx. Parts this codec does not edit (comments, footnotes, themes, custom XML, and the relationships that point at them) stay in preservedParts and are written again, so a round trip keeps them. There is no network and no native addon, so a single HTML file can open and save a .docx from file://.",
+  "description": "Reads and writes Word's .docx format (OOXML WordprocessingML) as a rich-text tree for a document-tree. It works on the package's files, so it pairs with zip-codec: unpack a .docx, decode its files, and load the tree into a document-tree; get the tree, encode it, and pack the files. The tree is the rich-text-editor's (block, table > row > cell, run) plus image nodes, paragraph layout, cell merges and shading, and on the root the page setup, headers, footers, and images. Parts it does not edit (comments, footnotes, themes, custom XML, and the relationships to them) ride on the root and are written again, so a round trip keeps them.",
   "platform": "any",
-  "properties": {
-    "maxBytes": {
-      "type": "number",
-      "description": "Largest .docx accepted, compressed or uncompressed, in bytes.",
-      "default": 67108864
-    }
-  },
+  "properties": {},
   "actions": {
-    "decodeDocx": {
-      "description": "Parse a .docx into a rich-text document. Bytes are a Uint8Array, an ArrayBuffer, a list of byte values, or base64.",
+    "decode": {
+      "description": "Turn a .docx package's files into a tree. files is zip-codec's unpack answer: a record of name to bytes, or the list of { name, data }.",
       "payload": {
-        "bytes": {
-          "type": "ByteSource",
-          "description": "The bytes.",
+        "files": {
+          "type": "Record<string, ByteSource> | { name: string; data: ByteSource; }[]",
+          "description": "The files.",
           "required": true
         },
         "reply": {
@@ -27,9 +21,9 @@
         }
       },
       "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "Paragraphs, headings, lists, tables, images, headers, footers, page setup, and preserved parts."
+        "tree": {
+          "type": "NewNode",
+          "description": "The document, for document-tree's load."
         },
         "error": {
           "type": "string",
@@ -37,12 +31,12 @@
         }
       }
     },
-    "encodeDocx": {
-      "description": "Serialize a rich-text document into a .docx package.",
+    "encode": {
+      "description": "Turn a tree (document-tree's get, or a listener's onChanged) into a .docx package's files, for zip-codec's pack.",
       "payload": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The document.",
+        "tree": {
+          "type": "NewNode | TreeNode",
+          "description": "The tree.",
           "required": true
         },
         "reply": {
@@ -51,9 +45,9 @@
         }
       },
       "replies": {
-        "bytes": {
-          "type": "Uint8Array",
-          "description": "The .docx file."
+        "files": {
+          "type": "Record<string, Uint8Array>",
+          "description": "The package's files by name."
         },
         "error": {
           "type": "string",

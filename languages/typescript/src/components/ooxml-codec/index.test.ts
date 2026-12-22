@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createTestProgram } from "../../framework/testing.js";
-import { normalizeDocument, type RichDocument, type RichTable } from "../rich-text-editor/model.js";
+import { normalizeDocument, type RichDocument, type RichTable } from "./document.js";
+import { fromTree, toTree } from "./tree.js";
+import type { NewNode } from "../document-tree/index.js";
 import { packZip, unpackZip } from "../zip-codec/zip.js";
 import { OoxmlCodec } from "./index.js";
 
@@ -13,18 +15,23 @@ const program = () => createTestProgram([{ id: "doc", components: [{ key: "codec
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
+// The tests speak the codec's document; the component speaks trees and package files (zip-codec packs them).
 async function encode(document: RichDocument): Promise<{ bytes?: Uint8Array; error?: string }> {
   const t = program();
-  await t.request(CODEC, "encodeDocx", { document, reply: t.replyTo("out") });
+  await t.request(CODEC, "encode", { tree: toTree(document), reply: t.replyTo("out") });
   const payload = t.payloads("out")[0] ?? {};
-  return { bytes: payload.bytes as Uint8Array | undefined, error: payload.error as string | undefined };
+  const files = payload.files as Record<string, Uint8Array> | undefined;
+  return { bytes: files ? packZip(Object.entries(files).map(([name, data]) => ({ name, data }))) : undefined, error: payload.error as string | undefined };
 }
 
 async function decode(bytes: Uint8Array): Promise<{ document?: RichDocument; error?: string }> {
+  const unpacked = unpackZip(bytes, 64 * 1024 * 1024);
+  if ("error" in unpacked) return { error: unpacked.error };
   const t = program();
-  await t.request(CODEC, "decodeDocx", { bytes, reply: t.replyTo("out") });
+  await t.request(CODEC, "decode", { files: unpacked.files, reply: t.replyTo("out") });
   const payload = t.payloads("out")[0] ?? {};
-  return { document: payload.document as RichDocument | undefined, error: payload.error as string | undefined };
+  const tree = payload.tree as NewNode | undefined;
+  return { document: tree ? (fromTree(tree) ?? undefined) : undefined, error: payload.error as string | undefined };
 }
 
 function runsOf(document: RichDocument, block: number): { text: string; bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; color?: string; background?: string; fontFamily?: string; fontSize?: number }[] {
@@ -287,6 +294,34 @@ test("ooxml-codec: rejects a bad package, a document without a body, and a missi
   assert.match(missing.error ?? "", /document\.xml/);
   const broken = await encode({ blocks: [{ type: "paragraph", runs: [{ text: "x", image: { media: "word/media/missing.png" } }] }] });
   assert.match(broken.error ?? "", /missing\.png/);
-  const snapshot = await encode({ blocks: [] });
-  assert.match(snapshot.error ?? "", /snapshot/);
+  const t = program();
+  await t.request(CODEC, "encode", { tree: { type: "doc" }, reply: t.replyTo("bad") });
+  assert.match(String(t.payloads("bad")[0]?.error), /not a rich-text document/);
+});
+
+test("ooxml-codec: a .docx opens into a document-tree through zip-codec, is typed into, and saves back", async () => {
+  const { DocumentTree } = await import("../document-tree/index.js");
+  const { ZipCodec } = await import("../zip-codec/index.js");
+  const source = await encode({ blocks: [{ type: "paragraph", align: "center", runs: [{ text: "안녕", bold: true }] }] });
+  assert.ok(source.bytes);
+  const t = createTestProgram([
+    { id: "doc", components: [{ key: "codec", type: OoxmlCodec }, { key: "zip", type: ZipCodec }, { key: "document", type: DocumentTree }] },
+  ]);
+  const ZIP = { thing: "doc", component: "zip" };
+  const DOC = { thing: "doc", component: "document" };
+  await t.request(ZIP, "unpack", { bytes: source.bytes, reply: t.replyTo("unpacked") });
+  await t.request(CODEC, "decode", { files: t.payloads("unpacked")[0]?.files, reply: t.replyTo("decoded") });
+  const tree = t.payloads("decoded")[0]?.tree as NewNode;
+  assert.deepEqual(tree.children?.[0]?.props, { style: "paragraph", align: "center" });
+  await t.request(DOC, "load", { tree });
+  await t.request(DOC, "get", { reply: t.replyTo("got") });
+  const loaded = t.payloads("got")[0]?.node as { children: { children: { id: string }[] }[] };
+  const run = loaded.children[0]?.children[0]?.id as string;
+  await t.request(DOC, "apply", { ops: [{ op: "update", id: run, props: { text: "안녕하세요" } }] });
+  await t.request(DOC, "get", { reply: t.replyTo("edited") });
+  await t.request(CODEC, "encode", { tree: t.payloads("edited")[0]?.node, reply: t.replyTo("encoded") });
+  await t.request(ZIP, "pack", { entries: t.payloads("encoded")[0]?.files, reply: t.replyTo("packed") });
+  const back = await decode(t.payloads("packed")[0]?.bytes as Uint8Array);
+  assert.deepEqual(runsOf(back.document as RichDocument, 0).map((r) => [r.text, r.bold]), [["안녕하세요", true]]);
+  assert.deepEqual(t.errors, []);
 });

@@ -1,49 +1,52 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Component, type Reply } from "../../framework/component.js";
 import { type ByteSource, decodeBytes } from "../../framework/bytes.js";
-import type { RichDocument } from "../rich-text-editor/model.js";
+import type { NewNode, TreeNode } from "../document-tree/index.js";
 import { decodeDocx, encodeDocx } from "./ooxml.js";
-
-export type { RichDocument };
+import { fromTree, toTree } from "./tree.js";
 
 /**
- * Reads and writes a .docx (OOXML WordprocessingML) as a rich-text document.
- * decodeDocx unpacks the ZIP and parses word/document.xml, styles, numbering, headers, footers,
- * and media into paragraphs, headings, lists, tables, images, and page setup. encodeDocx writes
- * that document back to a .docx. Parts this codec does not edit (comments, footnotes, themes,
- * custom XML, and the relationships that point at them) stay in preservedParts and are written
- * again, so a round trip keeps them. There is no network and no native addon, so a single HTML
- * file can open and save a .docx from file://.
+ * Reads and writes Word's .docx format (OOXML WordprocessingML) as a rich-text tree for a document-tree.
+ * It works on the package's files, so it pairs with zip-codec: unpack a .docx, decode its files, and load the
+ * tree into a document-tree; get the tree, encode it, and pack the files. The tree is the rich-text-editor's
+ * (block, table > row > cell, run) plus image nodes, paragraph layout, cell merges and shading, and on the root
+ * the page setup, headers, footers, and images. Parts it does not edit (comments, footnotes, themes, custom XML,
+ * and the relationships to them) ride on the root and are written again, so a round trip keeps them.
  *
  * @tags file, document
  */
 export class OoxmlCodec extends Component {
-  /** Largest .docx accepted, compressed or uncompressed, in bytes. */
-  maxBytes = 64 * 1024 * 1024;
-
   /**
-   * Parse a .docx into a rich-text document. Bytes are a Uint8Array, an ArrayBuffer, a list of byte values, or base64.
-   * @replies document: RichDocument - Paragraphs, headings, lists, tables, images, headers, footers, page setup, and preserved parts.
+   * Turn a .docx package's files into a tree. files is zip-codec's unpack answer: a record of name to bytes,
+   * or the list of { name, data }.
+   * @replies tree: NewNode - The document, for document-tree's load.
    * @replies error: string - Why it failed.
    */
-  decodeDocx({ bytes, reply }: { bytes: ByteSource; reply?: Reply }): void {
-    const data = decodeBytes(bytes);
-    if (!data) return this.reply(reply, { error: "The document needs bytes." });
-    const result = decodeDocx(data, this.maxBytes);
+  decode({ files, reply }: { files: Record<string, ByteSource> | { name: string; data: ByteSource }[]; reply?: Reply }): void {
+    const list = Array.isArray(files) ? files : files && typeof files === "object" ? Object.entries(files).map(([name, data]) => ({ name, data })) : null;
+    if (!list) return this.reply(reply, { error: "The package needs its files." });
+    const map = new Map<string, Uint8Array>();
+    for (const entry of list) {
+      const data = decodeBytes(entry?.data);
+      if (typeof entry?.name !== "string" || !data) return this.reply(reply, { error: "Each file needs a name and bytes." });
+      map.set(entry.name, data);
+    }
+    const result = decodeDocx(map);
     if ("error" in result) return this.reply(reply, { error: result.error });
-    this.reply(reply, { document: result.document });
+    this.reply(reply, { tree: toTree(result.document) });
   }
 
   /**
-   * Serialize a rich-text document into a .docx package.
-   * @replies bytes: Uint8Array - The .docx file.
+   * Turn a tree (document-tree's get, or a listener's onChanged) into a .docx package's files, for zip-codec's pack.
+   * @replies files: Record<string, Uint8Array> - The package's files by name.
    * @replies error: string - Why it failed.
    */
-  encodeDocx({ document, reply }: { document: RichDocument; reply?: Reply }): void {
-    if (!document || typeof document !== "object") return this.reply(reply, { error: "The document is not a rich-text snapshot." });
-    const result = encodeDocx(document, this.maxBytes);
+  encode({ tree, reply }: { tree: NewNode | TreeNode; reply?: Reply }): void {
+    const document = fromTree(tree);
+    if (!document) return this.reply(reply, { error: "The tree is not a rich-text document." });
+    const result = encodeDocx(document);
     if ("error" in result) return this.reply(reply, { error: result.error });
-    this.reply(reply, { bytes: result.bytes });
+    this.reply(reply, { files: Object.fromEntries(result.files) });
   }
 }
 

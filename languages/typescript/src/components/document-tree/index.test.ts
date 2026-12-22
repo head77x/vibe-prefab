@@ -13,7 +13,7 @@ function setup(root?: unknown) {
     await t.request(D, "apply", { ops, reply: t.replyTo(name) });
     return t.payloads(name)[0] as { ids?: string[]; error?: string };
   };
-  const latest = () => t.payloads("onChanged").at(-1) as { tree: TreeNode; canUndo: boolean; canRedo: boolean };
+  const latest = () => t.payloads("onChanged").at(-1) as { tree: TreeNode; canUndo: boolean; canRedo: boolean; selection?: unknown };
   const shape = (n: TreeNode): unknown => [n.id, n.children.map(shape)];
   return { t, apply, latest, shape };
 }
@@ -89,4 +89,20 @@ test("snapshots are copies: changing one does not change the tree", async () => 
   (latest().tree.children[0]?.props.list as number[]).push(2);
   await t.request(D, "get", { id: "a", reply: t.replyTo("a") });
   assert.deepEqual((t.payloads("a")[0]?.node as TreeNode).props.list, [1]);
+});
+
+test("a step keeps the selection from before and after it: undo answers before, redo after", async () => {
+  const { t, latest } = setup();
+  const step = (ops: unknown[], before: unknown, after: unknown) => t.request(D, "apply", { ops, selection: { before, after } });
+  await step([{ op: "insert", parent: "root", node: { id: "a", type: "x" } }], { at: 0 }, { at: 1 });
+  assert.deepEqual(latest().selection, { at: 1 });
+  await step([{ op: "update", id: "a", props: { v: 1 } }], { at: 1 }, { at: 2 });
+  await t.request(D, "undo");
+  assert.deepEqual(latest().selection, { at: 1 }, "undo puts back the selection from before the step");
+  await t.request(D, "undo");
+  assert.deepEqual(latest().selection, { at: 0 });
+  await t.request(D, "redo");
+  assert.deepEqual(latest().selection, { at: 1 }, "redo puts back the selection from after it");
+  await t.request(D, "apply", { ops: [{ op: "remove", id: "a" }] });
+  assert.equal("selection" in latest(), false, "a step without a selection sends none");
 });

@@ -310,11 +310,11 @@ export const uiInterface: InterfaceDefinition = {
         selector: { type: "string", description: "Only events inside a matching descendant." },
         prevent: { type: "boolean", description: "Call preventDefault." },
         preventKeys: { type: "string[]", description: "Key events: call preventDefault for these shortcuts (\"Ctrl+Z\", \"Delete\"…), except typed in a text field (where only Ctrl / Alt shortcuts that are not text-editing keys are stopped)." },
-        preserveComposition: { type: "boolean", description: "beforeinput: call preventDefault except while an IME composition is in progress, so a rich-text editor can own the text without cancelling Korean and other composition." },
+        preserveComposition: { type: "boolean", description: "For an editable element whose component draws its own text (a rich-text editor): beforeinput typing is prevented so the component owns the text, but an IME composition (Korean, Japanese, Chinese) is left to the browser. While a composition runs in the element its listeners hear only the composition events; compositionend carries the committed text as value and the caret where the composition began as data.slot and data.offset, a duplicate insertText right after it is dropped, and content and setSelection wait until the composition ends." },
       },
     },
     setSelection: {
-      description: "Place the caret or range inside an element by text-slot offsets (data-slot on the slot, then a character offset in that slot's text). A rich-text editor uses this to put the caret back after it redraws.",
+      description: "Place the caret or range inside an element by text-slot offsets (data-slot on the slot, then a character offset in that slot's text, where an element with data-char, such as a line break or a picture, is one character). A rich-text editor uses this to put the caret back after it redraws.",
       payload: {
         id,
         anchorSlot: { type: "number", description: "Slot index of the anchor.", required: true },
@@ -340,7 +340,7 @@ export const uiInterface: InterfaceDefinition = {
     },
     dispatch: {
       description: "Act as if the person did something (tests, automation, Delphi's Click method).",
-        payload: { id, event: { type: "string", description: "Event type.", required: true }, value: { type: "string", description: "New field value." }, checked: { type: "boolean", description: "New checked state." }, key: { type: "string", description: "Key." }, data: { type: "Record<string,string>", description: "data-* of the matched element." }, x: { type: "number", description: "Pointer x inside the element (or page for @root)." }, y: { type: "number", description: "Pointer y." }, button: { type: "number", description: "Mouse button." }, shift: { type: "boolean", description: "Shift held." }, ctrl: { type: "boolean", description: "Ctrl or Cmd held." }, alt: { type: "boolean", description: "Alt held." }, inputType: { type: "string", description: "beforeinput: insertText, deleteContentBackward, insertParagraph, historyUndo, …" } },
+        payload: { id, event: { type: "string", description: "Event type.", required: true }, value: { type: "string", description: "New field value." }, checked: { type: "boolean", description: "New checked state." }, key: { type: "string", description: "Key." }, data: { type: "Record<string,string>", description: "data-* of the matched element." }, x: { type: "number", description: "Pointer x inside the element (or page for @root)." }, y: { type: "number", description: "Pointer y." }, button: { type: "number", description: "Mouse button." }, shift: { type: "boolean", description: "Shift held." }, ctrl: { type: "boolean", description: "Ctrl or Cmd held." }, alt: { type: "boolean", description: "Alt held." }, inputType: { type: "string", description: "beforeinput: insertText, deleteContentBackward, insertParagraph, insertFromPaste, formatBold, historyUndo, … (value is the text typed or pasted)." } },
     },
     get: {
       description: "Answer the element's state.",

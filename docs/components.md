@@ -41,7 +41,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`date-picker`](components/date-picker.md) | A field that picks a date, a time, or both (Delphi's TDateTimePicker; TDatePicker and TTimePicker from Windows 10 controls). | key `date-picker` | any |
 | [`destroy-on-hit`](components/destroy-on-hit.md) | Destroys its Thing when hit by one of the listed layers. | key `destroy-on-hit` | any |
 | [`device-camera`](components/device-camera.md) | The device camera shown in a control (FireMonkey's TCameraComponent, with its picture in the control). | key `device-camera` | any |
-| [`document-tree`](components/document-tree.md) | An editable tree of typed nodes with properties. | key `document-tree` | any |
+| [`document-tree`](components/document-tree.md) | An editable tree of typed nodes with properties. | key `document` | any |
 | [`edit`](components/edit.md) | A one-line text field (Delphi's TEdit; TMaskEdit with mask; TLabeledEdit with label; TNumberBox and TSpinEdit with kind "number", min, max, step; TSearchBox with kind "search" and OnSubmit). | key `edit` | any |
 | [`effect`](components/effect.md) | Visual effects on the control of this Thing (FireMonkey's TShadowEffect, TGlowEffect, TInnerGlowEffect, TBlurEffect, TReflectionEffect, TBevelEffect, and the color effects TMonochromeEffect, TSepiaEffect, TInvertEffect, TContrastEffect, THueAdjustEffect…). | key `effect` | any |
 | [`effector`](components/effector.md) | Pushes bodies inside this Thing's trigger collider (Unity's AreaEffector2D, PointEffector2D, and BuoyancyEffector2D, and wind zones): "area" adds a steady force, "point" pushes away from (positive magnitude) or pulls toward (negative) the center, and "buoyancy" floats bodies up to surfaceLevel by the fluid's density. | key `effector` | any |
@@ -87,7 +87,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`nav-mesh`](components/nav-mesh.md) | The walkable area (Unity's NavMeshSurface with NavMesh queries): a grid over the ground, baked by asking the physics world. | Thing `navmesh`, key `navmesh` | any |
 | [`nav-obstacle`](components/nav-obstacle.md) | Cuts a hole in the navmesh where the Thing stands (Unity's NavMeshObstacle with carving), so agents walk around it. | key `nav-obstacle` | any |
 | [`offline-shell`](components/offline-shell.md) | Makes a page open without a network. | key `offline-shell` | browser |
-| [`ooxml-codec`](components/ooxml-codec.md) | Reads and writes a .docx (OOXML WordprocessingML) as a rich-text document. | key `ooxml-codec` | any |
+| [`ooxml-codec`](components/ooxml-codec.md) | Reads and writes Word's .docx format (OOXML WordprocessingML) as a rich-text tree for a document-tree. | key `ooxml-codec` | any |
 | [`orientation-sensor`](components/orientation-sensor.md) | Which way the device points (FireMonkey's TOrientationSensor and the compass): alpha (around z), beta (front-back tilt), gamma (left-right tilt) in degrees, and the compass heading, from deviceorientation. | key `orientation-sensor` | browser |
 | [`paint-box`](components/paint-box.md) | A surface to draw on (Delphi's TPaintBox and its Canvas). | key `paint-box` | any |
 | [`panel`](components/panel.md) | A container for other controls (Delphi's TPanel; TGroupBox with frame "group"; TScrollBox with scroll; TFlowPanel, TGridPanel, TStackPanel, and TCardPanel with layout "flow", "grid", "stack", "cards"). | key `panel` | any |
@@ -106,7 +106,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`renderer-memory`](components/renderer-memory.md) | A renderer that records frames instead of drawing pixels. | Thing `screen`, key `renderer` | any, implements renderer |
 | [`renderer-three`](components/renderer-three.md) | A renderer that draws with three.js (WebGL). | Thing `screen`, key `renderer` | any, implements renderer |
 | [`rest-client`](components/rest-client.md) | A REST API client (Delphi's TRESTClient + TRESTRequest + TRESTResponse, its authenticators, and TRESTResponseDataSetAdapter). | key `rest-client` | any |
-| [`rich-text-editor`](components/rich-text-editor.md) | A block and inline rich-text editor: paragraphs, headings, bulleted and numbered lists, and tables. | key `rich-text-editor` | any |
+| [`rich-text-editor`](components/rich-text-editor.md) | Types into a rich-text document that a document-tree holds: the caret, typing, Korean and other IME input, deleting, Enter, and inline marks (font, size, bold, italic, underline, strike, color, background). | key `rich-text-editor` | any |
 | [`rigidbody`](components/rigidbody.md) | Lets the physics world move the Thing (Unity's Rigidbody and Rigidbody2D): gravity, forces, collisions, and joints act on it, and it writes the result to the transform. | key `rigidbody` | any |
 | [`score-keeper`](components/score-keeper.md) | Keeps a score and best score, tells listeners onScore({ score, best }), and can load/save the best through storage. | Thing `director`, key `score` | any |
 | [`shape`](components/shape.md) | A vector shape (Delphi's TShape and TBevel; FireMonkey's TRectangle, TRoundRect, TEllipse, TCircle, TLine, TArc, TPie, TPath, and TText). | key `shape` | any |

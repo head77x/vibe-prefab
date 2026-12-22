@@ -3,44 +3,25 @@
   "class": "RichTextEditor",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "A block and inline rich-text editor: paragraphs, headings, bulleted and numbered lists, and tables. Runs carry font, size, bold, italic, underline, strike, color, and background. The document can also carry inline images, table cell merges, borders, headers, footers, and page setup. The document is the source of truth, so ui-dom and ui-memory draw the same tree and undo restores the same snapshot. In the browser, compositionstart, compositionupdate, and compositionend commit IME text (Korean and others) once, instead of letting the provisional syllables become extra characters.",
+  "description": "Types into a rich-text document that a document-tree holds: the caret, typing, Korean and other IME input, deleting, Enter, and inline marks (font, size, bold, italic, underline, strike, color, background). The document-tree keeps the text and its undo; this component turns each edit into tree operations, sends them with the caret before and after (so undo puts the caret back), and draws the tree it hears. Tree: block { style: paragraph | heading | bullet | number, level } and table > row > cell, each holding run { text, …marks }. Change block styles, tables, and whole documents with the document-tree's own apply, load, undo, and redo; getSelection names the nodes under the caret. Put this component in the document-tree's listeners.",
   "platform": "any",
   "properties": {
-    "value": {
-      "type": "RichDocument",
-      "description": "Document shown at start. After that, change it with setDocument.",
-      "default": {
-        "blocks": [
-          {
-            "type": "paragraph",
-            "runs": [
-              {
-                "text": ""
-              }
-            ]
-          }
-        ]
-      }
-    },
     "placeholder": {
       "type": "string",
-      "description": "Grey text shown while the document is a single empty paragraph.",
+      "description": "Grey text shown while the document is one empty block.",
       "default": ""
     },
     "readOnly": {
       "type": "boolean",
-      "description": "When true, typing, formatting, and undo are refused. setDocument still loads a snapshot.",
+      "description": "When true, typing and formatting are refused.",
       "default": false
     },
-    "historyLimit": {
-      "type": "number",
-      "description": "How many edits undo remembers. 0 turns undo off.",
-      "default": 100
-    },
-    "onChange": {
-      "type": "Handler | null",
-      "description": "Sent when the document changes: { sender, document, text, selection }.",
-      "default": null
+    "document": {
+      "type": "Address",
+      "description": "The document-tree that holds the text.",
+      "default": {
+        "component": "document"
+      }
     },
     "ui": {
       "type": "Address",
@@ -52,59 +33,25 @@
     }
   },
   "actions": {
-    "setDocument": {
-      "description": "Replace the document and clear undo.",
+    "onChanged": {
+      "description": "From the document-tree (as a listener, or the answer to get): draw the tree; a selection that comes with it places the caret.",
       "payload": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The document.",
-          "required": true
+        "tree": {
+          "type": "TreeNode | undefined",
+          "description": "The tree."
         },
-        "reply": {
-          "type": "Reply | undefined",
-          "description": "The reply."
-        }
-      },
-      "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The document now shown."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its plain text."
-        },
-        "error": {
-          "type": "string",
-          "description": "Why it was rejected."
-        }
-      }
-    },
-    "getDocument": {
-      "description": "Answer the document and its plain text.",
-      "payload": {
-        "reply": {
-          "type": "Reply | undefined",
-          "description": "The reply."
-        }
-      },
-      "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The blocks and runs."
-        },
-        "text": {
-          "type": "string",
-          "description": "Plain text, with a newline between slots."
+        "node": {
+          "type": "TreeNode | undefined",
+          "description": "The node."
         },
         "selection": {
-          "type": "RichSelection",
-          "description": "The caret or range."
+          "type": "RichSelection | undefined",
+          "description": "The selection."
         }
       }
     },
     "getSelection": {
-      "description": "Answer the caret or range.",
+      "description": "Answer the caret or range, and the ids of the tree nodes (blocks and cells) it covers, so a toolbar can restyle those blocks or edit the table around them with the document-tree.",
       "payload": {
         "reply": {
           "type": "Reply | undefined",
@@ -118,7 +65,11 @@
         },
         "focus": {
           "type": "RichPoint",
-          "description": "Where the selection ends (the caret when they match)."
+          "description": "Where it ends (the caret when they match)."
+        },
+        "nodes": {
+          "type": "string[]",
+          "description": "Ids of the blocks and cells from the start to the end, in order."
         }
       }
     },
@@ -151,7 +102,7 @@
       }
     },
     "insertText": {
-      "description": "Insert text at the selection (a range is replaced). A newline splits a paragraph, heading, or list item.",
+      "description": "Type text at the selection (a range is replaced). A newline splits the block; in a table cell it is a line break.",
       "payload": {
         "text": {
           "type": "string",
@@ -164,22 +115,14 @@
         }
       },
       "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The document after the edit."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its plain text."
-        },
         "error": {
           "type": "string",
-          "description": "Why it was rejected."
+          "description": "Why nothing was typed."
         }
       }
     },
     "deleteText": {
-      "description": "Delete the selection, or one character when it is a caret. direction is \"backward\" (Backspace) or \"forward\" (Delete).",
+      "description": "Delete the selection, or one character when it is a caret: direction \"backward\" (Backspace) or \"forward\" (Delete).",
       "payload": {
         "direction": {
           "type": "\"backward\" | \"forward\" | undefined",
@@ -191,22 +134,14 @@
         }
       },
       "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The document after the edit."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its plain text."
-        },
         "error": {
           "type": "string",
-          "description": "Why it was rejected."
+          "description": "Why nothing was deleted."
         }
       }
     },
     "applyFormat": {
-      "description": "Apply inline marks to the selection. A collapsed caret remembers them for the next insert. An empty string clears color, background, or fontFamily; fontSize 0 clears the size.",
+      "description": "Apply inline marks to the selection; on a collapsed caret they apply to the next text typed. An empty string clears color, background, or fontFamily; fontSize 0 clears the size.",
       "payload": {
         "bold": {
           "type": "boolean | undefined",
@@ -246,22 +181,14 @@
         }
       },
       "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The document after the edit."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its plain text."
-        },
         "error": {
           "type": "string",
-          "description": "Why it was rejected."
+          "description": "Why nothing changed."
         }
       }
     },
     "toggleFormat": {
-      "description": "Turn bold, italic, underline, or strike on or off for the selection (or for the next insert).",
+      "description": "Turn bold, italic, underline, or strike on or off for the selection (or for the next text typed).",
       "payload": {
         "mark": {
           "type": "\"bold\" | \"italic\" | \"underline\" | \"strike\"",
@@ -274,167 +201,14 @@
         }
       },
       "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The document after the edit."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its plain text."
-        },
         "error": {
           "type": "string",
-          "description": "Why it was rejected."
-        }
-      }
-    },
-    "setBlock": {
-      "description": "Make the selected blocks paragraphs, headings (level 1 to 6), or a list (ordered true is numbered).",
-      "payload": {
-        "type": {
-          "type": "\"paragraph\" | \"heading\" | \"list\"",
-          "description": "The type.",
-          "required": true
-        },
-        "level": {
-          "type": "number | undefined",
-          "description": "The level."
-        },
-        "ordered": {
-          "type": "boolean | undefined",
-          "description": "The ordered."
-        },
-        "reply": {
-          "type": "Reply | undefined",
-          "description": "The reply."
-        }
-      },
-      "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The document after the edit."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its plain text."
-        },
-        "error": {
-          "type": "string",
-          "description": "Why it was rejected."
-        }
-      }
-    },
-    "insertTable": {
-      "description": "Insert a table after the current block (or in place of an empty paragraph). rows and columns default to 2.",
-      "payload": {
-        "rows": {
-          "type": "number | undefined",
-          "description": "The rows."
-        },
-        "columns": {
-          "type": "number | undefined",
-          "description": "The columns."
-        },
-        "reply": {
-          "type": "Reply | undefined",
-          "description": "The reply."
-        }
-      },
-      "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The document after the edit."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its plain text."
-        },
-        "error": {
-          "type": "string",
-          "description": "Why it was rejected."
-        }
-      }
-    },
-    "editTable": {
-      "description": "Insert or delete a row or column of the table that holds the caret. index defaults to just after the caret (insert) or the caret's own row or column (delete).",
-      "payload": {
-        "op": {
-          "type": "\"insertRow\" | \"deleteRow\" | \"insertColumn\" | \"deleteColumn\"",
-          "description": "The op.",
-          "required": true
-        },
-        "index": {
-          "type": "number | undefined",
-          "description": "The index."
-        },
-        "reply": {
-          "type": "Reply | undefined",
-          "description": "The reply."
-        }
-      },
-      "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The document after the edit."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its plain text."
-        },
-        "error": {
-          "type": "string",
-          "description": "Why it was rejected."
-        }
-      }
-    },
-    "undo": {
-      "description": "Restore the previous document.",
-      "payload": {
-        "reply": {
-          "type": "Reply | undefined",
-          "description": "The reply."
-        }
-      },
-      "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The restored document."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its plain text."
-        },
-        "error": {
-          "type": "string",
-          "description": "Nothing to undo."
-        }
-      }
-    },
-    "redo": {
-      "description": "Reapply an edit that was undone.",
-      "payload": {
-        "reply": {
-          "type": "Reply | undefined",
-          "description": "The reply."
-        }
-      },
-      "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "The restored document."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its plain text."
-        },
-        "error": {
-          "type": "string",
-          "description": "Nothing to redo."
+          "description": "Why nothing changed."
         }
       }
     },
     "setReadOnly": {
-      "description": "Switch read-only (the document stays; typing and undo stop).",
+      "description": "Switch read-only (the text stays; typing and formatting stop).",
       "payload": {
         "readOnly": {
           "type": "boolean",
@@ -444,7 +218,7 @@
       }
     },
     "uiEvent": {
-      "description": "From the ui: typing, IME composition, and caret moves.",
+      "description": "From the ui: typing, committed IME text, paste, and caret moves.",
       "payload": {
         "id": {
           "type": "string",
