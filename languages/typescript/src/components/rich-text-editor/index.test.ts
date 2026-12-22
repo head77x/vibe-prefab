@@ -124,6 +124,43 @@ test("rich-text-editor: headings, lists, and tables", async () => {
   assert.ok(nodes.some((node) => node.tag === "table"));
 });
 
+test("rich-text-editor: keeps images, merges, headers, and page setup on the document", async () => {
+  const h = harness();
+  const document: RichDocument = {
+    blocks: [
+      { type: "paragraph", align: "center", runs: [{ text: "가" }, { text: "\uFFFC", image: { media: "word/media/a.png", width: 914400, height: 914400, alt: "점" } }] },
+      { type: "table", rows: [{ cells: [{ runs: [{ text: "병합" }], colSpan: 2, shading: "#ffff00" }] }] },
+    ],
+    headers: [{ kind: "default", blocks: [{ type: "paragraph", runs: [{ text: "머리글" }] }] }],
+    page: { width: 12240, height: 15840, orient: "portrait", marginTop: 720 },
+    media: { "word/media/a.png": { contentType: "image/png", data: "aGk=" } },
+    preservedParts: { "word/comments.xml": { contentType: "application/xml", data: "<c/>", encoding: "utf8" } },
+  };
+  const loaded = await h.act("setDocument", { document });
+  assert.equal(loaded.error, undefined);
+  const back = loaded.document as RichDocument;
+  const first = back.blocks[0];
+  assert.equal(first?.type, "paragraph");
+  if (first?.type === "paragraph") {
+    assert.equal(first.align, "center");
+    assert.equal(first.runs[1]?.image?.alt, "점");
+  }
+  const table = back.blocks[1];
+  assert.equal(table?.type, "table");
+  if (table?.type === "table") {
+    assert.equal(table.rows[0]?.cells[0]?.colSpan, 2);
+    assert.equal(table.rows[0]?.cells[0]?.shading, "#ffff00");
+  }
+  assert.equal(back.headers?.[0]?.kind, "default");
+  assert.equal(back.page?.orient, "portrait");
+  assert.equal(back.preservedParts?.["word/comments.xml"]?.data, "<c/>");
+  const shown = await h.inspect("e");
+  const tags: string[] = [];
+  walk((shown?.nodes ?? []) as UiNode[], (node) => tags.push(node.tag));
+  assert.ok(tags.includes("img"));
+  assert.match(String((await h.act("getDocument")).text), /가/);
+});
+
 test("rich-text-editor: undo and redo restore the document, and a bad snapshot is refused", async () => {
   const h = harness();
   await h.act("insertText", { text: "A" });

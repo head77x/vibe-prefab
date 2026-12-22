@@ -1,0 +1,70 @@
+{
+  "name": "ooxml-codec",
+  "class": "OoxmlCodec",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Reads and writes a .docx (OOXML WordprocessingML) as a rich-text document. decodeDocx unpacks the ZIP and parses word/document.xml, styles, numbering, headers, footers, and media into paragraphs, headings, lists, tables, images, and page setup. encodeDocx writes that document back to a .docx. Parts this codec does not edit (comments, footnotes, themes, custom XML, and the relationships that point at them) stay in preservedParts and are written again, so a round trip keeps them. There is no network and no native addon, so a single HTML file can open and save a .docx from file://.",
+  "platform": "any",
+  "properties": {
+    "maxBytes": {
+      "type": "number",
+      "description": "Largest .docx accepted, compressed or uncompressed, in bytes.",
+      "default": 67108864
+    }
+  },
+  "actions": {
+    "decodeDocx": {
+      "description": "Parse a .docx into a rich-text document. Bytes are a Uint8Array, an ArrayBuffer, a list of byte values, or base64.",
+      "payload": {
+        "bytes": {
+          "type": "ByteSource",
+          "description": "The bytes.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "Paragraphs, headings, lists, tables, images, headers, footers, page setup, and preserved parts."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it failed."
+        }
+      }
+    },
+    "encodeDocx": {
+      "description": "Serialize a rich-text document into a .docx package.",
+      "payload": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The document.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "bytes": {
+          "type": "Uint8Array",
+          "description": "The .docx file."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it failed."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "file",
+    "document"
+  ]
+}

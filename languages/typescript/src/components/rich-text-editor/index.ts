@@ -21,9 +21,15 @@ import {
   rangeOf,
   renderDocument,
   type RichDocument,
+  type RichImage,
   type RichMark,
+  type RichMedia,
+  type RichPageSetup,
+  type RichPart,
   type RichPoint,
+  type RichRel,
   type RichSelection,
+  type RichStory,
   sanitizeMarks,
   setBlockType,
   slotRuns,
@@ -32,7 +38,8 @@ import {
 
 /**
  * A block and inline rich-text editor: paragraphs, headings, bulleted and numbered lists, and tables.
- * Runs carry font, size, bold, italic, underline, strike, color, and background. The document is the
+ * Runs carry font, size, bold, italic, underline, strike, color, and background. The document can
+ * also carry inline images, table cell merges, borders, headers, footers, and page setup. The document is the
  * source of truth, so ui-dom and ui-memory draw the same tree and undo restores the same snapshot.
  * In the browser, compositionstart, compositionupdate, and compositionend commit IME text (Korean and
  * others) once, instead of letting the provisional syllables become extra characters.
@@ -443,5 +450,5 @@ export class RichTextEditor extends Component {
   }
 }
 
-export type { RichDocument, RichMark, RichPoint, RichSelection };
+export type { RichDocument, RichImage, RichMark, RichMedia, RichPageSetup, RichPart, RichPoint, RichRel, RichSelection, RichStory };
 export default RichTextEditor;

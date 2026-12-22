@@ -13,14 +13,101 @@ export type RichMark = {
   background?: string;
 };
 
-export type RichRun = { text: string } & RichMark;
+/** An inline picture. width and height are English Metric Units (914400 is one inch). `media` names an entry of the document's media. */
+export type RichImage = {
+  media: string;
+  width?: number;
+  height?: number;
+  alt?: string;
+};
 
-export type RichParagraph = { type: "paragraph"; runs: RichRun[] };
-export type RichHeading = { type: "heading"; level: number; runs: RichRun[] };
-export type RichList = { type: "list"; ordered: boolean; items: { runs: RichRun[] }[] };
-export type RichTable = { type: "table"; rows: { cells: { runs: RichRun[] }[] }[] };
+export type RichRun = { text: string; image?: RichImage } & RichMark;
+
+export type RichAlign = "left" | "center" | "right" | "justify";
+
+/**
+ * Layout shared by paragraphs, headings, and list items.
+ * Spacing and indents are twips (1440 is one inch). With lineRule "auto", a line of 240 is single spacing.
+ */
+export type RichParagraphProps = {
+  align?: RichAlign;
+  spaceBefore?: number;
+  spaceAfter?: number;
+  line?: number;
+  lineRule?: "auto" | "exact" | "atLeast";
+  indentLeft?: number;
+  indentRight?: number;
+  /** First-line indent in twips. Negative is a hanging indent. */
+  indentFirst?: number;
+  pageBreakBefore?: boolean;
+};
+
+export type RichParagraph = { type: "paragraph"; runs: RichRun[] } & RichParagraphProps;
+export type RichHeading = { type: "heading"; level: number; runs: RichRun[] } & RichParagraphProps;
+export type RichListItem = { runs: RichRun[]; level?: number } & RichParagraphProps;
+export type RichList = { type: "list"; ordered: boolean; items: RichListItem[] };
+
+export type RichBorder = { style?: string; size?: number; color?: string };
+export type RichBorders = {
+  top?: RichBorder;
+  left?: RichBorder;
+  bottom?: RichBorder;
+  right?: RichBorder;
+  insideH?: RichBorder;
+  insideV?: RichBorder;
+};
+
+export type RichCell = {
+  runs: RichRun[];
+  /** How many grid columns this cell covers (OOXML gridSpan). */
+  colSpan?: number;
+  /** Vertical merge. "continue" extends the restarted cell above. */
+  vMerge?: "restart" | "continue";
+  shading?: string;
+  borders?: RichBorders;
+};
+
+export type RichTable = { type: "table"; rows: { cells: RichCell[] }[]; borders?: RichBorders; width?: number };
 export type RichBlock = RichParagraph | RichHeading | RichList | RichTable;
-export type RichDocument = { blocks: RichBlock[] };
+
+/** Page setup in twips. */
+export type RichPageSetup = {
+  width?: number;
+  height?: number;
+  orient?: "portrait" | "landscape";
+  marginTop?: number;
+  marginRight?: number;
+  marginBottom?: number;
+  marginLeft?: number;
+  marginHeader?: number;
+  marginFooter?: number;
+};
+
+export type RichHeaderKind = "default" | "first" | "even";
+/** A header or footer story. kind selects the default, first-page, or even-page story. */
+export type RichStory = { kind?: RichHeaderKind; blocks: RichBlock[] };
+
+/** Embedded image bytes, base64, so a document snapshot stays text. */
+export type RichMedia = { contentType: string; data: string };
+
+/** An OOXML part this editor does not change. data is UTF-8 text or base64 bytes. */
+export type RichPart = { contentType?: string; data: string; encoding: "utf8" | "base64" };
+
+/** A package relationship kept so an untouched part stays connected. */
+export type RichRel = { id: string; type: string; target: string; targetMode?: string };
+
+export type RichDocument = {
+  blocks: RichBlock[];
+  headers?: RichStory[];
+  footers?: RichStory[];
+  page?: RichPageSetup;
+  media?: Record<string, RichMedia>;
+  preservedParts?: Record<string, RichPart>;
+  /** Relationships from word/_rels/document.xml.rels that point at preserved parts. */
+  preservedRels?: RichRel[];
+  /** Relationships from _rels/.rels other than the main document. */
+  preservedPackageRels?: RichRel[];
+};
 
 /** A caret in the document's text slots (paragraphs, headings, list items, and table cells, in order). */
 export type RichPoint = { slot: number; offset: number };
@@ -56,7 +143,7 @@ export function marksOf(run: RichRun | undefined): RichMark {
   return marks;
 }
 
-export function runWith(text: string, marks: RichMark): RichRun {
+export function runWith(text: string, marks: RichMark, image?: RichImage): RichRun {
   const run: RichRun = { text };
   if (marks.fontFamily) run.fontFamily = marks.fontFamily;
   if (marks.fontSize) run.fontSize = marks.fontSize;
@@ -66,7 +153,22 @@ export function runWith(text: string, marks: RichMark): RichRun {
   if (marks.strike) run.strike = true;
   if (marks.color) run.color = marks.color;
   if (marks.background) run.background = marks.background;
+  if (image) run.image = { media: image.media, ...(image.width ? { width: image.width } : {}), ...(image.height ? { height: image.height } : {}), ...(image.alt ? { alt: image.alt } : {}) };
   return run;
+}
+
+export function flowProps(block: RichParagraphProps, keepBreak = true): RichParagraphProps {
+  const props: RichParagraphProps = {};
+  if (block.align) props.align = block.align;
+  if (block.spaceBefore !== undefined) props.spaceBefore = block.spaceBefore;
+  if (block.spaceAfter !== undefined) props.spaceAfter = block.spaceAfter;
+  if (block.line !== undefined) props.line = block.line;
+  if (block.lineRule) props.lineRule = block.lineRule;
+  if (block.indentLeft !== undefined) props.indentLeft = block.indentLeft;
+  if (block.indentRight !== undefined) props.indentRight = block.indentRight;
+  if (block.indentFirst !== undefined) props.indentFirst = block.indentFirst;
+  if (keepBreak && block.pageBreakBefore) props.pageBreakBefore = true;
+  return props;
 }
 
 const sameMarks = (a: RichRun, b: RichRun) =>
@@ -82,10 +184,10 @@ const sameMarks = (a: RichRun, b: RichRun) =>
 export function mergeRuns(runs: RichRun[]): RichRun[] {
   const out: RichRun[] = [];
   for (const run of runs) {
-    if (!run.text) continue;
+    if (!run.text && !run.image) continue;
     const prev = out[out.length - 1];
-    if (prev && sameMarks(prev, run)) prev.text += run.text;
-    else out.push(runWith(run.text, marksOf(run)));
+    if (prev && !prev.image && !run.image && sameMarks(prev, run)) prev.text += run.text;
+    else out.push(runWith(run.text, marksOf(run), run.image));
   }
   return out.length > 0 ? out : [{ text: "" }];
 }
@@ -185,7 +287,7 @@ function takeRuns(runs: RichRun[], start: number, end: number): RichRun[] {
     pos = to;
     if (to <= start || from >= end || !run.text) continue;
     const text = run.text.slice(Math.max(0, start - from), Math.max(0, end - from));
-    if (text) out.push(runWith(text, marksOf(run)));
+    if (text) out.push(runWith(text, marksOf(run), text.includes("\uFFFC") ? run.image : undefined));
   }
   return out;
 }
@@ -223,7 +325,7 @@ export function mapRange(runs: RichRun[], start: number, end: number, update: (m
   const from = Math.max(0, Math.min(len, start));
   const to = Math.max(from, Math.min(len, end));
   if (from === to) return mergeRuns(runs);
-  const mid = takeRuns(runs, from, to).map((run) => runWith(run.text, update(marksOf(run))));
+  const mid = takeRuns(runs, from, to).map((run) => runWith(run.text, update(marksOf(run)), run.image));
   return mergeRuns([...takeRuns(runs, 0, from), ...mid, ...takeRuns(runs, to, len)]);
 }
 
@@ -337,10 +439,12 @@ export function splitBlock(doc: RichDocument, selection: RichSelection): RichSel
   const block = doc.blocks[slot.block];
   const tailRuns = tail.length > 0 ? tail : [{ text: "" }];
   if (block?.type === "list" && slot.item !== undefined) {
-    block.items.splice(slot.item + 1, 0, { runs: tailRuns });
+    const item = block.items[slot.item];
+    block.items.splice(slot.item + 1, 0, { runs: tailRuns, ...(item ? flowProps(item, false) : {}) });
     return caret(point.slot + 1, 0);
   }
-  const created: RichBlock = block?.type === "heading" ? { type: "heading", level: block.level, runs: tailRuns } : { type: "paragraph", runs: tailRuns };
+  const props = block && block.type !== "table" && block.type !== "list" ? flowProps(block, false) : {};
+  const created: RichBlock = block?.type === "heading" ? { type: "heading", level: block.level, runs: tailRuns, ...props } : { type: "paragraph", runs: tailRuns, ...props };
   doc.blocks.splice(slot.block + 1, 0, created);
   return caret(point.slot + 1, 0);
 }
@@ -395,16 +499,19 @@ function convertBlock(doc: RichDocument, index: number, type: "paragraph" | "hea
       block.ordered = ordered;
       return true;
     }
-    doc.blocks.splice(index, 1, { type: "list", ordered, items: [{ runs: block.runs }] });
+    doc.blocks.splice(index, 1, { type: "list", ordered, items: [{ runs: block.runs, ...flowProps(block) }] });
     return true;
   }
   if (block.type === "list") {
-    const made: RichBlock[] = block.items.map((item) => (type === "heading" ? { type: "heading", level, runs: item.runs } : { type: "paragraph", runs: item.runs }));
+    const made: RichBlock[] = block.items.map((item) =>
+      type === "heading" ? { type: "heading", level, runs: item.runs, ...flowProps(item) } : { type: "paragraph", runs: item.runs, ...flowProps(item) },
+    );
     doc.blocks.splice(index, 1, ...(made.length > 0 ? made : [{ type: "paragraph" as const, runs: [{ text: "" }] }]));
     return true;
   }
-  if (type === "heading") doc.blocks.splice(index, 1, { type: "heading", level, runs: block.runs });
-  else doc.blocks.splice(index, 1, { type: "paragraph", runs: block.runs });
+  const props = flowProps(block);
+  if (type === "heading") doc.blocks.splice(index, 1, { type: "heading", level, runs: block.runs, ...props });
+  else doc.blocks.splice(index, 1, { type: "paragraph", runs: block.runs, ...props });
   return true;
 }
 
@@ -546,67 +653,312 @@ export function patchMarks(marks: RichMark, patch: RichMark): RichMark {
   return next;
 }
 
+function normalizeImage(value: unknown): RichImage | undefined | null {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object") return null;
+  const raw = value as RichImage;
+  if (typeof raw.media !== "string" || !raw.media || raw.media.length > 200 || raw.media.includes("..") || /[\\<>]/.test(raw.media)) return null;
+  const image: RichImage = { media: raw.media };
+  if (raw.width !== undefined) {
+    if (typeof raw.width !== "number" || !Number.isFinite(raw.width) || raw.width <= 0) return null;
+    image.width = Math.round(raw.width);
+  }
+  if (raw.height !== undefined) {
+    if (typeof raw.height !== "number" || !Number.isFinite(raw.height) || raw.height <= 0) return null;
+    image.height = Math.round(raw.height);
+  }
+  if (raw.alt !== undefined) {
+    if (typeof raw.alt !== "string" || raw.alt.length > 200) return null;
+    if (raw.alt) image.alt = raw.alt;
+  }
+  return image;
+}
+
+const FLOW_NUMBERS = ["spaceBefore", "spaceAfter", "line", "indentLeft", "indentRight", "indentFirst"] as const;
+
+function normalizeFlow(value: unknown): RichParagraphProps | null {
+  if (!value || typeof value !== "object") return {};
+  const raw = value as RichParagraphProps;
+  const props: RichParagraphProps = {};
+  if (raw.align !== undefined) {
+    if (raw.align !== "left" && raw.align !== "center" && raw.align !== "right" && raw.align !== "justify") return null;
+    props.align = raw.align;
+  }
+  for (const key of FLOW_NUMBERS) {
+    const n = raw[key];
+    if (n === undefined) continue;
+    if (typeof n !== "number" || !Number.isFinite(n)) return null;
+    props[key] = Math.round(n);
+  }
+  if (raw.lineRule !== undefined) {
+    if (raw.lineRule !== "auto" && raw.lineRule !== "exact" && raw.lineRule !== "atLeast") return null;
+    props.lineRule = raw.lineRule;
+  }
+  if (raw.pageBreakBefore) props.pageBreakBefore = true;
+  return props;
+}
+
+const BORDER_SIDES = ["top", "left", "bottom", "right", "insideH", "insideV"] as const;
+
+function normalizeBorder(value: unknown): RichBorder | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as RichBorder;
+  const border: RichBorder = {};
+  if (raw.style !== undefined) {
+    if (typeof raw.style !== "string" || !raw.style || raw.style.length > 40) return null;
+    border.style = raw.style;
+  }
+  if (raw.size !== undefined) {
+    if (typeof raw.size !== "number" || !Number.isFinite(raw.size) || raw.size < 0) return null;
+    border.size = Math.round(raw.size);
+  }
+  if (raw.color !== undefined) {
+    const color = safeColor(raw.color);
+    if (!color) return null;
+    border.color = color;
+  }
+  return border;
+}
+
+function normalizeBorders(value: unknown): RichBorders | undefined | null {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object") return null;
+  const raw = value as RichBorders;
+  const borders: RichBorders = {};
+  for (const side of BORDER_SIDES) {
+    if (raw[side] === undefined) continue;
+    const border = normalizeBorder(raw[side]);
+    if (!border) return null;
+    borders[side] = border;
+  }
+  return borders;
+}
+
 function normalizeRuns(value: unknown): RichRun[] | null {
   if (!Array.isArray(value)) return null;
   const runs: RichRun[] = [];
   for (const run of value) {
     if (!run || typeof run !== "object" || typeof (run as RichRun).text !== "string") return null;
-    runs.push(runWith((run as RichRun).text, sanitizeMarks(run)));
+    const image = normalizeImage((run as RichRun).image);
+    if (image === null) return null;
+    runs.push(runWith((run as RichRun).text, sanitizeMarks(run), image));
   }
   return mergeRuns(runs);
+}
+
+function normalizeCell(value: unknown): RichCell | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as RichCell;
+  const runs = normalizeRuns(raw.runs);
+  if (!runs) return null;
+  const cell: RichCell = { runs };
+  if (raw.colSpan !== undefined) {
+    if (typeof raw.colSpan !== "number" || !Number.isFinite(raw.colSpan) || raw.colSpan < 1) return null;
+    if (raw.colSpan > 1) cell.colSpan = Math.min(64, Math.floor(raw.colSpan));
+  }
+  if (raw.vMerge !== undefined) {
+    if (raw.vMerge !== "restart" && raw.vMerge !== "continue") return null;
+    cell.vMerge = raw.vMerge;
+  }
+  if (raw.shading !== undefined) {
+    const shading = safeColor(raw.shading);
+    if (!shading) return null;
+    cell.shading = shading;
+  }
+  const borders = normalizeBorders(raw.borders);
+  if (borders === null) return null;
+  if (borders && Object.keys(borders).length > 0) cell.borders = borders;
+  return cell;
 }
 
 function normalizeBlock(value: unknown): RichBlock | null {
   if (!value || typeof value !== "object") return null;
   const block = value as RichBlock;
-  if (block.type === "paragraph") {
+  if (block.type === "paragraph" || block.type === "heading") {
     const runs = normalizeRuns(block.runs);
-    return runs ? { type: "paragraph", runs } : null;
-  }
-  if (block.type === "heading") {
-    const runs = normalizeRuns(block.runs);
-    return runs ? { type: "heading", level: clampLevel(block.level), runs } : null;
+    const props = normalizeFlow(block);
+    if (!runs || !props) return null;
+    return block.type === "heading" ? { type: "heading", level: clampLevel(block.level), runs, ...props } : { type: "paragraph", runs, ...props };
   }
   if (block.type === "list") {
     if (!Array.isArray(block.items) || block.items.length === 0) return null;
-    const items: { runs: RichRun[] }[] = [];
+    const items: RichListItem[] = [];
     for (const item of block.items) {
-      const runs = normalizeRuns(item && typeof item === "object" ? (item as { runs?: unknown }).runs : null);
-      if (!runs) return null;
-      items.push({ runs });
+      if (!item || typeof item !== "object") return null;
+      const runs = normalizeRuns((item as RichListItem).runs);
+      const props = normalizeFlow(item);
+      if (!runs || !props) return null;
+      const next: RichListItem = { runs, ...props };
+      const level = (item as RichListItem).level;
+      if (level !== undefined) {
+        if (typeof level !== "number" || !Number.isFinite(level) || level < 0) return null;
+        if (level > 0) next.level = Math.min(8, Math.floor(level));
+      }
+      items.push(next);
     }
     return { type: "list", ordered: !!block.ordered, items };
   }
   if (block.type === "table") {
     if (!Array.isArray(block.rows) || block.rows.length === 0) return null;
-    const width = block.rows[0] && Array.isArray(block.rows[0].cells) ? block.rows[0].cells.length : 0;
-    if (width === 0) return null;
-    const rows: { cells: { runs: RichRun[] }[] }[] = [];
+    const rows: { cells: RichCell[] }[] = [];
     for (const row of block.rows) {
-      if (!row || !Array.isArray(row.cells) || row.cells.length !== width) return null;
-      const cells: { runs: RichRun[] }[] = [];
+      if (!row || !Array.isArray(row.cells) || row.cells.length === 0) return null;
+      const cells: RichCell[] = [];
       for (const cell of row.cells) {
-        const runs = normalizeRuns(cell && typeof cell === "object" ? (cell as { runs?: unknown }).runs : null);
-        if (!runs) return null;
-        cells.push({ runs });
+        const parsed = normalizeCell(cell);
+        if (!parsed) return null;
+        cells.push(parsed);
       }
       rows.push({ cells });
     }
-    return { type: "table", rows };
+    const table: RichTable = { type: "table", rows };
+    const borders = normalizeBorders(block.borders);
+    if (borders === null) return null;
+    if (borders && Object.keys(borders).length > 0) table.borders = borders;
+    if (block.width !== undefined) {
+      if (typeof block.width !== "number" || !Number.isFinite(block.width) || block.width < 0) return null;
+      if (block.width > 0) table.width = Math.round(block.width);
+    }
+    return table;
   }
   return null;
 }
 
-/** Accept a document snapshot, or null when it is not one. */
-export function normalizeDocument(value: unknown): RichDocument | null {
-  if (!value || typeof value !== "object" || !Array.isArray((value as RichDocument).blocks)) return null;
+const PAGE_NUMBERS = ["width", "height", "marginTop", "marginRight", "marginBottom", "marginLeft", "marginHeader", "marginFooter"] as const;
+
+function normalizePage(value: unknown): RichPageSetup | undefined | null {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object") return null;
+  const raw = value as RichPageSetup;
+  const page: RichPageSetup = {};
+  for (const key of PAGE_NUMBERS) {
+    const n = raw[key];
+    if (n === undefined) continue;
+    if (typeof n !== "number" || !Number.isFinite(n)) return null;
+    page[key] = Math.round(n);
+  }
+  if (raw.orient !== undefined) {
+    if (raw.orient !== "portrait" && raw.orient !== "landscape") return null;
+    page.orient = raw.orient;
+  }
+  return page;
+}
+
+function normalizeStory(value: unknown): RichStory | null {
+  if (!value || typeof value !== "object" || !Array.isArray((value as RichStory).blocks)) return null;
   const blocks: RichBlock[] = [];
-  for (const block of (value as RichDocument).blocks) {
+  for (const block of (value as RichStory).blocks) {
     const parsed = normalizeBlock(block);
     if (!parsed) return null;
     blocks.push(parsed);
   }
-  return blocks.length > 0 ? { blocks } : null;
+  const story: RichStory = { blocks: blocks.length > 0 ? blocks : [{ type: "paragraph", runs: [{ text: "" }] }] };
+  const kind = (value as RichStory).kind;
+  if (kind !== undefined) {
+    if (kind !== "default" && kind !== "first" && kind !== "even") return null;
+    story.kind = kind;
+  }
+  return story;
+}
+
+function normalizeStories(value: unknown): RichStory[] | undefined | null {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) return null;
+  const stories: RichStory[] = [];
+  for (const story of value) {
+    const parsed = normalizeStory(story);
+    if (!parsed) return null;
+    stories.push(parsed);
+  }
+  return stories;
+}
+
+function normalizeMedia(value: unknown): Record<string, RichMedia> | undefined | null {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const media: Record<string, RichMedia> = {};
+  for (const [key, raw] of Object.entries(value)) {
+    if (!key || key.length > 200 || key.includes("..") || key.startsWith("/") || /[\\<>]/.test(key)) return null;
+    if (!raw || typeof raw !== "object" || typeof (raw as RichMedia).contentType !== "string" || typeof (raw as RichMedia).data !== "string") return null;
+    const contentType = (raw as RichMedia).contentType.trim();
+    if (!contentType || contentType.length > 120 || /[\s;]/.test(contentType)) return null;
+    media[key] = { contentType, data: (raw as RichMedia).data };
+  }
+  return media;
+}
+
+function normalizeParts(value: unknown): Record<string, RichPart> | undefined | null {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const parts: Record<string, RichPart> = {};
+  for (const [key, raw] of Object.entries(value)) {
+    if (!key || key.length > 240 || key.includes("..") || key.startsWith("/") || /[\\<>]/.test(key)) return null;
+    if (!raw || typeof raw !== "object" || typeof (raw as RichPart).data !== "string") return null;
+    const encoding = (raw as RichPart).encoding;
+    if (encoding !== "utf8" && encoding !== "base64") return null;
+    const part: RichPart = { data: (raw as RichPart).data, encoding };
+    const contentType = (raw as RichPart).contentType;
+    if (contentType !== undefined) {
+      if (typeof contentType !== "string" || !contentType.trim() || contentType.length > 160) return null;
+      part.contentType = contentType.trim();
+    }
+    parts[key] = part;
+  }
+  return parts;
+}
+
+function normalizeRels(value: unknown): RichRel[] | undefined | null {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) return null;
+  const rels: RichRel[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") return null;
+    const rel = raw as RichRel;
+    if (typeof rel.id !== "string" || !rel.id || typeof rel.type !== "string" || !rel.type || typeof rel.target !== "string" || !rel.target) return null;
+    const next: RichRel = { id: rel.id, type: rel.type, target: rel.target };
+    if (rel.targetMode !== undefined) {
+      if (typeof rel.targetMode !== "string" || !rel.targetMode) return null;
+      next.targetMode = rel.targetMode;
+    }
+    rels.push(next);
+  }
+  return rels;
+}
+
+/** Accept a document snapshot, or null when it is not one. Word fields (images, merges, headers, page setup, preserved parts) stay. */
+export function normalizeDocument(value: unknown): RichDocument | null {
+  if (!value || typeof value !== "object" || !Array.isArray((value as RichDocument).blocks)) return null;
+  const raw = value as RichDocument;
+  const blocks: RichBlock[] = [];
+  for (const block of raw.blocks) {
+    const parsed = normalizeBlock(block);
+    if (!parsed) return null;
+    blocks.push(parsed);
+  }
+  if (blocks.length === 0) return null;
+  const doc: RichDocument = { blocks };
+  const headers = normalizeStories(raw.headers);
+  if (headers === null) return null;
+  if (headers && headers.length > 0) doc.headers = headers;
+  const footers = normalizeStories(raw.footers);
+  if (footers === null) return null;
+  if (footers && footers.length > 0) doc.footers = footers;
+  const page = normalizePage(raw.page);
+  if (page === null) return null;
+  if (page && Object.keys(page).length > 0) doc.page = page;
+  const media = normalizeMedia(raw.media);
+  if (media === null) return null;
+  if (media && Object.keys(media).length > 0) doc.media = media;
+  const preservedParts = normalizeParts(raw.preservedParts);
+  if (preservedParts === null) return null;
+  if (preservedParts && Object.keys(preservedParts).length > 0) doc.preservedParts = preservedParts;
+  const preservedRels = normalizeRels(raw.preservedRels);
+  if (preservedRels === null) return null;
+  if (preservedRels && preservedRels.length > 0) doc.preservedRels = preservedRels;
+  const preservedPackageRels = normalizeRels(raw.preservedPackageRels);
+  if (preservedPackageRels === null) return null;
+  if (preservedPackageRels && preservedPackageRels.length > 0) doc.preservedPackageRels = preservedPackageRels;
+  return doc;
 }
 
 const cssFamily = (value: string) =>
@@ -630,11 +982,25 @@ function runStyle(run: RichRun): string {
   return bits.join("; ");
 }
 
-function runNodes(runs: RichRun[]): UiNode[] {
+function blockStyle(props: RichParagraphProps): string {
+  if (!props.align || props.align === "left") return "";
+  return `text-align: ${props.align === "justify" ? "justify" : props.align}`;
+}
+
+function runNodes(runs: RichRun[], media: RichDocument["media"]): UiNode[] {
   const nodes: UiNode[] = [];
   for (const run of runs) {
+    if (run.image) {
+      const file = media?.[run.image.media];
+      const attrs: Record<string, string> = { alt: run.image.alt ?? "" };
+      if (file) attrs.src = `data:${file.contentType};base64,${file.data}`;
+      if (run.image.width) attrs.width = String(Math.max(1, Math.round((run.image.width / 914400) * 96)));
+      if (run.image.height) attrs.height = String(Math.max(1, Math.round((run.image.height / 914400) * 96)));
+      nodes.push({ tag: "img", attrs });
+    }
     const style = runStyle(run);
-    const parts = run.text.split("\n");
+    const visible = run.image ? run.text.replaceAll("\uFFFC", "") : run.text;
+    const parts = visible.split("\n");
     parts.forEach((part, index) => {
       if (index > 0) nodes.push({ tag: "br" });
       if (!part) return;
@@ -644,26 +1010,29 @@ function runNodes(runs: RichRun[]): UiNode[] {
   return nodes;
 }
 
-function textBlock(tag: string, attrs: Record<string, string>, runs: RichRun[]): UiNode {
-  const children = runNodes(runs);
-  return { tag, attrs, children: children.length > 0 ? children : [{ tag: "br" }] };
+function textBlock(tag: string, attrs: Record<string, string>, runs: RichRun[], props: RichParagraphProps, media: RichDocument["media"]): UiNode {
+  const style = blockStyle(props);
+  const next = style ? { ...attrs, style: attrs.style ? `${attrs.style}; ${style}` : style } : attrs;
+  const children = runNodes(runs, media);
+  return { tag, attrs: next, children: children.length > 0 ? children : [{ tag: "br" }] };
 }
 
 /** The element tree both ui adapters draw. Slots carry data-slot so a caret maps back onto the document. */
 export function renderDocument(doc: RichDocument, placeholder: string): UiNode[] {
   let slot = 0;
+  const media = doc.media;
   return doc.blocks.map((block, blockIndex) => {
     const blockAttr = { "data-block": String(blockIndex) };
     if (block.type === "paragraph" || block.type === "heading") {
       const attrs: Record<string, string> = { ...blockAttr, "data-slot": String(slot++) };
       if (placeholder && doc.blocks.length === 1 && block.type === "paragraph" && runsText(block.runs) === "") attrs["data-placeholder"] = placeholder;
-      return textBlock(block.type === "heading" ? `h${clampLevel(block.level)}` : "p", attrs, block.runs);
+      return textBlock(block.type === "heading" ? `h${clampLevel(block.level)}` : "p", attrs, block.runs, block, media);
     }
     if (block.type === "list") {
       return {
         tag: block.ordered ? "ol" : "ul",
         attrs: blockAttr,
-        children: block.items.map((item) => textBlock("li", { "data-slot": String(slot++) }, item.runs)),
+        children: block.items.map((item) => textBlock("li", { "data-slot": String(slot++) }, item.runs, item, media)),
       };
     }
     return {
@@ -675,7 +1044,13 @@ export function renderDocument(doc: RichDocument, placeholder: string): UiNode[]
           children: block.rows.map((row, rowIndex) => ({
             tag: "tr",
             attrs: { "data-row": String(rowIndex) },
-            children: row.cells.map((cell) => textBlock("td", { "data-slot": String(slot++) }, cell.runs)),
+            children: row.cells.map((cell) => {
+              const attrs: Record<string, string> = { "data-slot": String(slot++) };
+              if (cell.colSpan && cell.colSpan > 1) attrs.colspan = String(cell.colSpan);
+              if (cell.vMerge) attrs["data-vmerge"] = cell.vMerge;
+              if (cell.shading) attrs.style = `background-color: ${cell.shading}`;
+              return textBlock("td", attrs, cell.runs, {}, media);
+            }),
           })),
         },
       ],

@@ -3,7 +3,7 @@
   "class": "RichTextEditor",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "A block and inline rich-text editor: paragraphs, headings, bulleted and numbered lists, and tables. Runs carry font, size, bold, italic, underline, strike, color, and background. The document is the source of truth, so ui-dom and ui-memory draw the same tree and undo restores the same snapshot. In the browser, compositionstart, compositionupdate, and compositionend commit IME text (Korean and others) once, instead of letting the provisional syllables become extra characters.",
+  "description": "A block and inline rich-text editor: paragraphs, headings, bulleted and numbered lists, and tables. Runs carry font, size, bold, italic, underline, strike, color, and background. The document can also carry inline images, table cell merges, borders, headers, footers, and page setup. The document is the source of truth, so ui-dom and ui-memory draw the same tree and undo restores the same snapshot. In the browser, compositionstart, compositionupdate, and compositionend commit IME text (Korean and others) once, instead of letting the provisional syllables become extra characters.",
   "platform": "any",
   "properties": {
     "value": {

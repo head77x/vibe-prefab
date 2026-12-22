@@ -161,7 +161,7 @@ Inside a component: `this.send`, `this.broadcast(action, payload)` (every compon
 # Vibe Prefab components
 
 
-137 components. Each line: name, what it does, where to put it (the Thing and key other components look for by default), and platform. Full details for each are in [components/<name>.md](components/); the interfaces are in [interfaces.md](interfaces.md). How to assemble them into an app: [ai-guide.md](ai-guide.md).
+138 components. Each line: name, what it does, where to put it (the Thing and key other components look for by default), and platform. Full details for each are in [components/<name>.md](components/); the interfaces are in [interfaces.md](interfaces.md). How to assemble them into an app: [ai-guide.md](ai-guide.md).
 
 Import any component as `vibe-prefab/components/<name>/index.js`.
 
@@ -246,6 +246,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`nav-mesh`](components/nav-mesh.md) | The walkable area (Unity's NavMeshSurface with NavMesh queries): a grid over the ground, baked by asking the physics world. | Thing `navmesh`, key `navmesh` | any |
 | [`nav-obstacle`](components/nav-obstacle.md) | Cuts a hole in the navmesh where the Thing stands (Unity's NavMeshObstacle with carving), so agents walk around it. | key `nav-obstacle` | any |
 | [`offline-shell`](components/offline-shell.md) | Makes a page open without a network. | key `offline-shell` | browser |
+| [`ooxml-codec`](components/ooxml-codec.md) | Reads and writes a .docx (OOXML WordprocessingML) as a rich-text document. | key `ooxml-codec` | any |
 | [`orientation-sensor`](components/orientation-sensor.md) | Which way the device points (FireMonkey's TOrientationSensor and the compass): alpha (around z), beta (front-back tilt), gamma (left-right tilt) in degrees, and the compass heading, from deviceorientation. | key `orientation-sensor` | browser |
 | [`paint-box`](components/paint-box.md) | A surface to draw on (Delphi's TPaintBox and its Canvas). | key `paint-box` | any |
 | [`panel`](components/panel.md) | A container for other controls (Delphi's TPanel; TGroupBox with frame "group"; TScrollBox with scroll; TFlowPanel, TGridPanel, TStackPanel, and TCardPanel with layout "flow", "grid", "stack", "cards"). | key `panel` | any |
@@ -327,13 +328,13 @@ Find components for a need by its tag.
 - **data-controls:** `data-link`
 - **dataset:** `dataset`
 - **dialogs:** `color-picker`, `find-dialog`, `message-dialog`, `print`
-- **document:** `document-tree`
+- **document:** `document-tree`, `ooxml-codec`
 - **dom:** `ui-dom`
 - **editor:** `document-tree`, `program-host`, `property-grid`
 - **effect:** `blink-on-damage`, `grow-and-fade`
 - **effects:** `effect`, `particle-system`
 - **events:** `event-system`, `event-trigger`, `physics-raycaster`
-- **file:** `file-download`, `file-pick`, `storage-fs`, `zip-codec`
+- **file:** `file-download`, `file-pick`, `ooxml-codec`, `storage-fs`, `zip-codec`
 - **fmx:** `animation`, `device-camera`, `effect`, `location-sensor`, `media-player`, `motion-sensor`, `orientation-sensor`, `shape`, `viewport-3d`
 - **game:** `blink-on-damage`, `bounds`, `bounty`, `destroy-on-hit`, `fire-at-target`, `fire-on-input`, `grow-and-fade`, `health`, `input-mover`, `random`, `score-keeper`, `sine-motion`, `spawn-on-death`, `spawner`, `spin`, `starfield`, `velocity`, `weapon`
 - **generator:** `html-page-writer`
@@ -3037,6 +3038,25 @@ use("offline-shell", OfflineShell, { /* properties */ })
 - `checkForUpdate()` — Ask the server for a newer build now (browsers also check on their own).
 - `applyUpdate()` — Switch to the newer build that waits; the page reloads into it when reloadOnUpdate is true.
 - `install({ reply?: Reply })` → `{ outcome, error }` — Show the browser's install prompt, when it offers one.
+## ooxml-codec
+
+Reads and writes a .docx (OOXML WordprocessingML) as a rich-text document. decodeDocx unpacks the ZIP and parses word/document.xml, styles, numbering, headers, footers, and media into paragraphs, headings, lists, tables, images, and page setup. encodeDocx writes that document back to a .docx. Parts this codec does not edit (comments, footnotes, themes, custom XML, and the relationships that point at them) stay in preservedParts and are written again, so a round trip keeps them. There is no network and no native addon, so a single HTML file can open and save a .docx from file://.
+
+```ts
+import { OoxmlCodec } from "vibe-prefab/components/ooxml-codec/index.js";
+use("ooxml-codec", OoxmlCodec, { /* properties */ })
+```
+
+- platform: any · tags: file, document
+
+**Properties**
+
+- `maxBytes: number = 67108864` — Largest .docx accepted, compressed or uncompressed, in bytes.
+
+**Actions**
+
+- `decodeDocx({ bytes: ByteSource; reply?: Reply })` → `{ document, error }` — Parse a .docx into a rich-text document. Bytes are a Uint8Array, an ArrayBuffer, a list of byte values, or base64.
+- `encodeDocx({ document: RichDocument; reply?: Reply })` → `{ bytes, error }` — Serialize a rich-text document into a .docx package.
 ## orientation-sensor
 
 Which way the device points (FireMonkey's TOrientationSensor and the compass): alpha (around z), beta (front-back tilt), gamma (left-right tilt) in degrees, and the compass heading, from deviceorientation. While active it reports at most every `interval` ms. On iOS, call requestPermission from a click first.
@@ -3641,7 +3661,7 @@ use("rest-client", RestClient, { /* properties */ })
 - `onResponse({ status?: number | undefined; ok?: boolean | undefined; headers?: Record<string, string> | undefined; body?: string | undefined; error?: string | undefined; context: Pending })` — From the http component.
 ## rich-text-editor
 
-A block and inline rich-text editor: paragraphs, headings, bulleted and numbered lists, and tables. Runs carry font, size, bold, italic, underline, strike, color, and background. The document is the source of truth, so ui-dom and ui-memory draw the same tree and undo restores the same snapshot. In the browser, compositionstart, compositionupdate, and compositionend commit IME text (Korean and others) once, instead of letting the provisional syllables become extra characters.
+A block and inline rich-text editor: paragraphs, headings, bulleted and numbered lists, and tables. Runs carry font, size, bold, italic, underline, strike, color, and background. The document can also carry inline images, table cell merges, borders, headers, footers, and page setup. The document is the source of truth, so ui-dom and ui-memory draw the same tree and undo restores the same snapshot. In the browser, compositionstart, compositionupdate, and compositionend commit IME text (Korean and others) once, instead of letting the provisional syllables become extra characters.
 
 ```ts
 import { RichTextEditor } from "vibe-prefab/components/rich-text-editor/index.js";
