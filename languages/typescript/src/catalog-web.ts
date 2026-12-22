@@ -155,6 +155,8 @@ import { NavObstacle } from "./components/nav-obstacle/index.js";
 import navObstacleManifest from "./components/nav-obstacle/component.json" with { type: "json" };
 import { OfflineShell } from "./components/offline-shell/index.js";
 import offlineShellManifest from "./components/offline-shell/component.json" with { type: "json" };
+import { OleDocReader } from "./components/ole-doc-reader/index.js";
+import oleDocReaderManifest from "./components/ole-doc-reader/component.json" with { type: "json" };
 import { OrientationSensor } from "./components/orientation-sensor/index.js";
 import orientationSensorManifest from "./components/orientation-sensor/component.json" with { type: "json" };
 import { PaintBox } from "./components/paint-box/index.js";
@@ -343,6 +345,7 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "nav-mesh": { manifest: navMeshManifest as ComponentManifest, type: NavMesh },
   "nav-obstacle": { manifest: navObstacleManifest as ComponentManifest, type: NavObstacle },
   "offline-shell": { manifest: offlineShellManifest as ComponentManifest, type: OfflineShell },
+  "ole-doc-reader": { manifest: oleDocReaderManifest as ComponentManifest, type: OleDocReader },
   "orientation-sensor": { manifest: orientationSensorManifest as ComponentManifest, type: OrientationSensor },
   "paint-box": { manifest: paintBoxManifest as ComponentManifest, type: PaintBox },
   "panel": { manifest: panelManifest as ComponentManifest, type: Panel },
