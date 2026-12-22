@@ -189,6 +189,8 @@ import { RendererMemory } from "./components/renderer-memory/index.js";
 import rendererMemoryManifest from "./components/renderer-memory/component.json" with { type: "json" };
 import { RestClient } from "./components/rest-client/index.js";
 import restClientManifest from "./components/rest-client/component.json" with { type: "json" };
+import { RichTextEditor } from "./components/rich-text-editor/index.js";
+import richTextEditorManifest from "./components/rich-text-editor/component.json" with { type: "json" };
 import { Rigidbody } from "./components/rigidbody/index.js";
 import rigidbodyManifest from "./components/rigidbody/component.json" with { type: "json" };
 import { ScoreKeeper } from "./components/score-keeper/index.js";
@@ -255,6 +257,8 @@ import { WebSocketClient } from "./components/web-socket/index.js";
 import webSocketManifest from "./components/web-socket/component.json" with { type: "json" };
 import { WindZone } from "./components/wind-zone/index.js";
 import windZoneManifest from "./components/wind-zone/component.json" with { type: "json" };
+import { ZipCodec } from "./components/zip-codec/index.js";
+import zipCodecManifest from "./components/zip-codec/component.json" with { type: "json" };
 
 /**
  * The components a web page may load, by name: every catalog component except Node-only ones and those that
@@ -356,6 +360,7 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "render-settings": { manifest: renderSettingsManifest as ComponentManifest, type: RenderSettings },
   "renderer-memory": { manifest: rendererMemoryManifest as ComponentManifest, type: RendererMemory },
   "rest-client": { manifest: restClientManifest as ComponentManifest, type: RestClient },
+  "rich-text-editor": { manifest: richTextEditorManifest as ComponentManifest, type: RichTextEditor },
   "rigidbody": { manifest: rigidbodyManifest as ComponentManifest, type: Rigidbody },
   "score-keeper": { manifest: scoreKeeperManifest as ComponentManifest, type: ScoreKeeper },
   "shape": { manifest: shapeManifest as ComponentManifest, type: Shape },
@@ -389,4 +394,5 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "weapon": { manifest: weaponManifest as ComponentManifest, type: Weapon },
   "web-socket": { manifest: webSocketManifest as ComponentManifest, type: WebSocketClient },
   "wind-zone": { manifest: windZoneManifest as ComponentManifest, type: WindZone },
+  "zip-codec": { manifest: zipCodecManifest as ComponentManifest, type: ZipCodec },
 };

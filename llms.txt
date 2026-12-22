@@ -4,7 +4,7 @@
 
 To build an app with Vibe Prefab, read [docs/ai-guide.md](docs/ai-guide.md) (the model, a recipe, a complete small example, the rules), then pick components from [docs/components.md](docs/components.md), and open only the pages of the components you pick in `docs/components/<name>.md`. Do not invent component names, properties, or actions: use the ones those pages list. When a component has a bug or lacks something, fix it in Vibe Prefab (with a test and a new tag) and use the fix; do not work around it in the app. The whole set in one file: [llms-full.txt](llms-full.txt).
 
-In an app repository, these files are in `node_modules/vibe-prefab/` (install: `"vibe-prefab": "github:head77x/vibe-prefab#v0.1.1"`; these docs ship in the package from v0.1.1 on, and v0.1.0 has none). Import components as `vibe-prefab/components/<name>/index.js` and the framework as `vibe-prefab/framework/program.js`.
+In an app repository, these files are in `node_modules/vibe-prefab/` (install: `"vibe-prefab": "github:head77x/vibe-prefab#v0.2.0"`; these docs ship in the package from v0.1.1 on, and v0.1.0 has none). Import components as `vibe-prefab/components/<name>/index.js` and the framework as `vibe-prefab/framework/program.js`.
 
 ## Start here
 

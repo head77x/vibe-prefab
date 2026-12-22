@@ -1,0 +1,530 @@
+{
+  "name": "rich-text-editor",
+  "class": "RichTextEditor",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A block and inline rich-text editor: paragraphs, headings, bulleted and numbered lists, and tables. Runs carry font, size, bold, italic, underline, strike, color, and background. The document is the source of truth, so ui-dom and ui-memory draw the same tree and undo restores the same snapshot. In the browser, compositionstart, compositionupdate, and compositionend commit IME text (Korean and others) once, instead of letting the provisional syllables become extra characters.",
+  "platform": "any",
+  "properties": {
+    "value": {
+      "type": "RichDocument",
+      "description": "Document shown at start. After that, change it with setDocument.",
+      "default": {
+        "blocks": [
+          {
+            "type": "paragraph",
+            "runs": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "placeholder": {
+      "type": "string",
+      "description": "Grey text shown while the document is a single empty paragraph.",
+      "default": ""
+    },
+    "readOnly": {
+      "type": "boolean",
+      "description": "When true, typing, formatting, and undo are refused. setDocument still loads a snapshot.",
+      "default": false
+    },
+    "historyLimit": {
+      "type": "number",
+      "description": "How many edits undo remembers. 0 turns undo off.",
+      "default": 100
+    },
+    "onChange": {
+      "type": "Handler | null",
+      "description": "Sent when the document changes: { sender, document, text, selection }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui that draws the editor.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setDocument": {
+      "description": "Replace the document and clear undo.",
+      "payload": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The document.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The document now shown."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its plain text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it was rejected."
+        }
+      }
+    },
+    "getDocument": {
+      "description": "Answer the document and its plain text.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The blocks and runs."
+        },
+        "text": {
+          "type": "string",
+          "description": "Plain text, with a newline between slots."
+        },
+        "selection": {
+          "type": "RichSelection",
+          "description": "The caret or range."
+        }
+      }
+    },
+    "getSelection": {
+      "description": "Answer the caret or range.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "anchor": {
+          "type": "RichPoint",
+          "description": "Where the selection starts."
+        },
+        "focus": {
+          "type": "RichPoint",
+          "description": "Where the selection ends (the caret when they match)."
+        }
+      }
+    },
+    "setSelection": {
+      "description": "Move the caret or range. focus defaults to anchor.",
+      "payload": {
+        "anchor": {
+          "type": "RichPoint",
+          "description": "The anchor.",
+          "required": true
+        },
+        "focus": {
+          "type": "RichPoint | undefined",
+          "description": "The focus."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "anchor": {
+          "type": "RichPoint",
+          "description": "The anchor after clamping."
+        },
+        "focus": {
+          "type": "RichPoint",
+          "description": "The focus after clamping."
+        }
+      }
+    },
+    "insertText": {
+      "description": "Insert text at the selection (a range is replaced). A newline splits a paragraph, heading, or list item.",
+      "payload": {
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The document after the edit."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its plain text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it was rejected."
+        }
+      }
+    },
+    "deleteText": {
+      "description": "Delete the selection, or one character when it is a caret. direction is \"backward\" (Backspace) or \"forward\" (Delete).",
+      "payload": {
+        "direction": {
+          "type": "\"backward\" | \"forward\" | undefined",
+          "description": "The direction."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The document after the edit."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its plain text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it was rejected."
+        }
+      }
+    },
+    "applyFormat": {
+      "description": "Apply inline marks to the selection. A collapsed caret remembers them for the next insert. An empty string clears color, background, or fontFamily; fontSize 0 clears the size.",
+      "payload": {
+        "bold": {
+          "type": "boolean | undefined",
+          "description": "The bold."
+        },
+        "italic": {
+          "type": "boolean | undefined",
+          "description": "The italic."
+        },
+        "underline": {
+          "type": "boolean | undefined",
+          "description": "The underline."
+        },
+        "strike": {
+          "type": "boolean | undefined",
+          "description": "The strike."
+        },
+        "color": {
+          "type": "string | undefined",
+          "description": "The color."
+        },
+        "background": {
+          "type": "string | undefined",
+          "description": "The background."
+        },
+        "fontFamily": {
+          "type": "string | undefined",
+          "description": "The font family."
+        },
+        "fontSize": {
+          "type": "number | undefined",
+          "description": "The font size."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The document after the edit."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its plain text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it was rejected."
+        }
+      }
+    },
+    "toggleFormat": {
+      "description": "Turn bold, italic, underline, or strike on or off for the selection (or for the next insert).",
+      "payload": {
+        "mark": {
+          "type": "\"bold\" | \"italic\" | \"underline\" | \"strike\"",
+          "description": "The mark.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The document after the edit."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its plain text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it was rejected."
+        }
+      }
+    },
+    "setBlock": {
+      "description": "Make the selected blocks paragraphs, headings (level 1 to 6), or a list (ordered true is numbered).",
+      "payload": {
+        "type": {
+          "type": "\"paragraph\" | \"heading\" | \"list\"",
+          "description": "The type.",
+          "required": true
+        },
+        "level": {
+          "type": "number | undefined",
+          "description": "The level."
+        },
+        "ordered": {
+          "type": "boolean | undefined",
+          "description": "The ordered."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The document after the edit."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its plain text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it was rejected."
+        }
+      }
+    },
+    "insertTable": {
+      "description": "Insert a table after the current block (or in place of an empty paragraph). rows and columns default to 2.",
+      "payload": {
+        "rows": {
+          "type": "number | undefined",
+          "description": "The rows."
+        },
+        "columns": {
+          "type": "number | undefined",
+          "description": "The columns."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The document after the edit."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its plain text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it was rejected."
+        }
+      }
+    },
+    "editTable": {
+      "description": "Insert or delete a row or column of the table that holds the caret. index defaults to just after the caret (insert) or the caret's own row or column (delete).",
+      "payload": {
+        "op": {
+          "type": "\"insertRow\" | \"deleteRow\" | \"insertColumn\" | \"deleteColumn\"",
+          "description": "The op.",
+          "required": true
+        },
+        "index": {
+          "type": "number | undefined",
+          "description": "The index."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The document after the edit."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its plain text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it was rejected."
+        }
+      }
+    },
+    "undo": {
+      "description": "Restore the previous document.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The restored document."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its plain text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Nothing to undo."
+        }
+      }
+    },
+    "redo": {
+      "description": "Reapply an edit that was undone.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "document": {
+          "type": "RichDocument",
+          "description": "The restored document."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its plain text."
+        },
+        "error": {
+          "type": "string",
+          "description": "Nothing to redo."
+        }
+      }
+    },
+    "setReadOnly": {
+      "description": "Switch read-only (the document stays; typing and undo stop).",
+      "payload": {
+        "readOnly": {
+          "type": "boolean",
+          "description": "The read only.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: typing, IME composition, and caret moves.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target). With a selector, the data-* of the elements between the target and the matched one are added too, without overriding the matched one's: a click on <li data-index=\"2\"><input data-check></li> with selector \"li\" has { index: \"2\", check: \"\" }."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "inputType": {
+          "type": "string | undefined",
+          "description": "beforeinput and input: insertText, deleteContentBackward, insertParagraph, insertCompositionText, historyUndo, …"
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "text"
+  ]
+}

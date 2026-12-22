@@ -50,6 +50,7 @@ export class UiMemory extends Component {
   height = 768;
 
   readonly #elements = new Map<string, MemoryElement>();
+  readonly #carets = new Map<string, { anchorSlot: number; anchorOffset: number; focusSlot: number; focusOffset: number }>();
   readonly #rootListeners: MemoryElement["listeners"] = [];
 
   mount({ id, tag, attrs }: { id: string; tag: string; attrs?: Record<string, string> }): void {
@@ -67,6 +68,7 @@ export class UiMemory extends Component {
       siblings?.splice(siblings.indexOf(id), 1);
     }
     this.#elements.delete(id);
+    this.#carets.delete(id);
   }
 
   setParent({ id, parent }: { id: string; parent: string | null }): void {
@@ -156,8 +158,27 @@ export class UiMemory extends Component {
     } else if (command === "state") this.reply(reply, { time: m.time, duration: 0, paused: !m.playing, ended: false });
   }
 
-  /** Keep a listener (prevent and preventKeys mean nothing without a browser). */
-  listen({ id, event, to, action, selector }: { id: string; event: string; to: ResolvedAddress; action: string; selector?: string; prevent?: boolean; preventKeys?: string[] }): void {
+  /**
+   * Place the caret or range by text-slot offsets. Headless tests read it back with getSelection; there is no page selection to move.
+   */
+  setSelection({ id, anchorSlot, anchorOffset, focusSlot, focusOffset }: { id: string; anchorSlot: number; anchorOffset: number; focusSlot?: number; focusOffset?: number }): void {
+    this.#el(id);
+    this.#carets.set(id, { anchorSlot, anchorOffset, focusSlot: focusSlot ?? anchorSlot, focusOffset: focusOffset ?? anchorOffset });
+  }
+
+  /**
+   * Answer the text selection last set for the element (zeros when none was set).
+   * @replies anchorSlot: number - Slot index of the anchor.
+   * @replies anchorOffset: number - Character offset of the anchor.
+   * @replies focusSlot: number - Slot index of the focus.
+   * @replies focusOffset: number - Character offset of the focus.
+   */
+  getSelection({ id, reply }: { id: string; reply?: Reply }): void {
+    this.reply(reply, this.#carets.get(id) ?? { anchorSlot: 0, anchorOffset: 0, focusSlot: 0, focusOffset: 0 });
+  }
+
+  /** Keep a listener (prevent, preventKeys, and preserveComposition mean nothing without a browser). */
+  listen({ id, event, to, action, selector }: { id: string; event: string; to: ResolvedAddress; action: string; selector?: string; prevent?: boolean; preventKeys?: string[]; preserveComposition?: boolean }): void {
     const list = id === ROOT ? this.#rootListeners : this.#el(id).listeners;
     list.push(selector ? { event, to, action, selector } : { event, to, action });
   }

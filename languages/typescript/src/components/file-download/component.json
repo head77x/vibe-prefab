@@ -3,7 +3,7 @@
   "class": "FileDownload",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "Hands text to the browser as a file (a Blob URL): save downloads it (a link with the download attribute), open shows it in a new tab (an editor's Launch, Unity's Application.OpenURL for a page it made). Works from file:// pages.",
+  "description": "Hands a file to the browser as a Blob URL: save and downloadBytes download it (a link with the download attribute), open shows text in a new tab (an editor's Launch, Unity's Application.OpenURL for a page it made). downloadBytes keeps the bytes binary, so a .docx is not corrupted by a text charset. Works from file:// pages.",
   "platform": "any",
   "properties": {
     "document": {
@@ -14,7 +14,7 @@
   },
   "actions": {
     "save": {
-      "description": "save.",
+      "description": "Download text as a file. The text is UTF-8.",
       "payload": {
         "name": {
           "type": "string",
@@ -33,6 +33,57 @@
         "reply": {
           "type": "Reply | undefined",
           "description": "The reply."
+        }
+      },
+      "replies": {
+        "saved": {
+          "type": "string",
+          "description": "The file name used."
+        },
+        "bytes": {
+          "type": "number",
+          "description": "How many bytes were saved."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it failed."
+        }
+      }
+    },
+    "downloadBytes": {
+      "description": "Download bytes as a file (a .docx, an image). The bytes are not encoded as text. bytes is a Uint8Array, an ArrayBuffer, a list of byte values, or base64.",
+      "payload": {
+        "name": {
+          "type": "string",
+          "description": "The name.",
+          "required": true
+        },
+        "bytes": {
+          "type": "ByteSource",
+          "description": "The bytes.",
+          "required": true
+        },
+        "type": {
+          "type": "string | undefined",
+          "description": "The type."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "saved": {
+          "type": "string",
+          "description": "The file name used."
+        },
+        "bytes": {
+          "type": "number",
+          "description": "How many bytes were saved."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it failed."
         }
       }
     },

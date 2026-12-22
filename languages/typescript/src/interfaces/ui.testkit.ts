@@ -203,6 +203,22 @@ export function runUiConformance(name: string, type: ComponentClass, props: () =
     assert.equal((await get("inner")).exists, false);
     assert.deepEqual(t.errors, []);
   });
+
+  test(`${name}: sets and reads a text selection by slot offsets`, async () => {
+    const { t, send } = setup();
+    send("mount", { id: "edit", tag: "div" });
+    send("content", {
+      id: "edit",
+      nodes: [
+        { tag: "p", attrs: { "data-slot": "0" }, children: [{ tag: "span", text: "Hello" }] },
+        { tag: "p", attrs: { "data-slot": "1" }, children: [{ tag: "span", text: "World" }] },
+      ],
+    });
+    send("setSelection", { id: "edit", anchorSlot: 0, anchorOffset: 1, focusSlot: 1, focusOffset: 3 });
+    await t.program.whenIdle();
+    await t.request(UI, "getSelection", { id: "edit", reply: t.replyTo("sel") });
+    assert.deepEqual(t.payloads("sel")[0], { anchorSlot: 0, anchorOffset: 1, focusSlot: 1, focusOffset: 3 });
+  });
 }
 
 /**

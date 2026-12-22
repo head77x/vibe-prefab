@@ -1,0 +1,74 @@
+{
+  "name": "zip-codec",
+  "class": "ZipCodec",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Packs and unpacks ZIP archives in pure TypeScript (store and deflate, UTF-8 names). There is no network and no native addon, so a single HTML file can read and write a .docx from file://. Directory markers are skipped on unpack. Entry names stay relative: an absolute path or a \"..\" segment is rejected.",
+  "platform": "any",
+  "properties": {
+    "maxBytes": {
+      "type": "number",
+      "description": "Largest archive accepted, compressed or uncompressed, in bytes.",
+      "default": 67108864
+    }
+  },
+  "actions": {
+    "pack": {
+      "description": "Pack files into a ZIP. entries is a list of { name, data } or a record of name to bytes. Bytes are a Uint8Array, an ArrayBuffer, a list of byte values, or base64.",
+      "payload": {
+        "entries": {
+          "type": "{ name: string; data: ByteSource; }[] | Record<string, ByteSource>",
+          "description": "The entries.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "bytes": {
+          "type": "Uint8Array",
+          "description": "The archive."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it failed."
+        }
+      }
+    },
+    "unpack": {
+      "description": "Unpack a ZIP into files, in archive order.",
+      "payload": {
+        "bytes": {
+          "type": "ByteSource",
+          "description": "The bytes.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "entries": {
+          "type": "{ name: string; data: Uint8Array }[]",
+          "description": "The files."
+        },
+        "files": {
+          "type": "Record<string, Uint8Array>",
+          "description": "The same files by name (a later entry wins on a duplicate name)."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it failed."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "file",
+    "zip"
+  ]
+}
