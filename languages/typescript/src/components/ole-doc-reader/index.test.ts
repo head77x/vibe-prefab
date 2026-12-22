@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createTestProgram } from "../../framework/testing.js";
-import { normalizeDocument, plainText, type RichDocument } from "../rich-text-editor/model.js";
+import type { NewNode, TreeNode } from "../document-tree/index.js";
+import { fromTree as editorDoc, plainText as editorText } from "../rich-text-editor/model.js";
 import { OleDocReader } from "./index.js";
 
 const C = { thing: "reader", component: "reader" };
@@ -526,11 +527,38 @@ function writeEntry(dir: Uint8Array, index: number, name: string, type: number, 
 
 const para = (text: string, extra: Omit<ParaSpec, "parts"> = {}, encoding: "utf16" | "cp1252" = "utf16"): ParaSpec => ({ parts: [{ text, encoding }], ...extra });
 
+/** A compact view of the answered tree for assertions: blocks with their runs, lists grouped, empty runs as "". */
+type View = { blocks: unknown[] };
+function viewOf(tree: NewNode | undefined): View | undefined {
+  if (!tree) return undefined;
+  const runs = (node: NewNode) => {
+    const list = (node.children ?? []).filter((c) => c.type === "run").map((c) => ({ ...c.props }));
+    return list.length > 0 ? list : [{ text: "" }];
+  };
+  const blocks: { type: string; ordered?: boolean; items?: unknown[] }[] = [];
+  for (const node of tree.children ?? []) {
+    const props = node.props ?? {};
+    if (node.type === "table") blocks.push({ type: "table", rows: (node.children ?? []).map((row) => ({ cells: (row.children ?? []).map((cell) => ({ runs: runs(cell) })) })) } as never);
+    else if (props.style === "bullet" || props.style === "number") {
+      const ordered = props.style === "number";
+      const last = blocks[blocks.length - 1];
+      if (last?.type === "list" && last.ordered === ordered) last.items?.push({ runs: runs(node) });
+      else blocks.push({ type: "list", ordered, items: [{ runs: runs(node) }] });
+    } else if (props.style === "heading") blocks.push({ type: "heading", level: props.level, runs: runs(node) } as never);
+    else blocks.push({ type: "paragraph", runs: runs(node) } as never);
+  }
+  return { blocks };
+}
+const plainText = (tree: NewNode | undefined) => editorText(editorDoc(withIds(tree as NewNode)));
+let ids = 0;
+const withIds = (node: NewNode): TreeNode => ({ id: node.id ?? `n${ids++}`, type: node.type, props: node.props ?? {}, children: (node.children ?? []).map(withIds) });
+
 async function decoded(bytes: Uint8Array | string | number[] | ArrayBuffer, props: Record<string, unknown> = {}) {
   const program = setup(props);
   await program.request(C, "decodeDoc", { bytes, reply: program.replyTo("out") });
   assert.deepEqual(program.errors, []);
-  return (program.payloads("out")[0] ?? {}) as { document?: RichDocument; sourceFormat?: string; readOnlySource?: boolean; error?: string };
+  const payload = (program.payloads("out")[0] ?? {}) as { tree?: NewNode; sourceFormat?: string; readOnlySource?: boolean; error?: string };
+  return (payload.tree ? { ...payload, document: viewOf(payload.tree) } : payload) as typeof payload & { document?: View };
 }
 
 test("reads Korean UTF-16LE paragraphs from a mini-stream compound file", async () => {
@@ -545,7 +573,7 @@ test("reads Korean UTF-16LE paragraphs from a mini-stream compound file", async 
       { type: "paragraph", runs: [{ text: "셋째" }] },
     ],
   });
-  assert.equal(plainText(normalizeDocument(payload.document)!), "첫째\n둘째\n셋째");
+  assert.equal(plainText(payload.tree), "첫째\n둘째\n셋째");
 });
 
 test("reads CP1252 text, including bytes that are not Latin-1, from regular sectors and from base64", async () => {
@@ -555,7 +583,7 @@ test("reads CP1252 text, including bytes that are not Latin-1, from regular sect
   const encoded = Buffer.from(bytes).toString("base64");
   const fromBase64 = await decoded(encoded);
   assert.ok(fromBase64.document);
-  assert.equal(plainText(fromBase64.document), "Café €");
+  assert.equal(plainText(fromBase64.tree), "Café €");
   const fromBuffer = await decoded(bytes.slice().buffer);
   assert.equal(fromBuffer.sourceFormat, "doc");
 });
@@ -603,7 +631,7 @@ test("reads headings, character marks, lists, and an empty table cell", async ()
       { type: "table", rows: [{ cells: [{ runs: [{ text: "가" }] }, { runs: [{ text: "" }] }, { runs: [{ text: "나" }] }] }] },
     ],
   });
-  assert.ok(normalizeDocument(payload.document));
+  assert.equal(plainText(payload.tree), "제목\nAb\n항목\nOne\n가\n\n나");
 });
 
 test("follows sprmPHugePapx into the Data stream for table flags", async () => {
@@ -675,4 +703,24 @@ test("reports a non-OLE file, a truncated compound file, and other corrupt input
   const file = buildDoc([para("Hi\r")]);
   const limited = await decoded(Array.from(file), { maxBytes: file.length - 1 });
   assert.equal(limited.error, "The .doc file is larger than the limit.");
+});
+
+test("the tree loads into a document-tree, and the rich-text-editor shows and edits it", async () => {
+  const { DocumentTree } = await import("../document-tree/index.js");
+  const { RichTextEditor } = await import("../rich-text-editor/index.js");
+  const { UiMemory } = await import("../ui-memory/index.js");
+  const bytes = buildDoc([para("제목\r", { istd: 1 }), para("본문\r")]);
+  const program = createTestProgram([
+    { id: "ui", components: [{ key: "ui", type: UiMemory }] },
+    { id: "page", components: [{ key: "reader", type: OleDocReader }, { key: "document", type: DocumentTree, props: { listeners: [{ component: "editor" }] } }, { key: "editor", type: RichTextEditor }] },
+  ]);
+  await program.request({ thing: "page", component: "reader" }, "decodeDoc", { bytes, reply: program.replyTo("doc") });
+  await program.request({ thing: "page", component: "document" }, "load", { tree: program.payloads("doc")[0]?.tree });
+  await program.request({ thing: "page", component: "editor" }, "setSelection", { anchor: { slot: 1, offset: 2 } });
+  await program.request({ thing: "page", component: "editor" }, "insertText", { text: "입니다" });
+  await program.request({ thing: "ui", component: "ui" }, "inspect", { id: "page", reply: program.replyTo("shown") });
+  const shown = program.payloads("shown")[0]?.element as { nodes: { tag: string }[]; text: string };
+  assert.deepEqual(shown.nodes.map((n) => n.tag), ["h1", "p"]);
+  assert.equal(shown.text, "제목본문입니다");
+  assert.deepEqual(program.errors, []);
 });

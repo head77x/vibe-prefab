@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Word 97–2003 binary reader: FIB, piece table (PlcPcd), CHPX/PAPX, and a basic list table.
-import type { RichBlock, RichDocument, RichRun } from "../rich-text-editor/model.js";
+import type { NewNode } from "../document-tree/index.js";
+
+/** A run of text with the marks a .doc carries. */
+type RichRun = { text: string; bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; fontFamily?: string; fontSize?: number; color?: string; background?: string };
 import { readCompoundStreams, readU16, readU32 } from "./cfb.js";
 
 const CORRUPT = "This .doc file is truncated or corrupted.";
@@ -31,10 +34,10 @@ type Pair = { fc: number; lcb: number };
 const PLAIN_PAP: Pap = { known: false, istd: 0, inTable: false, ttp: false, ilfo: 0, ilvl: 0, outline: null };
 
 /**
- * Decode a binary .doc into the rich-text document the editor loads.
+ * Decode a binary .doc into the rich-text tree a document-tree loads and the rich-text-editor edits.
  * Encrypted, truncated, and non-OLE files return `{ error }` and never throw.
  */
-export function decodeBinaryDoc(bytes: Uint8Array, maxBytes: number): { document: RichDocument } | { error: string } {
+export function decodeBinaryDoc(bytes: Uint8Array, maxBytes: number): { tree: NewNode } | { error: string } {
   try {
     return decode(bytes, maxBytes);
   } catch {
@@ -42,7 +45,7 @@ export function decodeBinaryDoc(bytes: Uint8Array, maxBytes: number): { document
   }
 }
 
-function decode(bytes: Uint8Array, maxBytes: number): { document: RichDocument } | { error: string } {
+function decode(bytes: Uint8Array, maxBytes: number): { tree: NewNode } | { error: string } {
   const compound = readCompoundStreams(bytes, maxBytes);
   if ("error" in compound) return compound;
   const word = compound.streams.get("WordDocument");
@@ -62,7 +65,7 @@ function decode(bytes: Uint8Array, maxBytes: number): { document: RichDocument }
   const lists = parseLists(table, fib.lst, fib.lfo);
   const blocks = buildBlocks(word, pieces, fib.ccpText, marks, paragraphs, lists);
   if (!blocks) return { error: CORRUPT };
-  return { document: { blocks: blocks.length > 0 ? blocks : [{ type: "paragraph", runs: [{ text: "" }] }] } };
+  return { tree: { id: "root", type: "doc", children: blocks.length > 0 ? blocks : [{ type: "block", props: { style: "paragraph" } }] } };
 }
 
 type Fib = { tableName: string; ccpText: number; clx: Pair; chpx: Pair; papx: Pair; lst: Pair; lfo: Pair };
@@ -400,8 +403,9 @@ function pushText(runs: RichRun[], text: string, marks: Marks): void {
   runs.push(run);
 }
 
-function runsOrEmpty(runs: RichRun[]): RichRun[] {
-  return runs.length > 0 ? runs : [{ text: "" }];
+/** Run nodes for the tree (an empty paragraph or cell has none). */
+function runsOrEmpty(runs: RichRun[]): NewNode[] {
+  return runs.filter((run) => run.text).map((run) => ({ type: "run", props: { ...run } }));
 }
 
 function listOrdered(lists: Map<number, number[]>, ilfo: number, ilvl: number): boolean {
@@ -410,38 +414,30 @@ function listOrdered(lists: Map<number, number[]>, ilfo: number, ilvl: number): 
   return nfc !== 23 && nfc !== 255;
 }
 
-function flowBlock(pap: Pap, runs: RichRun[], lists: Map<number, number[]>): RichBlock {
-  const body = runsOrEmpty(runs);
-  if (pap.ilfo) return { type: "list", ordered: listOrdered(lists, pap.ilfo, pap.ilvl), items: [{ runs: body }] };
-  if (pap.outline !== null && pap.outline <= 8) return { type: "heading", level: pap.outline + 1, runs: body };
-  if (pap.outline === null && pap.istd >= 1 && pap.istd <= 9) return { type: "heading", level: pap.istd, runs: body };
-  return { type: "paragraph", runs: body };
+/** A text block of the tree: a paragraph, a heading (the outline level or a Heading style), or a list item. */
+function flowBlock(pap: Pap, runs: RichRun[], lists: Map<number, number[]>): NewNode {
+  const children = runsOrEmpty(runs);
+  if (pap.ilfo) return { type: "block", props: { style: listOrdered(lists, pap.ilfo, pap.ilvl) ? "number" : "bullet", ...(pap.ilvl ? { listLevel: pap.ilvl } : {}) }, children };
+  if (pap.outline !== null && pap.outline <= 8) return { type: "block", props: { style: "heading", level: Math.min(6, pap.outline + 1) }, children };
+  if (pap.outline === null && pap.istd >= 1 && pap.istd <= 9) return { type: "block", props: { style: "heading", level: Math.min(6, pap.istd) }, children };
+  return { type: "block", props: { style: "paragraph" }, children };
 }
 
-function appendFlow(blocks: RichBlock[], block: RichBlock): void {
-  if (block.type === "list") {
-    const previous = blocks[blocks.length - 1];
-    if (previous?.type === "list" && previous.ordered === block.ordered) {
-      previous.items.push(...block.items);
-      return;
-    }
-  }
-  blocks.push(block);
-}
-
-function padTable(rows: { cells: { runs: RichRun[] }[] }[]): RichBlock | null {
+/** A table of the tree, with short rows padded to the widest one. */
+function padTable(rows: { cells: { runs: RichRun[] }[] }[]): NewNode | null {
   const width = rows.reduce((max, row) => Math.max(max, row.cells.length), 0);
   if (width === 0) return null;
   return {
     type: "table",
-    rows: rows.map((row) => ({
-      cells: [...row.cells, ...Array.from({ length: width - row.cells.length }, () => ({ runs: [{ text: "" }] }))],
+    children: rows.map((row) => ({
+      type: "row",
+      children: [...row.cells, ...Array.from({ length: width - row.cells.length }, () => ({ runs: [] }))].map((cell) => ({ type: "cell", children: runsOrEmpty(cell.runs) })),
     })),
   };
 }
 
-function buildBlocks(word: Uint8Array, pieces: Piece[], ccpText: number, marks: Span<Marks>[], paragraphs: Span<Pap>[], lists: Map<number, number[]>): RichBlock[] | null {
-  const blocks: RichBlock[] = [];
+function buildBlocks(word: Uint8Array, pieces: Piece[], ccpText: number, marks: Span<Marks>[], paragraphs: Span<Pap>[], lists: Map<number, number[]>): NewNode[] | null {
+  const blocks: NewNode[] = [];
   let rows: { cells: { runs: RichRun[] }[] }[] | null = null;
   let cells: { runs: RichRun[] }[] = [];
   let para: RichRun[] = [];
@@ -466,12 +462,12 @@ function buildBlocks(word: Uint8Array, pieces: Piece[], ccpText: number, marks: 
 
   const emitPara = (pap: Pap) => {
     if (rows || cells.length > 0) flushTable();
-    appendFlow(blocks, flowBlock(pap, para, lists));
+    blocks.push(flowBlock(pap, para, lists));
     para = [];
   };
 
   const endRow = () => {
-    if (!emptyPara()) cells.push({ runs: runsOrEmpty(para) });
+    if (!emptyPara()) cells.push({ runs: para });
     rows = rows ?? [];
     if (cells.length > 0) rows.push({ cells });
     cells = [];
@@ -508,7 +504,7 @@ function buildBlocks(word: Uint8Array, pieces: Piece[], ccpText: number, marks: 
         continue;
       }
       if (!pap.known || pap.inTable) {
-        cells.push({ runs: runsOrEmpty(para) });
+        cells.push({ runs: para });
         para = [];
         rows = rows ?? [];
         continue;
@@ -537,7 +533,7 @@ function buildBlocks(word: Uint8Array, pieces: Piece[], ccpText: number, marks: 
 
   if (para.length > 0 || rows || cells.length > 0) {
     if (rows || cells.length > 0) {
-      if (para.length > 0) cells.push({ runs: runsOrEmpty(para) });
+      if (para.length > 0) cells.push({ runs: para });
       para = [];
       flushTable();
     } else emitPara(PLAIN_PAP);

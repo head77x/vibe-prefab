@@ -3,7 +3,7 @@
   "class": "OleDocReader",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "Reads a legacy binary Word document (97–2003, OLE) into a rich-text document. decodeDoc parses the compound file (header, FAT, mini FAT, and directory), the File Information Block, and the piece table, then answers paragraphs, headings, lists, and tables. UTF-16LE text, including Korean, and CP1252 text are both read. The answer carries sourceFormat \"doc\" and readOnlySource, because this reader does not write a .doc. An encrypted, truncated, or non-OLE file answers with an error and does not throw. Pure TypeScript, with no network, so a single HTML file can open a .doc from file://.",
+  "description": "Reads a legacy binary Word document (97–2003, OLE) into a rich-text tree: load it into a document-tree, and a rich-text-editor edits it (save as .docx with ooxml-codec, since a .doc is not written back). decodeDoc parses the compound file (header, FAT, mini FAT, and directory), the File Information Block, and the piece table, then answers paragraphs, headings, list items, and tables as tree nodes. UTF-16LE text, including Korean, and CP1252 text are both read. The answer carries sourceFormat \"doc\" and readOnlySource, because this reader does not write a .doc. An encrypted, truncated, or non-OLE file answers with an error and does not throw. Pure TypeScript, with no network, so a single HTML file can open a .doc from file://.",
   "platform": "any",
   "properties": {
     "maxBytes": {
@@ -14,7 +14,7 @@
   },
   "actions": {
     "decodeDoc": {
-      "description": "Parse a .doc into a rich-text document. Bytes are a Uint8Array, an ArrayBuffer, a list of byte values, or base64.",
+      "description": "Parse a .doc into a rich-text tree. Bytes are a Uint8Array, an ArrayBuffer, a list of byte values, or base64.",
       "payload": {
         "bytes": {
           "type": "ByteSource",
@@ -27,9 +27,9 @@
         }
       },
       "replies": {
-        "document": {
-          "type": "RichDocument",
-          "description": "Paragraphs, headings, lists, and tables."
+        "tree": {
+          "type": "NewNode",
+          "description": "The document, for document-tree's load: block and table > row > cell nodes holding runs."
         },
         "sourceFormat": {
           "type": "\"doc\"",
