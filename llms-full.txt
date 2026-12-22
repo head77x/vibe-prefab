@@ -116,7 +116,7 @@ program.addThing({ id: "page", components: [
 - `document-tree` holds the text and the undo history. Its tree is `block { style: "paragraph" | "heading" | "bullet" | "number", level }` and `table > row > cell`, each holding `run { text, bold, italic, underline, strike, color, background, fontFamily, fontSize }`.
 - `rich-text-editor` does what nothing else can: the caret, typing, Korean and other IME input, Backspace and Enter, paste, and inline marks (`applyFormat`, `toggleFormat`). Each edit goes to the document-tree as one step with the caret before and after, so `undo` and `redo` put the caret back.
 - Everything else is the document-tree's own actions. A toolbar asks the editor's `getSelection` for `nodes` (the blocks and cells under the caret), then sends `apply` with `update` ops (`{ style: "heading", level: 2 }`, `{ style: "bullet" }`) or `insert` / `remove` ops for a table, its rows, and its cells. Open a file with `load`, save the snapshot from `get`, and wire Undo and Redo buttons to `undo` and `redo`.
-- A Word file is two more catalog parts: to open a `.docx`, send its bytes to `zip-codec`'s `unpack`, the `files` to `ooxml-codec`'s `decode`, and the `tree` to the document-tree's `load`. To save, send the document-tree's `get` answer to `ooxml-codec`'s `encode`, the `files` to `zip-codec`'s `pack`, and the `bytes` to `file-download`'s `downloadBytes`. Pictures, paragraph layout, merged cells, headers, footers, and page setup ride in the tree, and the editor draws the ones on the page.
+- A Word file is three more catalog parts, one job each: `zip-codec` (the ZIP), `ooxml-package` (the parts and relationships that .docx, .xlsx, and .pptx share), and `docx-codec` (Word's XML to and from this tree). To open: `zip-codec` unpack → `ooxml-package` read → `docx-codec` decode → document-tree `load`. To save: document-tree `get` → `docx-codec` encode (give it the package you opened, so comments, footnotes, and properties stay) → `ooxml-package` write → `zip-codec` pack → `file-download` `downloadBytes`. Pictures, paragraph layout, merged cells, page setup, and header and footer nodes ride in the tree; the editor draws the page. `xml-codec` reads and writes any other XML.
 
 ## Testing like the person
 
@@ -178,7 +178,7 @@ Inside a component: `this.send`, `this.broadcast(action, payload)` (every compon
 # Vibe Prefab components
 
 
-138 components. Each line: name, what it does, where to put it (the Thing and key other components look for by default), and platform. Full details for each are in [components/<name>.md](components/); the interfaces are in [interfaces.md](interfaces.md). How to assemble them into an app: [ai-guide.md](ai-guide.md).
+140 components. Each line: name, what it does, where to put it (the Thing and key other components look for by default), and platform. Full details for each are in [components/<name>.md](components/); the interfaces are in [interfaces.md](interfaces.md). How to assemble them into an app: [ai-guide.md](ai-guide.md).
 
 Import any component as `vibe-prefab/components/<name>/index.js`.
 
@@ -218,6 +218,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`destroy-on-hit`](components/destroy-on-hit.md) | Destroys its Thing when hit by one of the listed layers. | key `destroy-on-hit` | any |
 | [`device-camera`](components/device-camera.md) | The device camera shown in a control (FireMonkey's TCameraComponent, with its picture in the control). | key `device-camera` | any |
 | [`document-tree`](components/document-tree.md) | An editable tree of typed nodes with properties. | key `document` | any |
+| [`docx-codec`](components/docx-codec.md) | Word's .docx (WordprocessingML) to the rich-text tree that document-tree holds and rich-text-editor edits, and back. | key `docx-codec` | any |
 | [`edit`](components/edit.md) | A one-line text field (Delphi's TEdit; TMaskEdit with mask; TLabeledEdit with label; TNumberBox and TSpinEdit with kind "number", min, max, step; TSearchBox with kind "search" and OnSubmit). | key `edit` | any |
 | [`effect`](components/effect.md) | Visual effects on the control of this Thing (FireMonkey's TShadowEffect, TGlowEffect, TInnerGlowEffect, TBlurEffect, TReflectionEffect, TBevelEffect, and the color effects TMonochromeEffect, TSepiaEffect, TInvertEffect, TContrastEffect, THueAdjustEffect…). | key `effect` | any |
 | [`effector`](components/effector.md) | Pushes bodies inside this Thing's trigger collider (Unity's AreaEffector2D, PointEffector2D, and BuoyancyEffector2D, and wind zones): "area" adds a steady force, "point" pushes away from (positive magnitude) or pulls toward (negative) the center, and "buoyancy" floats bodies up to surfaceLevel by the fluid's density. | key `effector` | any |
@@ -263,7 +264,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`nav-mesh`](components/nav-mesh.md) | The walkable area (Unity's NavMeshSurface with NavMesh queries): a grid over the ground, baked by asking the physics world. | Thing `navmesh`, key `navmesh` | any |
 | [`nav-obstacle`](components/nav-obstacle.md) | Cuts a hole in the navmesh where the Thing stands (Unity's NavMeshObstacle with carving), so agents walk around it. | key `nav-obstacle` | any |
 | [`offline-shell`](components/offline-shell.md) | Makes a page open without a network. | key `offline-shell` | browser |
-| [`ooxml-codec`](components/ooxml-codec.md) | Reads and writes Word's .docx format (OOXML WordprocessingML) as a rich-text tree for a document-tree. | key `ooxml-codec` | any |
+| [`ooxml-package`](components/ooxml-package.md) | The Open Packaging Conventions that .docx, .xlsx, and .pptx share: read turns a package's files (from zip-codec's unpack) into parts with content types and relationships with full part names, and write turns them back into files (for zip-codec's pack), writing [Content_Types].xml and every _rels/*.rels. | key `ooxml-package` | any |
 | [`orientation-sensor`](components/orientation-sensor.md) | Which way the device points (FireMonkey's TOrientationSensor and the compass): alpha (around z), beta (front-back tilt), gamma (left-right tilt) in degrees, and the compass heading, from deviceorientation. | key `orientation-sensor` | browser |
 | [`paint-box`](components/paint-box.md) | A surface to draw on (Delphi's TPaintBox and its Canvas). | key `paint-box` | any |
 | [`panel`](components/panel.md) | A container for other controls (Delphi's TPanel; TGroupBox with frame "group"; TScrollBox with scroll; TFlowPanel, TGridPanel, TStackPanel, and TCardPanel with layout "flow", "grid", "stack", "cards"). | key `panel` | any |
@@ -321,6 +322,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`weapon`](components/weapon.md) | Spawns a projectile prefab at each muzzle with a velocity on fire, limited by a cooldown. | key `weapon` | any |
 | [`web-socket`](components/web-socket.md) | A WebSocket client, in browsers and in Node.js 22+ (the role of sgcWebSockets / TsgcWebSocketClient for Delphi). | key `web-socket` | any |
 | [`wind-zone`](components/wind-zone.md) | Wind (Unity's WindZone): directional wind blows everywhere along `direction`; spherical wind blows outward from the Thing, fading to nothing at radius. | key `wind-zone` | any |
+| [`xml-codec`](components/xml-codec.md) | Reads and writes XML as a small element tree: { name, attrs, children }, where a child is an element or a text string. | key `xml-codec` | any |
 | [`zip-codec`](components/zip-codec.md) | Packs and unpacks ZIP archives in pure TypeScript (store and deflate, UTF-8 names). | key `zip-codec` | any |
 
 ## By tag
@@ -345,13 +347,13 @@ Find components for a need by its tag.
 - **data-controls:** `data-link`
 - **dataset:** `dataset`
 - **dialogs:** `color-picker`, `find-dialog`, `message-dialog`, `print`
-- **document:** `document-tree`, `ooxml-codec`
+- **document:** `document-tree`, `docx-codec`, `ooxml-package`
 - **dom:** `ui-dom`
 - **editor:** `document-tree`, `program-host`, `property-grid`
 - **effect:** `blink-on-damage`, `grow-and-fade`
 - **effects:** `effect`, `particle-system`
 - **events:** `event-system`, `event-trigger`, `physics-raycaster`
-- **file:** `file-download`, `file-pick`, `ooxml-codec`, `storage-fs`, `zip-codec`
+- **file:** `docx-codec`, `file-download`, `file-pick`, `ooxml-package`, `storage-fs`, `xml-codec`, `zip-codec`
 - **fmx:** `animation`, `device-camera`, `effect`, `location-sensor`, `media-player`, `motion-sensor`, `orientation-sensor`, `shape`, `viewport-3d`
 - **game:** `blink-on-damage`, `bounds`, `bounty`, `destroy-on-hit`, `fire-at-target`, `fire-on-input`, `grow-and-fade`, `health`, `input-mover`, `random`, `score-keeper`, `sine-motion`, `spawn-on-death`, `spawner`, `spin`, `starfield`, `velocity`, `weapon`
 - **generator:** `html-page-writer`
@@ -370,6 +372,7 @@ Find components for a need by its tag.
 - **navigation:** `nav-agent`, `nav-link`, `nav-mesh`, `nav-obstacle`
 - **network:** `http-fetch`, `http-memory`, `http-server`, `rest-client`, `smtp`, `tcp-client`, `tcp-server`, `udp`, `web-socket`
 - **node:** `http-server`, `mcp-server`, `smtp`, `storage-fs`, `tcp-client`, `tcp-server`, `udp`
+- **office:** `docx-codec`, `ooxml-package`
 - **offline:** `offline-shell`
 - **physics:** `character-controller`, `collider`, `effector`, `joint`, `physics-raycaster`, `physics-world`, `rigidbody`, `terrain`, `tilemap`, `velocity`, `wind-zone`
 - **pwa:** `offline-shell`
@@ -402,6 +405,7 @@ Find components for a need by its tag.
 - **websocket:** `web-socket`
 - **win10:** `calendar`, `check-box`, `date-picker`, `progress`
 - **win32:** `button-group`, `calendar`, `date-picker`, `grid`, `image-list`, `progress`, `slider`, `status-bar`, `tabs`, `tree-view`
+- **xml:** `xml-codec`
 - **zip:** `zip-codec`
 
 ## By interface
@@ -1719,6 +1723,21 @@ use("document", DocumentTree, { /* properties */ })
 - `load({ tree: NewNode; reply?: Reply })` → `{ loaded, error }` — Replace the whole tree and clear the undo history.
 - `undo()` — Go back one step. Listeners get the selection from before it.
 - `redo()` — Go forward one step. Listeners get the selection from after it.
+## docx-codec
+
+Word's .docx (WordprocessingML) to the rich-text tree that document-tree holds and rich-text-editor edits, and back. It works on an ooxml-package package: open a .docx with zip-codec unpack → ooxml-package read → decode → document-tree load, and save with document-tree get → encode → ooxml-package write → zip-codec pack. The tree has paragraphs, headings, lists, tables with merges and shading, pictures, paragraph layout, page setup, and header and footer nodes. Give encode the package the document came from, and its other parts (comments, footnotes, themes, properties) are kept.
+
+```ts
+import { DocxCodec } from "vibe-prefab/components/docx-codec/index.js";
+use("docx-codec", DocxCodec, { /* properties */ })
+```
+
+- platform: any · tags: file, document, office
+
+**Actions**
+
+- `decode({ package: OoxmlPackage; reply?: Reply })` → `{ tree, error }` — A .docx package (ooxml-package's read answer) as the rich-text tree.
+- `encode({ tree: NewNode | TreeNode; package?: OoxmlPackage | undefined; reply?: Reply })` → `{ package, error }` — The rich-text tree (document-tree's get, or a listener's onChanged) as a .docx package for ooxml-package's write. package, when given, is the one the document was opened from: its parts that Word text does not use are kept.
 ## edit
 
 A one-line text field (Delphi's TEdit; TMaskEdit with mask; TLabeledEdit with label; TNumberBox and TSpinEdit with kind "number", min, max, step; TSearchBox with kind "search" and OnSubmit).
@@ -3056,21 +3075,21 @@ use("offline-shell", OfflineShell, { /* properties */ })
 - `checkForUpdate()` — Ask the server for a newer build now (browsers also check on their own).
 - `applyUpdate()` — Switch to the newer build that waits; the page reloads into it when reloadOnUpdate is true.
 - `install({ reply?: Reply })` → `{ outcome, error }` — Show the browser's install prompt, when it offers one.
-## ooxml-codec
+## ooxml-package
 
-Reads and writes Word's .docx format (OOXML WordprocessingML) as a rich-text tree for a document-tree. It works on the package's files, so it pairs with zip-codec: unpack a .docx, decode its files, and load the tree into a document-tree; get the tree, encode it, and pack the files. The tree is the rich-text-editor's (block, table > row > cell, run) plus image nodes, paragraph layout, cell merges and shading, and on the root the page setup, headers, footers, and images. Parts it does not edit (comments, footnotes, themes, custom XML, and the relationships to them) ride on the root and are written again, so a round trip keeps them.
+The Open Packaging Conventions that .docx, .xlsx, and .pptx share: read turns a package's files (from zip-codec's unpack) into parts with content types and relationships with full part names, and write turns them back into files (for zip-codec's pack), writing [Content_Types].xml and every _rels/*.rels. Format codecs such as docx-codec work on the parts and relationships and never on these bookkeeping files.
 
 ```ts
-import { OoxmlCodec } from "vibe-prefab/components/ooxml-codec/index.js";
-use("ooxml-codec", OoxmlCodec, { /* properties */ })
+import { OoxmlPackageCodec } from "vibe-prefab/components/ooxml-package/index.js";
+use("ooxml-package", OoxmlPackageCodec, { /* properties */ })
 ```
 
-- platform: any · tags: file, document
+- platform: any · tags: file, document, office
 
 **Actions**
 
-- `decode({ files: Record<string, ByteSource> | { name: string; data: ByteSource; }[]; reply?: Reply })` → `{ tree, error }` — Turn a .docx package's files into a tree. files is zip-codec's unpack answer: a record of name to bytes, or the list of { name, data }.
-- `encode({ tree: NewNode | TreeNode; reply?: Reply })` → `{ files, error }` — Turn a tree (document-tree's get, or a listener's onChanged) into a .docx package's files, for zip-codec's pack.
+- `read({ files: Record<string, ByteSource> | { name: string; data: ByteSource; }[]; reply?: Reply })` → `{ package, error }` — Read a package from its files: zip-codec's unpack answer (files, a record of name to bytes, or entries, a list of { name, data }).
+- `write({ package: OoxmlPackage; reply?: Reply })` → `{ files, error }` — Write a package as files, for zip-codec's pack.
 ## orientation-sensor
 
 Which way the device points (FireMonkey's TOrientationSensor and the compass): alpha (around z), beta (front-back tilt), gamma (left-right tilt) in degrees, and the compass heading, from deviceorientation. While active it reports at most every `interval` ms. On iOS, call requestPermission from a click first.
@@ -4907,6 +4926,25 @@ use("wind-zone", WindZone, { /* properties */ })
 - `onPose({ thing: string; x: number; y: number; z: number; rx: number; ry: number; rz: number })` — From the transform: where spherical wind comes from.
 - `setProps({ mode?: "directional" | "spherical" | undefined; direction?: Vec3 | undefined; radius?: number | undefined; main?: number | undefined; turbulence?: number | undefined; pulseMagnitude?: number | undefined; pulseFrequency?: number | undefined })` — Change the wind (a gust: raise main for a while).
 - `getWind({ position?: Vec3 | undefined; reply?: Reply })` → `{ force, strength }` — How the wind pushes at a point now.
+## xml-codec
+
+Reads and writes XML as a small element tree: { name, attrs, children }, where a child is an element or a text string. Names and attributes keep their prefixes (w:p, w:val). Entities and CDATA are read; DTDs are skipped and never fetched. Pure TypeScript, so it works the same in the browser, in Node, and from file://.
+
+```ts
+import { XmlCodec } from "vibe-prefab/components/xml-codec/index.js";
+use("xml-codec", XmlCodec, { /* properties */ })
+```
+
+- platform: any · tags: file, xml
+
+**Properties**
+
+- `maxLength: number = 33554432` — Largest XML text accepted, in characters.
+
+**Actions**
+
+- `parse({ text?: string | undefined; bytes?: ByteSource | undefined; reply?: Reply })` → `{ root, error }` — Parse XML: give text, or bytes (UTF-8, or UTF-16 with a byte order mark).
+- `write({ root: XmlElement; declaration?: boolean | undefined; reply?: Reply })` → `{ text, error }` — Write an element tree as XML text, with the XML declaration unless declaration is false.
 ## zip-codec
 
 Packs and unpacks ZIP archives in pure TypeScript (store and deflate, UTF-8 names). There is no network and no native addon, so a single HTML file can read and write a .docx from file://. Directory markers are skipped on unpack. Entry names stay relative: an absolute path or a ".." segment is rejected.

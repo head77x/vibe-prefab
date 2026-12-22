@@ -1,0 +1,69 @@
+{
+  "name": "docx-codec",
+  "class": "DocxCodec",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Word's .docx (WordprocessingML) to the rich-text tree that document-tree holds and rich-text-editor edits, and back. It works on an ooxml-package package: open a .docx with zip-codec unpack → ooxml-package read → decode → document-tree load, and save with document-tree get → encode → ooxml-package write → zip-codec pack. The tree has paragraphs, headings, lists, tables with merges and shading, pictures, paragraph layout, page setup, and header and footer nodes. Give encode the package the document came from, and its other parts (comments, footnotes, themes, properties) are kept.",
+  "platform": "any",
+  "properties": {},
+  "actions": {
+    "decode": {
+      "description": "A .docx package (ooxml-package's read answer) as the rich-text tree.",
+      "payload": {
+        "package": {
+          "type": "OoxmlPackage",
+          "description": "The package.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "tree": {
+          "type": "NewNode",
+          "description": "The document, for document-tree's load."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it is not a Word document."
+        }
+      }
+    },
+    "encode": {
+      "description": "The rich-text tree (document-tree's get, or a listener's onChanged) as a .docx package for ooxml-package's write. package, when given, is the one the document was opened from: its parts that Word text does not use are kept.",
+      "payload": {
+        "tree": {
+          "type": "NewNode | TreeNode",
+          "description": "The tree.",
+          "required": true
+        },
+        "package": {
+          "type": "OoxmlPackage | undefined",
+          "description": "The package."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "package": {
+          "type": "OoxmlPackage",
+          "description": "The .docx as parts and relationships."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it could not be written."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "file",
+    "document",
+    "office"
+  ]
+}

@@ -14,7 +14,8 @@ import type { UiNode } from "../../interfaces/ui.js";
  * The root's props.media maps a media name to { contentType, data (base64) } for the pictures.
  *
  * Text lives in runs. Blocks and cells hold runs and are the editor's text slots, in document order.
- * Props the editor does not use stay on their nodes. Other node types at the top level are kept and drawn as nothing.
+ * Props the editor does not use stay on their nodes. Other node types at the top level (such as docx-codec's header
+ * and footer) are kept and drawn as nothing.
  */
 export type RichMark = {
   fontFamily?: string;

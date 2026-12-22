@@ -190,3 +190,27 @@ export function parseXml(source: string): XmlElement {
   if (cursor.n < xml.length) throw new Error("Unexpected trailing XML.");
   return root;
 }
+
+/** Write an element tree as XML text, with the standard declaration unless declaration is false. */
+export function writeXml(root: XmlElement, declaration = true): string {
+  const write = (node: XmlElement | string): string => {
+    if (typeof node === "string") return escapeText(node);
+    if (!/^[A-Za-z_][A-Za-z0-9:._-]*$/.test(node.name)) throw new Error(`"${node.name}" is not an element name.`);
+    let attrs = "";
+    for (const [name, value] of Object.entries(node.attrs ?? {})) {
+      if (!/^[A-Za-z_][A-Za-z0-9:._-]*$/.test(name)) throw new Error(`"${name}" is not an attribute name.`);
+      attrs += ` ${name}="${escapeAttr(String(value))}"`;
+    }
+    const children = node.children ?? [];
+    return children.length === 0 ? `<${node.name}${attrs}/>` : `<${node.name}${attrs}>${children.map(write).join("")}</${node.name}>`;
+  };
+  return `${declaration ? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' : ""}${write(root)}`;
+}
+
+/** Text from XML bytes: UTF-8, or UTF-16 with a byte order mark; a UTF-8 BOM is dropped. */
+export function decodeXmlBytes(bytes: Uint8Array): string {
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  const utf8 = new TextDecoder("utf-8").decode(bytes);
+  return utf8.charCodeAt(0) === 0xfeff ? utf8.slice(1) : utf8;
+}

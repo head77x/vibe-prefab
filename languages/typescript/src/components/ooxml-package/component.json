@@ -1,0 +1,65 @@
+{
+  "name": "ooxml-package",
+  "class": "OoxmlPackageCodec",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "The Open Packaging Conventions that .docx, .xlsx, and .pptx share: read turns a package's files (from zip-codec's unpack) into parts with content types and relationships with full part names, and write turns them back into files (for zip-codec's pack), writing [Content_Types].xml and every _rels/*.rels. Format codecs such as docx-codec work on the parts and relationships and never on these bookkeeping files.",
+  "platform": "any",
+  "properties": {},
+  "actions": {
+    "read": {
+      "description": "Read a package from its files: zip-codec's unpack answer (files, a record of name to bytes, or entries, a list of { name, data }).",
+      "payload": {
+        "files": {
+          "type": "Record<string, ByteSource> | { name: string; data: ByteSource; }[]",
+          "description": "The files.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "package": {
+          "type": "OoxmlPackage",
+          "description": "{ parts: { name: { contentType, data } }, rels: { source: [{ id, type, target, external? }] } }; source \"\" is the package."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it is not a package."
+        }
+      }
+    },
+    "write": {
+      "description": "Write a package as files, for zip-codec's pack.",
+      "payload": {
+        "package": {
+          "type": "OoxmlPackage",
+          "description": "The package.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "files": {
+          "type": "Record<string, Uint8Array>",
+          "description": "Every file of the package by name."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it could not be written."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "file",
+    "document",
+    "office"
+  ]
+}

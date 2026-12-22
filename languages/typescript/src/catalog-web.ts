@@ -69,6 +69,8 @@ import { DeviceCamera } from "./components/device-camera/index.js";
 import deviceCameraManifest from "./components/device-camera/component.json" with { type: "json" };
 import { DocumentTree } from "./components/document-tree/index.js";
 import documentTreeManifest from "./components/document-tree/component.json" with { type: "json" };
+import { DocxCodec } from "./components/docx-codec/index.js";
+import docxCodecManifest from "./components/docx-codec/component.json" with { type: "json" };
 import { Edit } from "./components/edit/index.js";
 import editManifest from "./components/edit/component.json" with { type: "json" };
 import { Effect } from "./components/effect/index.js";
@@ -155,8 +157,8 @@ import { NavObstacle } from "./components/nav-obstacle/index.js";
 import navObstacleManifest from "./components/nav-obstacle/component.json" with { type: "json" };
 import { OfflineShell } from "./components/offline-shell/index.js";
 import offlineShellManifest from "./components/offline-shell/component.json" with { type: "json" };
-import { OoxmlCodec } from "./components/ooxml-codec/index.js";
-import ooxmlCodecManifest from "./components/ooxml-codec/component.json" with { type: "json" };
+import { OoxmlPackageCodec } from "./components/ooxml-package/index.js";
+import ooxmlPackageManifest from "./components/ooxml-package/component.json" with { type: "json" };
 import { OrientationSensor } from "./components/orientation-sensor/index.js";
 import orientationSensorManifest from "./components/orientation-sensor/component.json" with { type: "json" };
 import { PaintBox } from "./components/paint-box/index.js";
@@ -259,6 +261,8 @@ import { WebSocketClient } from "./components/web-socket/index.js";
 import webSocketManifest from "./components/web-socket/component.json" with { type: "json" };
 import { WindZone } from "./components/wind-zone/index.js";
 import windZoneManifest from "./components/wind-zone/component.json" with { type: "json" };
+import { XmlCodec } from "./components/xml-codec/index.js";
+import xmlCodecManifest from "./components/xml-codec/component.json" with { type: "json" };
 import { ZipCodec } from "./components/zip-codec/index.js";
 import zipCodecManifest from "./components/zip-codec/component.json" with { type: "json" };
 
@@ -302,6 +306,7 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "destroy-on-hit": { manifest: destroyOnHitManifest as ComponentManifest, type: DestroyOnHit },
   "device-camera": { manifest: deviceCameraManifest as ComponentManifest, type: DeviceCamera },
   "document-tree": { manifest: documentTreeManifest as ComponentManifest, type: DocumentTree },
+  "docx-codec": { manifest: docxCodecManifest as ComponentManifest, type: DocxCodec },
   "edit": { manifest: editManifest as ComponentManifest, type: Edit },
   "effect": { manifest: effectManifest as ComponentManifest, type: Effect },
   "effector": { manifest: effectorManifest as ComponentManifest, type: Effector },
@@ -345,7 +350,7 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "nav-mesh": { manifest: navMeshManifest as ComponentManifest, type: NavMesh },
   "nav-obstacle": { manifest: navObstacleManifest as ComponentManifest, type: NavObstacle },
   "offline-shell": { manifest: offlineShellManifest as ComponentManifest, type: OfflineShell },
-  "ooxml-codec": { manifest: ooxmlCodecManifest as ComponentManifest, type: OoxmlCodec },
+  "ooxml-package": { manifest: ooxmlPackageManifest as ComponentManifest, type: OoxmlPackageCodec },
   "orientation-sensor": { manifest: orientationSensorManifest as ComponentManifest, type: OrientationSensor },
   "paint-box": { manifest: paintBoxManifest as ComponentManifest, type: PaintBox },
   "panel": { manifest: panelManifest as ComponentManifest, type: Panel },
@@ -397,5 +402,6 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "weapon": { manifest: weaponManifest as ComponentManifest, type: Weapon },
   "web-socket": { manifest: webSocketManifest as ComponentManifest, type: WebSocketClient },
   "wind-zone": { manifest: windZoneManifest as ComponentManifest, type: WindZone },
+  "xml-codec": { manifest: xmlCodecManifest as ComponentManifest, type: XmlCodec },
   "zip-codec": { manifest: zipCodecManifest as ComponentManifest, type: ZipCodec },
 };
