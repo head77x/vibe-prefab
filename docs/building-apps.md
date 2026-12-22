@@ -4,7 +4,7 @@ Vibe Prefab is the framework and the component catalog. Your apps live in **thei
 
 ```text
 vibe-prefab (this repository, Apache-2.0)        your-apps (your repository, your license)
-├── framework, interfaces, components    ──▶    ├── package.json  "vibe-prefab": "github:head77x/vibe-prefab#v0.3.0"
+├── framework, interfaces, components    ──▶    ├── package.json  "vibe-prefab": "github:head77x/vibe-prefab#v0.4.0"
 ├── tools/ (single-html, manifests)              ├── apps/<app>/things.ts, components/, web/, test/
 └── templates/app (copy this to start)           └── LICENSE (yours)
 ```
@@ -38,10 +38,10 @@ The package carries docs written for AI assistants, generated from the component
 `package.json` takes Vibe Prefab from GitHub at a tag:
 
 ```json
-"dependencies": { "vibe-prefab": "github:head77x/vibe-prefab#v0.3.0" }
+"dependencies": { "vibe-prefab": "github:head77x/vibe-prefab#v0.4.0" }
 ```
 
-Pin a tag so that your builds do not change underneath you. To upgrade, change the tag and run `npm install`, then `npm run typecheck` and `npm test`.
+Pin a tag so that your builds do not change underneath you. To upgrade, follow [migration.md](migration.md): read every section from your current tag to the new one, change the tag and run `npm install`, fix what `npm run typecheck` finds with the "write instead" tables, convert any saved data whose shape changed, remove workarounds the new version makes unnecessary, and run `npm test` and your browser smoke tests. Change the app to fit the new framework, not the framework to fit the app.
 
 While the `vibe-prefab` repository is private, npm needs your GitHub access to install it: on your computer, git uses your own GitHub sign-in; in CI, add a repository secret `VIBE_PREFAB_TOKEN` (a fine-grained token with read-only **Contents** access to `head77x/vibe-prefab`). The template's workflow uses the secret when it is there.
 

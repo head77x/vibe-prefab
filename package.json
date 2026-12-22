@@ -1,6 +1,6 @@
 {
   "name": "vibe-prefab",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Prefabs for vibe coding: an open catalog of TypeScript components (properties + actions) that you and your AI assemble into Things and Programs.",
   "license": "Apache-2.0",
   "author": "Brandon Chung",
@@ -47,7 +47,8 @@
     "docs/components.md",
     "docs/components",
     "docs/interfaces.md",
-    "docs/building-apps.md"
+    "docs/building-apps.md",
+    "docs/migration.md"
   ],
   "scripts": {
     "prepare": "npm run build",

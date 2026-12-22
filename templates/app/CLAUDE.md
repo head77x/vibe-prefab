@@ -12,6 +12,17 @@ Vibe Prefab의 목적은 AI가 같은 코드를 다시 쓰지 않고 검증된 C
 3. `node_modules/vibe-prefab/docs/components.md`: 모든 Component 한 줄 요약과 둘 위치(Thing·key), 태그별·인터페이스별 목록
 4. 고른 Component만 `node_modules/vibe-prefab/docs/components/<name>.md`에서 properties·actions·회신을 확인한다.
    문서에 없는 Component·property·action 이름을 지어내지 않는다.
+5. `vibe-prefab` 태그를 올릴 때는 `node_modules/vibe-prefab/docs/migration.md`: 버전마다 깨지는 것과 대신 쓸 것, 업그레이드 순서
+
+## vibe-prefab 업그레이드
+
+1. `package.json`에서 지금 태그를 확인하고, 새 버전의 `docs/migration.md`에서 지금 태그부터 목표 태그까지의 절을 오래된 것부터 모두 읽는다.
+2. 태그를 올리고 `npm install`, `npm run typecheck`. 타입 오류는 migration.md의 "대신 쓸 것"으로 고친다.
+3. Thing 구성(`apps/<app>/things.ts`)을 바꾸고, 앱이 저장해 둔 데이터의 모양이 바뀌었으면 불러올 때 한 번 변환한다.
+4. 새 버전으로 필요 없어진 우회 코드를 걷어낸다.
+5. `npm test`와 브라우저 스모크 테스트를 통과시키고, 이 앱의 문서(CLAUDE.md, README)도 새 API에 맞춘다.
+
+프레임워크를 이 앱에 맞추지 않는다. 앱을 새 프레임워크에 맞춘다. 새 프레임워크로 안 되는 것이 있으면 vibe-prefab을 고친다(아래 프레임워크 우선 원칙).
 
 ## 저장소와 라이선스
 

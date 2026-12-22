@@ -2,9 +2,9 @@
 
 > Prefabs for vibe coding. An open catalog of tested, reusable TypeScript components (properties + actions) that an AI assembles into apps instead of writing the same code again. Components make up Things, and Things make up Programs; everything talks by messages. Fewer lines to write means fewer tokens and fewer bugs per app. Apache License 2.0.
 
-To build an app with Vibe Prefab, read [docs/ai-guide.md](docs/ai-guide.md) (the model, a recipe, a complete small example, the rules), then pick components from [docs/components.md](docs/components.md), and open only the pages of the components you pick in `docs/components/<name>.md`. Do not invent component names, properties, or actions: use the ones those pages list. When a component has a bug or lacks something, fix it in Vibe Prefab (with a test and a new tag) and use the fix; do not work around it in the app. The whole set in one file: [llms-full.txt](llms-full.txt).
+To build an app with Vibe Prefab, read [docs/ai-guide.md](docs/ai-guide.md) (the model, a recipe, a complete small example, the rules), then pick components from [docs/components.md](docs/components.md), and open only the pages of the components you pick in `docs/components/<name>.md`. Do not invent component names, properties, or actions: use the ones those pages list. When a component has a bug or lacks something, fix it in Vibe Prefab (with a test and a new tag) and use the fix; do not work around it in the app. To move an existing app to a newer `vibe-prefab` tag, follow [docs/migration.md](docs/migration.md): it says, version by version, what breaks and what to write instead. The whole set in one file: [llms-full.txt](llms-full.txt).
 
-In an app repository, these files are in `node_modules/vibe-prefab/` (install: `"vibe-prefab": "github:head77x/vibe-prefab#v0.3.0"`; these docs ship in the package from v0.1.1 on, and v0.1.0 has none). Import components as `vibe-prefab/components/<name>/index.js` and the framework as `vibe-prefab/framework/program.js`.
+In an app repository, these files are in `node_modules/vibe-prefab/` (install: `"vibe-prefab": "github:head77x/vibe-prefab#v0.4.0"`; these docs ship in the package from v0.1.1 on, and v0.1.0 has none). Import components as `vibe-prefab/components/<name>/index.js` and the framework as `vibe-prefab/framework/program.js`.
 
 ## Start here
 
@@ -17,6 +17,7 @@ In an app repository, these files are in `node_modules/vibe-prefab/` (install: `
 - [Component pages](docs/components/): one page per component: import, placement, properties with defaults, addresses, events, actions with payloads and replies
 - [Architecture](ARCHITECTURE.md): the conventions every component, Thing, and Program follows
 - [Building apps](docs/building-apps.md): how an app repository uses the package, its layout, and what the license asks
+- [Upgrading an app](docs/migration.md): moving an app to a newer tag, version by version: what breaks, what to write instead, and the steps (read it before raising an app's `vibe-prefab` tag)
 - [App template](templates/app/): a ready-to-copy app repository (0BSD) with one small app, tests, and CI
 
 ## Optional
