@@ -816,16 +816,20 @@ export class UiDom extends Component {
 }
 
 /** Character offset of a DOM point inside a slot element. */
+/** An element marked data-char (a line break, a picture) is one character of a slot's text. */
+const isAtom = (node: Node) => node.nodeType === 1 && (node as Element).hasAttribute("data-char");
+const lengthOf = (node: Node): number => (isAtom(node) ? 1 : node.nodeType === 3 ? (node.textContent?.length ?? 0) : Array.from(node.childNodes).reduce((n, c) => n + lengthOf(c), 0));
+
 function offsetIn(root: Node, target: Node, targetOffset: number): number {
   let count = 0;
   const visit = (node: Node): boolean => {
     if (node === target) {
       if (node.nodeType === 3) count += targetOffset;
-      else for (let i = 0; i < targetOffset && i < node.childNodes.length; i++) count += node.childNodes[i]?.textContent?.length ?? 0;
+      else for (let i = 0; i < targetOffset && i < node.childNodes.length; i++) count += lengthOf(node.childNodes[i] as Node);
       return true;
     }
-    if (node.nodeType === 3) {
-      count += node.textContent?.length ?? 0;
+    if (node.nodeType === 3 || isAtom(node)) {
+      count += lengthOf(node);
       return false;
     }
     for (const child of node.childNodes) if (visit(child)) return true;
@@ -864,6 +868,13 @@ function slotNode(root: Element, slot: number, offset: number): { node: Node; of
       if (left <= len) return { node, offset: left };
       left -= len;
       return null;
+    }
+    if (isAtom(node)) {
+      const parent = node.parentNode as Node;
+      const index = Array.from(parent.childNodes).indexOf(node as ChildNode);
+      if (left <= 0) return { node: parent, offset: index };
+      left -= 1;
+      return left === 0 && !node.nextSibling ? { node: parent, offset: index + 1 } : null;
     }
     for (const child of node.childNodes) {
       const found = visit(child);

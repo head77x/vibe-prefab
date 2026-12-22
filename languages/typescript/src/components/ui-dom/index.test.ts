@@ -150,3 +150,20 @@ test("ui-dom: with a selector, an event carries the data-* of the clicked elemen
   await t.program.whenIdle();
   assert.deepEqual(t.payloads("onClick")[2]?.data, { index: "2", check: "" });
 });
+
+test("ui-dom: a data-char element (a line break, a picture) is one character of a slot's offsets", async () => {
+  const document = page();
+  const t = createTestProgram([{ id: "s", components: [{ key: "ui", type: UiDom, props: { document } }] }]);
+  const UI = { thing: "s", component: "ui" };
+  t.program.send(UI, "mount", { id: "ed", tag: "div" });
+  t.program.send(UI, "content", {
+    id: "ed",
+    nodes: [{ tag: "p", attrs: { "data-slot": "0" }, children: [{ tag: "span", text: "ab" }, { tag: "br", attrs: { "data-char": "\n" } }, { tag: "img", attrs: { "data-char": "\uFFFC" } }, { tag: "span", text: "cd" }] }],
+  });
+  for (const offset of [0, 2, 3, 4, 5, 6]) {
+    t.program.send(UI, "setSelection", { id: "ed", anchorSlot: 0, anchorOffset: offset });
+    await t.program.whenIdle();
+    await t.request(UI, "getSelection", { id: "ed", reply: t.replyTo(`at${offset}`) });
+    assert.equal(t.payloads(`at${offset}`)[0]?.anchorOffset, offset, `offset ${offset} reads back`);
+  }
+});

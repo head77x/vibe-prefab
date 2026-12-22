@@ -6,12 +6,16 @@ import type { UiNode } from "../../interfaces/ui.js";
  * The rich-text tree that a document-tree holds and this editor edits:
  *
  *   root (any type)
- *     block  { style: "paragraph" | "heading" | "bullet" | "number", level?: 1-6 }   → run…
- *     table  {}  → row {} → cell {} → run…
+ *     block  { style: "paragraph" | "heading" | "bullet" | "number", level?: 1-6, listLevel?, align?,
+ *              spaceBefore?, spaceAfter?, indentLeft?, indentRight?, indentFirst? (twips) }   → run | image …
+ *     table  { borders?, width? }  → row {} → cell { colSpan?, vMerge?: "restart" | "continue", shading? } → run | image …
  *     run    { text, bold?, italic?, underline?, strike?, color?, background?, fontFamily?, fontSize? }
+ *     image  { media, width?, height? (EMU, 914400 an inch), alt? }: a picture in the text, one character wide
+ * The root's props.media maps a media name to { contentType, data (base64) } for the pictures.
  *
  * Text lives in runs. Blocks and cells hold runs and are the editor's text slots, in document order.
- * Other node types at the top level are kept as they are and drawn as nothing.
+ * Props the editor does not use stay on their nodes. Other node types at the top level (such as docx-codec's header
+ * and footer) are kept and drawn as nothing.
  */
 export type RichMark = {
   fontFamily?: string;
@@ -24,18 +28,21 @@ export type RichMark = {
   background?: string;
 };
 
-export type RichRun = { text: string } & RichMark;
+/** A run of text, or a picture (text "\uFFFC" with image set: the props of its image node). */
+export type RichRun = { text: string; image?: Record<string, unknown> } & RichMark;
+export const PICTURE = "\uFFFC";
 export type BlockStyle = "paragraph" | "heading" | "bullet" | "number";
 
 /** A run as read from the tree, with the id of its node when it has one. */
 type Held = { id?: string; run: RichRun };
-type Cell = { id: string; runs: Held[] };
+type Cell = { id: string; props: Record<string, unknown>; runs: Held[] };
 export type Top =
-  | { kind: "block"; id?: string; style: BlockStyle; level: number; runs: Held[] }
-  | { kind: "table"; id: string; rows: { id: string; cells: Cell[] }[] }
+  | { kind: "block"; id?: string; style: BlockStyle; level: number; props: Record<string, unknown>; runs: Held[] }
+  | { kind: "table"; id: string; props: Record<string, unknown>; rows: { id: string; cells: Cell[] }[] }
   | { kind: "other"; id: string };
+type Media = Record<string, { contentType?: unknown; data?: unknown }>;
 /** The editor's working copy of the tree: the root's children as text blocks, tables, and other nodes. */
-export type Doc = { root: string; top: Top[] };
+export type Doc = { root: string; top: Top[]; media: Media };
 
 /** A caret in the document's text slots (blocks and table cells, in order). */
 export type RichPoint = { slot: number; offset: number };
@@ -89,15 +96,18 @@ export function sanitizeMarks(value: unknown): RichMark {
 
 export function marksOf(run: RichRun | undefined): RichMark {
   if (!run) return {};
-  const { text: _text, ...marks } = run;
+  const { text: _text, image: _image, ...marks } = run;
   return sanitizeMarks(marks);
 }
 
-export function runWith(text: string, marks: RichMark): RichRun {
-  return { text, ...sanitizeMarks(marks) };
+export function runWith(text: string, marks: RichMark, image?: Record<string, unknown>): RichRun {
+  return image ? { text: PICTURE, image, ...sanitizeMarks(marks) } : { text, ...sanitizeMarks(marks) };
 }
 
-const sameMarks = (a: RichMark, b: RichMark) => JSON.stringify(sanitizeMarks(a), Object.keys(sanitizeMarks(a)).sort()) === JSON.stringify(sanitizeMarks(b), Object.keys(sanitizeMarks(b)).sort());
+const key = (value: unknown) => JSON.stringify(value, value && typeof value === "object" ? Object.keys(value).sort() : undefined);
+const sameMarks = (a: RichMark, b: RichMark) => key(sanitizeMarks(a)) === key(sanitizeMarks(b));
+/** Same marks, and the same picture (or both text). */
+const sameKind = (a: RichRun, b: RichRun | undefined) => !!b && sameMarks(marksOf(a), marksOf(b)) && key(a.image ?? null) === key(b.image ?? null);
 
 /** Apply a format patch. An empty string clears a color, family, or (with font size 0) the size. */
 export function patchMarks(marks: RichMark, patch: RichMark): RichMark {
@@ -124,8 +134,8 @@ export function mergeRuns(runs: RichRun[]): RichRun[] {
   for (const run of runs) {
     if (!run.text) continue;
     const prev = out[out.length - 1];
-    if (prev && sameMarks(marksOf(prev), marksOf(run))) prev.text += run.text;
-    else out.push(runWith(run.text, marksOf(run)));
+    if (prev && !prev.image && !run.image && sameMarks(marksOf(prev), marksOf(run))) prev.text += run.text;
+    else out.push(runWith(run.text, marksOf(run), run.image));
   }
   return out;
 }
@@ -143,7 +153,7 @@ function takeRuns(runs: RichRun[], start: number, end: number): RichRun[] {
     pos = to;
     if (to <= start || from >= end || !run.text) continue;
     const text = run.text.slice(Math.max(0, start - from), Math.max(0, end - from));
-    if (text) out.push(runWith(text, marksOf(run)));
+    if (text) out.push(runWith(text, marksOf(run), run.image));
   }
   return out;
 }
@@ -179,7 +189,7 @@ export function mapRange(runs: RichRun[], start: number, end: number, update: (m
   const len = runsText(runs).length;
   const from = Math.max(0, Math.min(len, start));
   const to = Math.max(from, Math.min(len, end));
-  const mid = takeRuns(runs, from, to).map((run) => runWith(run.text, update(marksOf(run))));
+  const mid = takeRuns(runs, from, to).map((run) => runWith(run.text, update(marksOf(run)), run.image));
   return mergeRuns([...takeRuns(runs, 0, from), ...mid, ...takeRuns(runs, to, len)]);
 }
 
@@ -210,9 +220,15 @@ export function stepForward(text: string, offset: number): number {
 
 const runOf = (node: TreeNode): Held => {
   const props = node.props ?? {};
+  if (node.type === "image") return { id: node.id, run: runWith(PICTURE, {}, structuredClone(props)) };
   return { id: node.id, run: runWith(typeof props.text === "string" ? props.text : "", props as RichMark) };
 };
-const runsIn = (node: TreeNode): Held[] => (node.children ?? []).filter((child) => child.type === "run").map(runOf);
+const runsIn = (node: TreeNode): Held[] => (node.children ?? []).filter((child) => child.type === "run" || child.type === "image").map(runOf);
+const without = (props: Record<string, unknown> | undefined, ...keys: string[]) => {
+  const out = { ...(props ?? {}) };
+  for (const k of keys) delete out[k];
+  return out;
+};
 const clampLevel = (level: unknown) => Math.max(1, Math.min(6, Number(level) | 0 || 1));
 
 /** The editor's working copy of a rich-text tree (a document-tree snapshot). */
@@ -220,17 +236,18 @@ export function fromTree(tree: TreeNode): Doc {
   const top: Top[] = (tree.children ?? []).map((node): Top => {
     if (node.type === "block") {
       const style = STYLES.includes(node.props?.style as BlockStyle) ? (node.props.style as BlockStyle) : "paragraph";
-      return { kind: "block", id: node.id, style, level: clampLevel(node.props?.level), runs: runsIn(node) };
+      return { kind: "block", id: node.id, style, level: clampLevel(node.props?.level), props: without(node.props, "style", "level"), runs: runsIn(node) };
     }
     if (node.type === "table") {
       const rows = (node.children ?? [])
         .filter((row) => row.type === "row")
-        .map((row) => ({ id: row.id, cells: (row.children ?? []).filter((cell) => cell.type === "cell").map((cell) => ({ id: cell.id, runs: runsIn(cell) })) }));
-      return { kind: "table", id: node.id, rows };
+        .map((row) => ({ id: row.id, cells: (row.children ?? []).filter((cell) => cell.type === "cell").map((cell) => ({ id: cell.id, props: { ...(cell.props ?? {}) }, runs: runsIn(cell) })) }));
+      return { kind: "table", id: node.id, props: { ...(node.props ?? {}) }, rows };
     }
     return { kind: "other", id: node.id };
   });
-  return { root: tree.id, top };
+  const media = tree.props?.media;
+  return { root: tree.id, top, media: media && typeof media === "object" ? (media as Media) : {} };
 }
 
 // ---------- slots ----------
@@ -303,7 +320,7 @@ export function rangeOf(selection: RichSelection): { start: RichPoint; end: Rich
 /** Remove flow slots (text blocks). A document keeps at least one block. */
 function removeFlows(doc: Doc, slots: Slot[]): void {
   for (const slot of [...slots].sort((a, b) => b.top - a.top)) doc.top.splice(slot.top, 1);
-  if (!doc.top.some((item) => item.kind === "block")) doc.top.push({ kind: "block", style: "paragraph", level: 1, runs: [] });
+  if (!doc.top.some((item) => item.kind === "block")) doc.top.push({ kind: "block", style: "paragraph", level: 1, props: {}, runs: [] });
 }
 
 /** Delete the selected range. Text blocks the range crosses are merged; table cells are cleared in place. */
@@ -404,7 +421,8 @@ export function splitBlock(doc: Doc, selection: RichSelection): RichSelection {
   }
   const tail = takeRuns(runs, point.offset, runsText(runs).length);
   setSlotRuns(doc, slot, takeRuns(runs, 0, point.offset));
-  doc.top.splice(slot.top + 1, 0, { kind: "block", style: item.style, level: item.level, runs: mergeRuns(tail).map((run) => ({ run })) });
+  // The new block keeps the paragraph's layout (alignment, spacing, indents), not a page break before it.
+  doc.top.splice(slot.top + 1, 0, { kind: "block", style: item.style, level: item.level, props: without(item.props, "pageBreakBefore"), runs: mergeRuns(tail).map((run) => ({ run })) });
   return caret(point.slot + 1, 0);
 }
 
@@ -447,11 +465,11 @@ export function rangeHasMark(doc: Doc, selection: RichSelection, mark: BoolMark)
 
 // ---------- writing back ----------
 
-const runNode = (run: RichRun) => ({ type: "run", props: { ...run } });
+const runNode = (run: RichRun) => (run.image ? { type: "image", props: { ...run.image } } : { type: "run", props: { ...marksOf(run), text: run.text } });
 
 function runOps(parent: string, before: Held[], after: Held[], ops: TreeOp[]): void {
   const old = before.filter((held) => held.run.text !== "");
-  if (old.length === after.length && old.every((held, i) => sameMarks(marksOf(held.run), marksOf(after[i]?.run)))) {
+  if (old.length === after.length && old.every((held, i) => sameKind(held.run, after[i]?.run))) {
     old.forEach((held, i) => {
       const text = after[i]?.run.text ?? "";
       if (held.id && held.run.text !== text) ops.push({ op: "update", id: held.id, props: { text } });
@@ -464,7 +482,7 @@ function runOps(parent: string, before: Held[], after: Held[], ops: TreeOp[]): v
 
 const blockNode = (item: Extract<Top, { kind: "block" }>) => ({
   type: "block",
-  props: item.style === "heading" ? { style: item.style, level: item.level } : { style: item.style },
+  props: { ...item.props, style: item.style, ...(item.style === "heading" ? { level: item.level } : {}) },
   children: item.runs.map((held) => runNode(held.run)),
 });
 
@@ -511,16 +529,63 @@ function runStyle(run: RichRun): string {
   return bits.join("; ");
 }
 
-function textNode(tag: string, attrs: Record<string, string>, runs: Held[]): UiNode {
+const IMAGE_TYPES = /^image\/(png|jpeg|gif|bmp|webp)$/;
+const EMU_PER_PX = 9525;
+const TWIP_PER_PX = 15;
+
+/** A picture's data: URL from the document's media, or "" when it is missing or not a safe image. */
+function pictureSrc(media: Media, image: Record<string, unknown>): string {
+  const file = typeof image.media === "string" ? media[image.media] : undefined;
+  const type = typeof file?.contentType === "string" ? file.contentType : "";
+  const data = typeof file?.data === "string" ? file.data.replace(/\s+/g, "") : "";
+  return IMAGE_TYPES.test(type) && /^[A-Za-z0-9+/]+=*$/.test(data) ? `data:${type};base64,${data}` : "";
+}
+
+function textNode(doc: Doc, tag: string, attrs: Record<string, string>, runs: Held[]): UiNode {
   const children: UiNode[] = [];
   for (const { run } of runs) {
+    if (run.image) {
+      const px = (v: unknown) => (typeof v === "number" && v > 0 ? String(Math.round(v / EMU_PER_PX)) : "");
+      const img: Record<string, string> = { "data-char": PICTURE, alt: typeof run.image.alt === "string" ? run.image.alt : "" };
+      const src = pictureSrc(doc.media, run.image);
+      if (src) img.src = src;
+      if (px(run.image.width)) img.width = px(run.image.width);
+      if (px(run.image.height)) img.height = px(run.image.height);
+      children.push({ tag: "img", attrs: img });
+      continue;
+    }
     const style = runStyle(run);
     run.text.split("\n").forEach((part, index) => {
-      if (index > 0) children.push({ tag: "br" });
+      if (index > 0) children.push({ tag: "br", attrs: { "data-char": "\n" } });
       if (part) children.push(style ? { tag: "span", attrs: { style }, text: part } : { tag: "span", text: part });
     });
   }
-  return { tag, attrs, children: children.length > 0 ? children : [{ tag: "br" }] };
+  // A trailing line break needs a second <br> to show its empty line, and an empty slot one to have a height.
+  const last = children[children.length - 1];
+  if (!last || last.attrs?.["data-char"] === "\n") children.push({ tag: "br" });
+  return { tag, attrs, children };
+}
+
+/** CSS for a block's layout props: alignment, spacing, and indents (twips). */
+function layoutStyle(props: Record<string, unknown>): string {
+  const bits: string[] = [];
+  const twips = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v / TWIP_PER_PX) : null);
+  if (["left", "center", "right", "justify"].includes(props.align as string)) bits.push(`text-align: ${props.align}`);
+  const pairs: [string, string][] = [["spaceBefore", "margin-top"], ["spaceAfter", "margin-bottom"], ["indentLeft", "margin-left"], ["indentRight", "margin-right"], ["indentFirst", "text-indent"]];
+  for (const [prop, css] of pairs) {
+    const px = twips(props[prop]);
+    if (px !== null) bits.push(`${css}: ${px}px`);
+  }
+  if (typeof props.listLevel === "number" && props.listLevel > 0) bits.push(`margin-left: ${Math.min(9, props.listLevel) * 24}px`);
+  return bits.join("; ");
+}
+
+const withStyle = (attrs: Record<string, string>, style: string) => (style ? { ...attrs, style } : attrs);
+
+function shade(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const hex = value.startsWith("#") ? value : `#${value}`;
+  return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex) ? hex : "";
 }
 
 /** The element tree both ui adapters draw. Each slot carries data-slot so a caret maps back onto the document. */
@@ -533,19 +598,26 @@ export function render(doc: Doc, placeholder: string): UiNode[] {
     if (item.kind === "block" && (item.style === "bullet" || item.style === "number")) {
       const tag = item.style === "bullet" ? "ul" : "ol";
       if (!list || list.tag !== tag) out.push((list = { tag, children: [] }));
-      (list.children as UiNode[]).push(textNode("li", { "data-slot": String(slot++) }, item.runs));
+      (list.children as UiNode[]).push(textNode(doc, "li", withStyle({ "data-slot": String(slot++) }, layoutStyle(item.props)), item.runs));
       continue;
     }
     list = null;
     if (item.kind === "block") {
       const attrs: Record<string, string> = { "data-slot": String(slot++) };
       if (placeholder && empty) attrs["data-placeholder"] = placeholder;
-      out.push(textNode(item.style === "heading" ? `h${item.level}` : "p", attrs, item.runs));
+      out.push(textNode(doc, item.style === "heading" ? `h${item.level}` : "p", withStyle(attrs, layoutStyle(item.props)), item.runs));
     } else if (item.kind === "table") {
-      out.push({
-        tag: "table",
-        children: [{ tag: "tbody", children: item.rows.map((row) => ({ tag: "tr", children: row.cells.map((cell) => textNode("td", { "data-slot": String(slot++) }, cell.runs)) })) }],
-      });
+      const rows = item.rows.map((row) => ({
+        tag: "tr",
+        children: row.cells.map((cell) => {
+          const attrs: Record<string, string> = { "data-slot": String(slot++) };
+          const span = Number(cell.props.colSpan);
+          if (Number.isInteger(span) && span > 1) attrs.colspan = String(Math.min(span, 63));
+          const bits = [cell.props.vMerge === "continue" ? "border-top-color: transparent" : "", shade(cell.props.shading) ? `background-color: ${shade(cell.props.shading)}` : ""].filter(Boolean);
+          return textNode(doc, "td", withStyle(attrs, bits.join("; ")), cell.runs);
+        }),
+      }));
+      out.push({ tag: "table", children: [{ tag: "tbody", children: rows }] });
     }
   }
   return out;
