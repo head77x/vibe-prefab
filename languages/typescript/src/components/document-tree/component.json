@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "language": "typescript",
   "class": "DocumentTree",
-  "description": "An editable tree of typed nodes with properties. Operations apply all-or-nothing as one undo step; listeners hear onChanged({ tree, canUndo, canRedo }).",
+  "description": "An editable tree of typed nodes with properties. Operations apply all-or-nothing as one undo step; listeners hear onChanged({ tree, canUndo, canRedo, selection }). A step can carry an editor's selection from before and after it, so undo and redo put the caret back where it was.",
   "platform": "any",
   "properties": {
     "root": {
@@ -21,18 +21,22 @@
     },
     "listeners": {
       "type": "Address[]",
-      "description": "Told onChanged({ tree, canUndo, canRedo }) after every change.",
+      "description": "Told onChanged({ tree, canUndo, canRedo, selection }) after every change. selection is there when the step that made the tree carried one.",
       "default": []
     }
   },
   "actions": {
     "apply": {
-      "description": "Apply insert / remove / move / update operations as one step.",
+      "description": "Apply insert / remove / move / update operations as one step. A selection given with the step comes back to listeners: after now and on redo, before on undo.",
       "payload": {
         "ops": {
           "type": "TreeOp[]",
           "description": "Operations, applied in order.",
           "required": true
+        },
+        "selection": {
+          "type": "{ before?: unknown; after?: unknown } | undefined",
+          "description": "An editor's caret (any shape) before and after the step."
         },
         "reply": {
           "type": "Reply",
@@ -98,10 +102,10 @@
       }
     },
     "undo": {
-      "description": "Go back one step."
+      "description": "Go back one step. Listeners get the selection from before it."
     },
     "redo": {
-      "description": "Go forward one step."
+      "description": "Go forward one step. Listeners get the selection from after it."
     }
   },
   "lifecycle": [

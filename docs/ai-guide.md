@@ -97,6 +97,22 @@ requestAnimationFrame(function frame(now) {
 });
 ```
 
+## Combining components: a rich-text editor
+
+A word-processor area is two catalog components on one Thing, not one big component:
+
+```ts
+program.addThing({ id: "page", components: [
+  use("control", Control, { align: "client" }),
+  use("document", DocumentTree, { root: { id: "root", type: "doc", children: [{ type: "block", props: { style: "paragraph" } }] }, listeners: [{ component: "editor" }] }),
+  use("editor", RichTextEditor, { placeholder: "Type here" }),
+] });
+```
+
+- `document-tree` holds the text and the undo history. Its tree is `block { style: "paragraph" | "heading" | "bullet" | "number", level }` and `table > row > cell`, each holding `run { text, bold, italic, underline, strike, color, background, fontFamily, fontSize }`.
+- `rich-text-editor` does what nothing else can: the caret, typing, Korean and other IME input, Backspace and Enter, paste, and inline marks (`applyFormat`, `toggleFormat`). Each edit goes to the document-tree as one step with the caret before and after, so `undo` and `redo` put the caret back.
+- Everything else is the document-tree's own actions. A toolbar asks the editor's `getSelection` for `nodes` (the blocks and cells under the caret), then sends `apply` with `update` ops (`{ style: "heading", level: 2 }`, `{ style: "bullet" }`) or `insert` / `remove` ops for a table, its rows, and its cells. Open a file with `load`, save the snapshot from `get`, and wire Undo and Redo buttons to `undo` and `redo`.
+
 ## Testing like the person
 
 `ui-memory`'s `dispatch` sends an event to a control as if the person did it, and `inspect` answers what the control shows. Ask with a reply, as for any value:
