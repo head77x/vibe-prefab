@@ -1,0 +1,77 @@
+{
+  "name": "xml-codec",
+  "class": "XmlCodec",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Reads and writes XML as a small element tree: { name, attrs, children }, where a child is an element or a text string. Names and attributes keep their prefixes (w:p, w:val). Entities and CDATA are read; DTDs are skipped and never fetched. Pure TypeScript, so it works the same in the browser, in Node, and from file://.",
+  "platform": "any",
+  "properties": {
+    "maxLength": {
+      "type": "number",
+      "description": "Largest XML text accepted, in characters.",
+      "default": 33554432
+    }
+  },
+  "actions": {
+    "parse": {
+      "description": "Parse XML: give text, or bytes (UTF-8, or UTF-16 with a byte order mark).",
+      "payload": {
+        "text": {
+          "type": "string | undefined",
+          "description": "The text."
+        },
+        "bytes": {
+          "type": "ByteSource | undefined",
+          "description": "The bytes."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "root": {
+          "type": "XmlElement",
+          "description": "The document element."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it could not be read."
+        }
+      }
+    },
+    "write": {
+      "description": "Write an element tree as XML text, with the XML declaration unless declaration is false.",
+      "payload": {
+        "root": {
+          "type": "XmlElement",
+          "description": "The root.",
+          "required": true
+        },
+        "declaration": {
+          "type": "boolean | undefined",
+          "description": "The declaration."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "text": {
+          "type": "string",
+          "description": "The XML."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it could not be written (a bad element or attribute name)."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "file",
+    "xml"
+  ]
+}

@@ -314,7 +314,7 @@ export const uiInterface: InterfaceDefinition = {
       },
     },
     setSelection: {
-      description: "Place the caret or range inside an element by text-slot offsets (data-slot on the slot, then a character offset in that slot's text). A rich-text editor uses this to put the caret back after it redraws.",
+      description: "Place the caret or range inside an element by text-slot offsets (data-slot on the slot, then a character offset in that slot's text, where an element with data-char, such as a line break or a picture, is one character). A rich-text editor uses this to put the caret back after it redraws.",
       payload: {
         id,
         anchorSlot: { type: "number", description: "Slot index of the anchor.", required: true },

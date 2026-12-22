@@ -232,3 +232,50 @@ test("rich-text-editor: in ui-dom a composition commits once and a plain beforei
   assert.equal(el.textContent, "한!");
   assert.deepEqual(t.errors, []);
 });
+
+test("rich-text-editor: pictures are one character, layout props stay through edits, and Word cells draw merged", async () => {
+  const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const root: NewNode = {
+    id: "root",
+    type: "doc",
+    props: { media: { "word/media/a.png": { contentType: "image/png", data: PNG } } },
+    children: [
+      { type: "block", props: { style: "paragraph", align: "center", indentLeft: 720 }, children: [{ type: "run", props: { text: "ab" } }, { type: "image", props: { media: "word/media/a.png", width: 952500, height: 476250, alt: "dot" } }, { type: "run", props: { text: "cd" } }] },
+      { type: "table", children: [{ type: "row", children: [{ type: "cell", props: { colSpan: 2, shading: "FFF2CC" }, children: [] }] }] },
+    ],
+  };
+  const h = harness({}, root);
+  await h.t.program.whenIdle();
+  const img = (nodes: UiNode[]) => {
+    const found: UiNode[] = [];
+    walk(nodes, (node) => {
+      if (node.tag === "img") found.push(node);
+    });
+    return found;
+  };
+  let pictures = img(await h.shown());
+  assert.equal(pictures.length, 1);
+  assert.equal(pictures[0]?.attrs?.src, `data:image/png;base64,${PNG}`);
+  assert.deepEqual([pictures[0]?.attrs?.width, pictures[0]?.attrs?.height, pictures[0]?.attrs?.["data-char"]], ["100", "50", "\uFFFC"]);
+  const p = (await h.shown())[0];
+  assert.match(String(p?.attrs?.style), /text-align: center; margin-left: 48px/);
+  const td = (await h.shown())[1]?.children?.[0]?.children?.[0]?.children?.[0] as UiNode;
+  assert.deepEqual([td.tag, td.attrs?.colspan, td.attrs?.style], ["td", "2", "background-color: #FFF2CC"]);
+  // Type after the picture (offset 3 is just past it), then split the paragraph before the picture.
+  await h.act("setSelection", { anchor: { slot: 0, offset: 3 } });
+  await h.act("insertText", { text: "X" });
+  assert.equal(await h.text(), "ab\uFFFCXcd\n");
+  await h.act("setSelection", { anchor: { slot: 0, offset: 1 } });
+  await h.act("insertText", { text: "\n" });
+  const tree = await h.tree();
+  assert.deepEqual(tree.children.slice(0, 2).map((b) => [b.props.align, b.props.indentLeft, b.children.map((c) => c.type)]), [
+    ["center", 720, ["run"]],
+    ["center", 720, ["run", "image", "run"]],
+  ]);
+  pictures = img(await h.shown());
+  assert.equal(pictures.length, 1, "the picture survives the edits");
+  await h.act("setSelection", { anchor: { slot: 1, offset: 2 } });
+  await h.act("deleteText", { direction: "backward" });
+  assert.equal(img(await h.shown()).length, 0, "Backspace removes the picture like a character");
+  assert.deepEqual(h.t.errors, []);
+});
