@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ComponentClass } from "../framework/component.js";
-import { createTestProgram } from "../framework/testing.js";
+import { createTestProgram, PROBE } from "../framework/testing.js";
 import { ROOT } from "./ui.js";
 
 const UI = { thing: "screen", component: "ui" };
@@ -218,6 +218,34 @@ export function runUiConformance(name: string, type: ComponentClass, props: () =
     await t.program.whenIdle();
     await t.request(UI, "getSelection", { id: "edit", reply: t.replyTo("sel") });
     assert.deepEqual(t.payloads("sel")[0], { anchorSlot: 0, anchorOffset: 1, focusSlot: 1, focusOffset: 3 });
+  });
+
+  test(`${name}: an IME composition is heard once, at its end, and redraws wait for it`, async () => {
+    const { t, send, get } = setup();
+    send("mount", { id: "edit", tag: "div", attrs: { contenteditable: "true" } });
+    send("content", { id: "edit", nodes: [{ tag: "p", attrs: { "data-slot": "0" }, children: [{ tag: "span", text: "A" }] }] });
+    send("listen", { id: "edit", event: "beforeinput", to: PROBE, action: "typed", preserveComposition: true });
+    for (const event of ["compositionstart", "compositionend"]) send("listen", { id: "edit", event, to: PROBE, action: "composed" });
+    send("setSelection", { id: "edit", anchorSlot: 0, anchorOffset: 1 });
+    await t.program.whenIdle();
+    send("dispatch", { id: "edit", event: "compositionstart", value: "" });
+    send("dispatch", { id: "edit", event: "beforeinput", inputType: "insertCompositionText", value: "한" });
+    send("dispatch", { id: "edit", event: "beforeinput", inputType: "insertText", value: "x" });
+    send("content", { id: "edit", nodes: [{ tag: "p", attrs: { "data-slot": "0" }, children: [{ tag: "span", text: "B" }] }] });
+    await t.program.whenIdle();
+    assert.equal((await get("edit")).text, "A", "a redraw waits while the composition runs");
+    assert.deepEqual(t.payloads("typed"), [], "typing inside a composition is not heard");
+    send("dispatch", { id: "edit", event: "compositionend", value: "한" });
+    await t.program.whenIdle();
+    assert.equal((await get("edit")).text, "B", "the held redraw lands when the composition ends");
+    const composed = t.payloads("composed");
+    assert.deepEqual(composed.map((p) => [p.event, p.value]), [["compositionstart", ""], ["compositionend", "한"]]);
+    assert.equal((composed[1]?.data as Record<string, string>).offset, "1", "compositionend names the caret where it began");
+    send("dispatch", { id: "edit", event: "beforeinput", inputType: "insertText", value: "한" });
+    send("dispatch", { id: "edit", event: "beforeinput", inputType: "insertText", value: "b" });
+    await t.program.whenIdle();
+    assert.deepEqual(t.payloads("typed").map((p) => [p.inputType, p.value]), [["insertText", "b"]], "a repeat of the committed text is dropped");
+    assert.deepEqual(t.errors, []);
   });
 }
 
