@@ -10,7 +10,7 @@ use("ui", UiDom, { /* properties */ }) // on Thing "ui"
 ```
 
 - platform: browser · implements: ui · lifecycle: start, destroy · tags: ui, dom, browser
-- Expected at Thing `ui`, key `ui` by: `action-list`, `aspect-ratio-fitter`, `button`, `button-group`, `calendar`, `camera-rig`, `canvas-group`, `check-box`, `color-picker`, `combo-box`, `content-size-fitter`, `control`, `date-picker`, `device-camera`, `edit`, `effect`, `event-system`, `event-trigger`, `find-dialog`, `form`, `grid`, `image`, `label`, `list-box`, `mask`, `media-player`, `memo`, `menu`, `message-dialog`, `paint-box`, `panel`, `physics-raycaster`, `progress`, `property-grid`, `radio-button`, `radio-group`, `shape`, `slider`, `splitter`, `status-bar`, `tabs`, `tree-view`, `viewport-3d`
+- Expected at Thing `ui`, key `ui` by: `action-list`, `aspect-ratio-fitter`, `button`, `button-group`, `calendar`, `camera-rig`, `canvas-group`, `check-box`, `color-picker`, `combo-box`, `content-size-fitter`, `control`, `date-picker`, `device-camera`, `edit`, `effect`, `event-system`, `event-trigger`, `find-dialog`, `form`, `grid`, `image`, `label`, `list-box`, `mask`, `media-player`, `memo`, `menu`, `message-dialog`, `paint-box`, `panel`, `physics-raycaster`, `progress`, `property-grid`, `radio-button`, `radio-group`, `rich-text-editor`, `shape`, `slider`, `splitter`, `status-bar`, `tabs`, `tree-view`, `viewport-3d`
 
 **Properties**
 
@@ -35,8 +35,10 @@ use("ui", UiDom, { /* properties */ }) // on Thing "ui"
 - `focus({ id: string })` — focus.
 - `draw({ id: string; commands: DrawCommand[] })` — draw.
 - `media({ id: string; command: MediaCommand; time?: number | undefined; volume?: number | undefined; muted?: boolean | undefined; facing?: "user" | "environment" | undefined; reply?: Reply })` — media.
-- `listen({ id: string; event: string; to: ResolvedAddress; action: string; selector?: string | undefined; prevent?: boolean | undefined; preventKeys?: string[] | undefined })` — listen.
-- `dispatch({ event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined; id: string })` — dispatch.
+- `listen({ id: string; event: string; to: ResolvedAddress; action: string; selector?: string | undefined; prevent?: boolean | undefined; preventKeys?: string[] | undefined; preserveComposition?: boolean | undefined })` — listen.
+- `dispatch({ event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; inputType?: string | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined; id: string })` — dispatch.
+- `setSelection({ id: string; anchorSlot: number; anchorOffset: number; focusSlot?: number | undefined; focusOffset?: number | undefined })` — Place the caret or range by text-slot offsets (data-slot, then a character offset in that slot).
+- `getSelection({ id: string; reply?: Reply })` → `{ anchorSlot, anchorOffset, focusSlot, focusOffset }` — Answer the text selection as slot offsets.
 - `get({ id: string; reply?: Reply })` — get.
 - `hitTest({ x: number; y: number; reply?: Reply })` → `{ ids }` — The elements under a point (see the ui interface): asked of the page, which knows what is drawn on top.
 

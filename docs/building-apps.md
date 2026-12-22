@@ -4,7 +4,7 @@ Vibe Prefab is the framework and the component catalog. Your apps live in **thei
 
 ```text
 vibe-prefab (this repository, Apache-2.0)        your-apps (your repository, your license)
-├── framework, interfaces, components    ──▶    ├── package.json  "vibe-prefab": "github:head77x/vibe-prefab#v0.1.1"
+├── framework, interfaces, components    ──▶    ├── package.json  "vibe-prefab": "github:head77x/vibe-prefab#v0.2.0"
 ├── tools/ (single-html, manifests)              ├── apps/<app>/things.ts, components/, web/, test/
 └── templates/app (copy this to start)           └── LICENSE (yours)
 ```
@@ -38,7 +38,7 @@ The package carries docs written for AI assistants, generated from the component
 `package.json` takes Vibe Prefab from GitHub at a tag:
 
 ```json
-"dependencies": { "vibe-prefab": "github:head77x/vibe-prefab#v0.1.1" }
+"dependencies": { "vibe-prefab": "github:head77x/vibe-prefab#v0.2.0" }
 ```
 
 Pin a tag so that your builds do not change underneath you. To upgrade, change the tag and run `npm install`, then `npm run typecheck` and `npm test`.

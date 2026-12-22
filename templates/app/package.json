@@ -16,7 +16,7 @@
     "hello:test": "npm run hello:build && node --test apps/hello/dist/app.test.mjs"
   },
   "dependencies": {
-    "vibe-prefab": "github:head77x/vibe-prefab#v0.1.1"
+    "vibe-prefab": "github:head77x/vibe-prefab#v0.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

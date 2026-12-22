@@ -28,6 +28,33 @@ test("saves text as a download with a cleaned-up file name", async () => {
   assert.match(String(t.payloads("bad")[0]?.error), /name/);
 });
 
+test("downloads bytes as a binary file, including base64 and an ArrayBuffer", async () => {
+  const { document, clicked } = fakeDocument();
+  const blobs: Blob[] = [];
+  const original = URL.createObjectURL;
+  URL.createObjectURL = ((blob: Blob) => {
+    blobs.push(blob);
+    return "blob:bin";
+  }) as typeof URL.createObjectURL;
+  try {
+    const bytes = Uint8Array.from([0xff, 0xfe, 0x00, 0xd0, 0xcf]);
+    const t = createTestProgram([{ id: "d", components: [{ key: "download", type: FileDownload, props: { document } }] }]);
+    const mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    await t.request({ thing: "d", component: "download" }, "downloadBytes", { name: "note.docx", bytes, type: mime, reply: t.replyTo("saved") });
+    await t.request({ thing: "d", component: "download" }, "downloadBytes", { name: "from-b64.docx", bytes: btoa(String.fromCharCode(...bytes)), type: mime, reply: t.replyTo("saved") });
+    await t.request({ thing: "d", component: "download" }, "downloadBytes", { name: "from-buffer.docx", bytes: bytes.buffer, type: mime, reply: t.replyTo("saved") });
+    assert.deepEqual(clicked.map((link) => link.download), ["note.docx", "from-b64.docx", "from-buffer.docx"]);
+    assert.equal(blobs[0]?.type, mime);
+    assert.equal(blobs[0]?.type.includes("charset"), false);
+    for (const blob of blobs) assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), bytes);
+    assert.deepEqual(t.payloads("saved").map((payload) => payload.bytes), [5, 5, 5]);
+    await t.request({ thing: "d", component: "download" }, "downloadBytes", { name: "x.bin", bytes: "@@@", reply: t.replyTo("bad") });
+    assert.match(String(t.payloads("bad")[0]?.error), /bytes/);
+  } finally {
+    URL.createObjectURL = original;
+  }
+});
+
 test("opens text as a page in a new tab, and says when the browser blocks it", async () => {
   const opened: string[] = [];
   let allow = true;

@@ -74,6 +74,8 @@ export type UiEvent = {
   button?: number;
   /** Wheel events: how far it scrolled, in px (positive: down / away). */
   deltaY?: number;
+  /** beforeinput and input: insertText, deleteContentBackward, insertParagraph, insertCompositionText, historyUndo, … */
+  inputType?: string;
   shift?: boolean;
   ctrl?: boolean;
   alt?: boolean;
@@ -230,7 +232,7 @@ export function uiClient(send: (to: Address, action: string, payload: Payload) =
     content: (nodes: UiNode[]) => call("content", { nodes }),
     container: (container: Container) => call("container", { container }),
     setValue: (value: { value?: string; checked?: boolean }) => call("setValue", value),
-    listen: (event: string, to: Reply["to"], action: string, options: { selector?: string; prevent?: boolean; preventKeys?: string[]; on?: string } = {}) =>
+    listen: (event: string, to: Reply["to"], action: string, options: { selector?: string; prevent?: boolean; preventKeys?: string[]; preserveComposition?: boolean; on?: string } = {}) =>
       send(ui(), "listen", {
         id: options.on ?? id(),
         event,
@@ -239,7 +241,9 @@ export function uiClient(send: (to: Address, action: string, payload: Payload) =
         ...(options.selector ? { selector: options.selector } : {}),
         ...(options.prevent ? { prevent: true } : {}),
         ...(options.preventKeys ? { preventKeys: options.preventKeys } : {}),
+        ...(options.preserveComposition ? { preserveComposition: true } : {}),
       }),
+    setSelection: (selection: { anchorSlot: number; anchorOffset: number; focusSlot?: number; focusOffset?: number }) => call("setSelection", selection),
     focus: () => call("focus"),
     draw: (commands: DrawCommand[]) => call("draw", { commands }),
     media: (command: MediaCommand, options: { time?: number; volume?: number; muted?: boolean; facing?: "user" | "environment"; reply?: Reply } = {}) => call("media", { command, ...options }),
@@ -300,12 +304,33 @@ export const uiInterface: InterfaceDefinition = {
       description: "Send events of one type on the element (or matching selector inside it) to an action.",
       payload: {
         id,
-        event: { type: "string", description: "click, dblclick, input, change, keydown, pointerdown, pointermove, pointerup, focus, blur, contextmenu…", required: true },
+        event: { type: "string", description: "click, dblclick, input, change, beforeinput, keydown, pointerdown, pointermove, pointerup, focus, blur, contextmenu, compositionstart, compositionupdate, compositionend…", required: true },
         to: { type: "ResolvedAddress", description: "Listener.", required: true },
         action: { type: "string", description: "Listener action.", required: true },
         selector: { type: "string", description: "Only events inside a matching descendant." },
         prevent: { type: "boolean", description: "Call preventDefault." },
         preventKeys: { type: "string[]", description: "Key events: call preventDefault for these shortcuts (\"Ctrl+Z\", \"Delete\"…), except typed in a text field (where only Ctrl / Alt shortcuts that are not text-editing keys are stopped)." },
+        preserveComposition: { type: "boolean", description: "beforeinput: call preventDefault except while an IME composition is in progress, so a rich-text editor can own the text without cancelling Korean and other composition." },
+      },
+    },
+    setSelection: {
+      description: "Place the caret or range inside an element by text-slot offsets (data-slot on the slot, then a character offset in that slot's text). A rich-text editor uses this to put the caret back after it redraws.",
+      payload: {
+        id,
+        anchorSlot: { type: "number", description: "Slot index of the anchor.", required: true },
+        anchorOffset: { type: "number", description: "Character offset of the anchor in that slot.", required: true },
+        focusSlot: { type: "number", description: "Slot index of the focus. Defaults to the anchor." },
+        focusOffset: { type: "number", description: "Character offset of the focus. Defaults to the anchor." },
+      },
+    },
+    getSelection: {
+      description: "Answer the text selection inside an element, as slot offsets. The page's selection wins when it is inside the element; otherwise the last setSelection is answered.",
+      payload: { id, reply: { type: "Reply", description: "Where to send it.", required: true } },
+      replies: {
+        anchorSlot: { type: "number", description: "Slot index of the anchor." },
+        anchorOffset: { type: "number", description: "Character offset of the anchor." },
+        focusSlot: { type: "number", description: "Slot index of the focus." },
+        focusOffset: { type: "number", description: "Character offset of the focus." },
       },
     },
     hitTest: {
@@ -315,7 +340,7 @@ export const uiInterface: InterfaceDefinition = {
     },
     dispatch: {
       description: "Act as if the person did something (tests, automation, Delphi's Click method).",
-      payload: { id, event: { type: "string", description: "Event type.", required: true }, value: { type: "string", description: "New field value." }, checked: { type: "boolean", description: "New checked state." }, key: { type: "string", description: "Key." }, data: { type: "Record<string,string>", description: "data-* of the matched element." }, x: { type: "number", description: "Pointer x inside the element (or page for @root)." }, y: { type: "number", description: "Pointer y." }, button: { type: "number", description: "Mouse button." }, shift: { type: "boolean", description: "Shift held." }, ctrl: { type: "boolean", description: "Ctrl or Cmd held." }, alt: { type: "boolean", description: "Alt held." } },
+        payload: { id, event: { type: "string", description: "Event type.", required: true }, value: { type: "string", description: "New field value." }, checked: { type: "boolean", description: "New checked state." }, key: { type: "string", description: "Key." }, data: { type: "Record<string,string>", description: "data-* of the matched element." }, x: { type: "number", description: "Pointer x inside the element (or page for @root)." }, y: { type: "number", description: "Pointer y." }, button: { type: "number", description: "Mouse button." }, shift: { type: "boolean", description: "Shift held." }, ctrl: { type: "boolean", description: "Ctrl or Cmd held." }, alt: { type: "boolean", description: "Alt held." }, inputType: { type: "string", description: "beforeinput: insertText, deleteContentBackward, insertParagraph, historyUndo, …" } },
     },
     get: {
       description: "Answer the element's state.",

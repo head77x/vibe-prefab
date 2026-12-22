@@ -321,6 +321,10 @@
         "preventKeys": {
           "type": "string[] | undefined",
           "description": "The prevent keys."
+        },
+        "preserveComposition": {
+          "type": "boolean | undefined",
+          "description": "The preserve composition."
         }
       }
     },
@@ -350,7 +354,7 @@
         },
         "data": {
           "type": "Record<string, string> | undefined",
-          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+          "description": "data-* attributes of the element matched by the listen selector (or of the target). With a selector, the data-* of the elements between the target and the matched one are added too, without overriding the matched one's: a click on <li data-index=\"2\"><input data-check></li> with selector \"li\" has { index: \"2\", check: \"\" }."
         },
         "x": {
           "type": "number | undefined",
@@ -367,6 +371,10 @@
         "deltaY": {
           "type": "number | undefined",
           "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "inputType": {
+          "type": "string | undefined",
+          "description": "beforeinput and input: insertText, deleteContentBackward, insertParagraph, insertCompositionText, historyUndo, …"
         },
         "shift": {
           "type": "boolean | undefined",
@@ -392,6 +400,66 @@
           "type": "string",
           "description": "The id.",
           "required": true
+        }
+      }
+    },
+    "setSelection": {
+      "description": "Place the caret or range by text-slot offsets (data-slot, then a character offset in that slot).",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "anchorSlot": {
+          "type": "number",
+          "description": "The anchor slot.",
+          "required": true
+        },
+        "anchorOffset": {
+          "type": "number",
+          "description": "The anchor offset.",
+          "required": true
+        },
+        "focusSlot": {
+          "type": "number | undefined",
+          "description": "The focus slot."
+        },
+        "focusOffset": {
+          "type": "number | undefined",
+          "description": "The focus offset."
+        }
+      }
+    },
+    "getSelection": {
+      "description": "Answer the text selection as slot offsets.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "anchorSlot": {
+          "type": "number",
+          "description": "Slot index of the anchor."
+        },
+        "anchorOffset": {
+          "type": "number",
+          "description": "Character offset of the anchor."
+        },
+        "focusSlot": {
+          "type": "number",
+          "description": "Slot index of the focus."
+        },
+        "focusOffset": {
+          "type": "number",
+          "description": "Character offset of the focus."
         }
       }
     },

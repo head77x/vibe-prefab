@@ -3,7 +3,8 @@ import { Component, type Reply, type ResolvedAddress } from "../../framework/com
 import { DEFAULT_THEME } from "../../interfaces/ui-theme.js";
 import { alignLayout, type Bounds, boxOf, hitByBoxes, type Container, type DrawCommand, type Layout, type MediaCommand, ROOT, type UiEvent, type UiNode, matchesShortcut, shortcutInField } from "../../interfaces/ui.js";
 
-type Listener = { event: string; to: ResolvedAddress; action: string; selector?: string; prevent?: boolean; preventKeys?: string[]; handler?: (e: Event) => void };
+type Listener = { event: string; to: ResolvedAddress; action: string; selector?: string; prevent?: boolean; preventKeys?: string[]; preserveComposition?: boolean; handler?: (e: Event) => void };
+type SlotCaret = { anchorSlot: number; anchorOffset: number; focusSlot: number; focusOffset: number };
 type Entry = {
   el: HTMLElement;
   parent: string | null;
@@ -50,6 +51,7 @@ export class UiDom extends Component {
   colorScheme: "auto" | "light" | "dark" = "auto";
 
   readonly #entries = new Map<string, Entry>();
+  readonly #carets = new Map<string, SlotCaret>();
   readonly #rootListeners: Listener[] = [];
   #pending = new Set<string | null>();
   #scheduled = false;
@@ -110,6 +112,7 @@ export class UiDom extends Component {
     this.#observer?.unobserve(entry.el);
     entry.el.remove();
     this.#entries.delete(id);
+    this.#carets.delete(id);
     this.#schedule(entry.parent);
   }
 
@@ -295,8 +298,8 @@ export class UiDom extends Component {
     }
   }
 
-  listen({ id, event, to, action, selector, prevent, preventKeys }: { id: string; event: string; to: ResolvedAddress; action: string; selector?: string; prevent?: boolean; preventKeys?: string[] }): void {
-    const listener: Listener = { event, to, action, ...(selector ? { selector } : {}), ...(prevent ? { prevent } : {}), ...(preventKeys?.length ? { preventKeys } : {}) };
+  listen({ id, event, to, action, selector, prevent, preventKeys, preserveComposition }: { id: string; event: string; to: ResolvedAddress; action: string; selector?: string; prevent?: boolean; preventKeys?: string[]; preserveComposition?: boolean }): void {
+    const listener: Listener = { event, to, action, ...(selector ? { selector } : {}), ...(prevent ? { prevent } : {}), ...(preventKeys?.length ? { preventKeys } : {}), ...(preserveComposition ? { preserveComposition } : {}) };
     if (id === ROOT) {
       this.#rootListeners.push(listener);
       // Hosted in an element: pointer events come from inside it; keys (which go to the focused element) from the page.
@@ -337,6 +340,47 @@ export class UiDom extends Component {
     const wheel = (doc.defaultView as unknown as { WheelEvent?: typeof WheelEvent }).WheelEvent;
     const e = key !== undefined ? new win.KeyboardEvent(event, { ...init, key }) : event === "wheel" && wheel ? new wheel(event, { ...mouse, deltaY: deltaY ?? 0 }) : /click|pointer|mouse|contextmenu/.test(event) ? new win.MouseEvent(event, mouse) : new win.Event(event, init);
     ((field && /input|change/.test(event) ? field : target) as HTMLElement).dispatchEvent(e);
+  }
+
+  /**
+   * Place the caret or range by text-slot offsets (data-slot, then a character offset in that slot).
+   */
+  setSelection({ id, anchorSlot, anchorOffset, focusSlot, focusOffset }: { id: string; anchorSlot: number; anchorOffset: number; focusSlot?: number; focusOffset?: number }): void {
+    const caret = { anchorSlot, anchorOffset, focusSlot: focusSlot ?? anchorSlot, focusOffset: focusOffset ?? anchorOffset };
+    this.#carets.set(id, caret);
+    const entry = this.#entries.get(id);
+    if (!entry) return;
+    const start = slotNode(entry.el, caret.anchorSlot, caret.anchorOffset);
+    const end = slotNode(entry.el, caret.focusSlot, caret.focusOffset);
+    if (!start || !end) return;
+    const doc = this.#doc();
+    const sel = doc.getSelection?.();
+    if (!sel) return;
+    try {
+      if (typeof sel.setBaseAndExtent === "function") sel.setBaseAndExtent(start.node, start.offset, end.node, end.offset);
+      else {
+        const range = doc.createRange();
+        range.setStart(start.node, start.offset);
+        range.setEnd(end.node, end.offset);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    } catch {
+      // The stored caret still answers getSelection when the page cannot place the range.
+    }
+  }
+
+  /**
+   * Answer the text selection as slot offsets.
+   * @replies anchorSlot: number - Slot index of the anchor.
+   * @replies anchorOffset: number - Character offset of the anchor.
+   * @replies focusSlot: number - Slot index of the focus.
+   * @replies focusOffset: number - Character offset of the focus.
+   */
+  getSelection({ id, reply }: { id: string; reply?: Reply }): void {
+    const entry = this.#entries.get(id);
+    const dom = entry ? readSlotSelection(entry.el) : null;
+    this.reply(reply, dom ?? this.#carets.get(id) ?? { anchorSlot: 0, anchorOffset: 0, focusSlot: 0, focusOffset: 0 });
   }
 
   get({ id, reply }: { id: string; reply?: Reply }): void {
@@ -532,6 +576,11 @@ export class UiDom extends Component {
       if (!matched || !scope.contains(matched)) return;
     }
     if (listener.prevent) e.preventDefault();
+    else if (listener.preserveComposition && e.type === "beforeinput") {
+      const input = e as InputEvent;
+      const composing = input.isComposing || input.inputType === "insertCompositionText" || input.inputType === "deleteCompositionText";
+      if (!composing) e.preventDefault();
+    }
     const target = (matched ?? scope) as HTMLElement;
     const field = (target.matches?.(FIELD) ? target : target.closest?.(FIELD)) as HTMLInputElement | null;
     const k = e as KeyboardEvent & MouseEvent;
@@ -573,6 +622,12 @@ export class UiDom extends Component {
     if (k.shiftKey) payload.shift = true;
     if (k.ctrlKey || k.metaKey) payload.ctrl = true;
     if (k.altKey) payload.alt = true;
+    const input = e as InputEvent;
+    if (typeof input.inputType === "string" && input.inputType) payload.inputType = input.inputType;
+    if (e.type.startsWith("composition")) payload.value = (e as CompositionEvent).data ?? "";
+    else if (!field && typeof input.data === "string") payload.value = input.data;
+    const selected = readSlotSelection(scope);
+    if (selected) payload.data = { ...data, slot: String(selected.anchorSlot), offset: String(selected.anchorOffset), endSlot: String(selected.focusSlot), endOffset: String(selected.focusOffset) };
     this.send(listener.to, listener.action, payload);
   }
 
@@ -684,6 +739,65 @@ export class UiDom extends Component {
     }
     for (const [cid] of children) if (this.#children(cid).length > 0) this.#relayout(cid);
   }
+}
+
+/** Character offset of a DOM point inside a slot element. */
+function offsetIn(root: Node, target: Node, targetOffset: number): number {
+  let count = 0;
+  const visit = (node: Node): boolean => {
+    if (node === target) {
+      if (node.nodeType === 3) count += targetOffset;
+      else for (let i = 0; i < targetOffset && i < node.childNodes.length; i++) count += node.childNodes[i]?.textContent?.length ?? 0;
+      return true;
+    }
+    if (node.nodeType === 3) {
+      count += node.textContent?.length ?? 0;
+      return false;
+    }
+    for (const child of node.childNodes) if (visit(child)) return true;
+    return false;
+  };
+  return visit(root) ? count : 0;
+}
+
+function slotOf(scope: Element, node: Node | null, offset: number): { slot: number; offset: number } | null {
+  if (!node) return null;
+  const el = node.nodeType === 1 ? (node as Element) : node.parentElement;
+  const slotEl = el?.closest?.("[data-slot]");
+  if (!slotEl || !scope.contains(slotEl)) return null;
+  const slot = Number(slotEl.getAttribute("data-slot"));
+  if (!Number.isInteger(slot)) return null;
+  return { slot, offset: offsetIn(slotEl, node, offset) };
+}
+
+function readSlotSelection(root: Element): SlotCaret | null {
+  const sel = root.ownerDocument.getSelection?.();
+  if (!sel || sel.rangeCount === 0 || !sel.anchorNode || !sel.focusNode) return null;
+  if (!root.contains(sel.anchorNode) || !root.contains(sel.focusNode)) return null;
+  const anchor = slotOf(root, sel.anchorNode, sel.anchorOffset);
+  const focus = slotOf(root, sel.focusNode, sel.focusOffset);
+  if (!anchor || !focus) return null;
+  return { anchorSlot: anchor.slot, anchorOffset: anchor.offset, focusSlot: focus.slot, focusOffset: focus.offset };
+}
+
+function slotNode(root: Element, slot: number, offset: number): { node: Node; offset: number } | null {
+  const slotEl = root.querySelector(`[data-slot="${slot}"]`);
+  if (!slotEl) return null;
+  let left = Math.max(0, offset);
+  const visit = (node: Node): { node: Node; offset: number } | null => {
+    if (node.nodeType === 3) {
+      const len = node.textContent?.length ?? 0;
+      if (left <= len) return { node, offset: left };
+      left -= len;
+      return null;
+    }
+    for (const child of node.childNodes) {
+      const found = visit(child);
+      if (found) return found;
+    }
+    return null;
+  };
+  return visit(slotEl) ?? { node: slotEl, offset: 0 };
 }
 
 export default UiDom;

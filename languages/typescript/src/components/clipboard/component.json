@@ -3,7 +3,7 @@
   "class": "Clipboard",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "Copies and pastes text (Delphi's Clipboard: AsText). It uses the system clipboard where the platform has one and allows it, and otherwise keeps the text itself, so copy and paste still work inside the Program.",
+  "description": "Copies and pastes text (Delphi's Clipboard: AsText) and rich content (HTML together with plain text). It uses the system clipboard where the platform has one and allows it — write and read of text/html plus text/plain, falling back to plain text when the platform refuses rich content — and otherwise keeps the content itself, so copy and paste still work inside the Program and in headless tests.",
   "platform": "any",
   "properties": {
     "system": {
@@ -14,7 +14,7 @@
   },
   "actions": {
     "setText": {
-      "description": "Copy text.",
+      "description": "Copy text. Rich HTML kept beside it is cleared.",
       "payload": {
         "text": {
           "type": "string",
@@ -45,6 +45,50 @@
         "text": {
           "type": "string",
           "description": "The clipboard's text."
+        }
+      }
+    },
+    "setRichContent": {
+      "description": "Copy HTML and the plain text that goes with it.",
+      "payload": {
+        "html": {
+          "type": "string",
+          "description": "The html.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "ok": {
+          "type": "boolean",
+          "description": "Copied (also when only kept inside the Program, or when rich write falls back to plain text)."
+        }
+      }
+    },
+    "getRichContent": {
+      "description": "Paste HTML and plain text together.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "html": {
+          "type": "string",
+          "description": "The clipboard's HTML (empty when only plain text is there)."
+        },
+        "text": {
+          "type": "string",
+          "description": "The clipboard's plain text."
         }
       }
     },
