@@ -127,7 +127,8 @@ await page.keyboard.type("!");
 await page.keyboard.press("Backspace");
 await page.keyboard.press("Backspace");
 await page.waitForFunction(() => document.querySelector('[data-ui-id="richEdit"]')?.textContent === "TRichEdit bold Hi한");
-assert.equal(await rich.locator("span[style*='font-weight: 700']").textContent(), "bold");
+// Text typed after a bold word continues it, as in a word processor.
+assert.equal(await rich.locator("span[style*='font-weight: 700']").textContent(), "bold Hi한");
 if (shots) await page.screenshot({ path: join(shots, "gallery-win32.png") });
 
 // System tab: the timer ticks, F3 opens the find dialog, the popup menu opens and closes.
