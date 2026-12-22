@@ -178,7 +178,7 @@ Inside a component: `this.send`, `this.broadcast(action, payload)` (every compon
 # Vibe Prefab components
 
 
-140 components. Each line: name, what it does, where to put it (the Thing and key other components look for by default), and platform. Full details for each are in [components/<name>.md](components/); the interfaces are in [interfaces.md](interfaces.md). How to assemble them into an app: [ai-guide.md](ai-guide.md).
+141 components. Each line: name, what it does, where to put it (the Thing and key other components look for by default), and platform. Full details for each are in [components/<name>.md](components/); the interfaces are in [interfaces.md](interfaces.md). How to assemble them into an app: [ai-guide.md](ai-guide.md).
 
 Import any component as `vibe-prefab/components/<name>/index.js`.
 
@@ -264,6 +264,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`nav-mesh`](components/nav-mesh.md) | The walkable area (Unity's NavMeshSurface with NavMesh queries): a grid over the ground, baked by asking the physics world. | Thing `navmesh`, key `navmesh` | any |
 | [`nav-obstacle`](components/nav-obstacle.md) | Cuts a hole in the navmesh where the Thing stands (Unity's NavMeshObstacle with carving), so agents walk around it. | key `nav-obstacle` | any |
 | [`offline-shell`](components/offline-shell.md) | Makes a page open without a network. | key `offline-shell` | browser |
+| [`ole-doc-reader`](components/ole-doc-reader.md) | Reads a legacy binary Word document (97–2003, OLE) into a rich-text tree: load it into a document-tree, and a rich-text-editor edits it (save as .docx with ooxml-codec, since a .doc is not written back). | key `ole-doc-reader` | any |
 | [`ooxml-package`](components/ooxml-package.md) | The Open Packaging Conventions that .docx, .xlsx, and .pptx share: read turns a package's files (from zip-codec's unpack) into parts with content types and relationships with full part names, and write turns them back into files (for zip-codec's pack), writing [Content_Types].xml and every _rels/*.rels. | key `ooxml-package` | any |
 | [`orientation-sensor`](components/orientation-sensor.md) | Which way the device points (FireMonkey's TOrientationSensor and the compass): alpha (around z), beta (front-back tilt), gamma (left-right tilt) in degrees, and the compass heading, from deviceorientation. | key `orientation-sensor` | browser |
 | [`paint-box`](components/paint-box.md) | A surface to draw on (Delphi's TPaintBox and its Canvas). | key `paint-box` | any |
@@ -347,13 +348,13 @@ Find components for a need by its tag.
 - **data-controls:** `data-link`
 - **dataset:** `dataset`
 - **dialogs:** `color-picker`, `find-dialog`, `message-dialog`, `print`
-- **document:** `document-tree`, `docx-codec`, `ooxml-package`
+- **document:** `document-tree`, `docx-codec`, `ole-doc-reader`, `ooxml-package`
 - **dom:** `ui-dom`
 - **editor:** `document-tree`, `program-host`, `property-grid`
 - **effect:** `blink-on-damage`, `grow-and-fade`
 - **effects:** `effect`, `particle-system`
 - **events:** `event-system`, `event-trigger`, `physics-raycaster`
-- **file:** `docx-codec`, `file-download`, `file-pick`, `ooxml-package`, `storage-fs`, `xml-codec`, `zip-codec`
+- **file:** `docx-codec`, `file-download`, `file-pick`, `ole-doc-reader`, `ooxml-package`, `storage-fs`, `xml-codec`, `zip-codec`
 - **fmx:** `animation`, `device-camera`, `effect`, `location-sensor`, `media-player`, `motion-sensor`, `orientation-sensor`, `shape`, `viewport-3d`
 - **game:** `blink-on-damage`, `bounds`, `bounty`, `destroy-on-hit`, `fire-at-target`, `fire-on-input`, `grow-and-fade`, `health`, `input-mover`, `random`, `score-keeper`, `sine-motion`, `spawn-on-death`, `spawner`, `spin`, `starfield`, `velocity`, `weapon`
 - **generator:** `html-page-writer`
@@ -3075,6 +3076,24 @@ use("offline-shell", OfflineShell, { /* properties */ })
 - `checkForUpdate()` — Ask the server for a newer build now (browsers also check on their own).
 - `applyUpdate()` — Switch to the newer build that waits; the page reloads into it when reloadOnUpdate is true.
 - `install({ reply?: Reply })` → `{ outcome, error }` — Show the browser's install prompt, when it offers one.
+## ole-doc-reader
+
+Reads a legacy binary Word document (97–2003, OLE) into a rich-text tree: load it into a document-tree, and a rich-text-editor edits it (save as .docx with ooxml-codec, since a .doc is not written back). decodeDoc parses the compound file (header, FAT, mini FAT, and directory), the File Information Block, and the piece table, then answers paragraphs, headings, list items, and tables as tree nodes. UTF-16LE text, including Korean, and CP1252 text are both read. The answer carries sourceFormat "doc" and readOnlySource, because this reader does not write a .doc. An encrypted, truncated, or non-OLE file answers with an error and does not throw. Pure TypeScript, with no network, so a single HTML file can open a .doc from file://.
+
+```ts
+import { OleDocReader } from "vibe-prefab/components/ole-doc-reader/index.js";
+use("ole-doc-reader", OleDocReader, { /* properties */ })
+```
+
+- platform: any · tags: file, document
+
+**Properties**
+
+- `maxBytes: number = 33554432` — Largest .doc accepted, in bytes.
+
+**Actions**
+
+- `decodeDoc({ bytes: ByteSource; reply?: Reply })` → `{ tree, sourceFormat, readOnlySource, error }` — Parse a .doc into a rich-text tree. Bytes are a Uint8Array, an ArrayBuffer, a list of byte values, or base64.
 ## ooxml-package
 
 The Open Packaging Conventions that .docx, .xlsx, and .pptx share: read turns a package's files (from zip-codec's unpack) into parts with content types and relationships with full part names, and write turns them back into files (for zip-codec's pack), writing [Content_Types].xml and every _rels/*.rels. Format codecs such as docx-codec work on the parts and relationships and never on these bookkeeping files.
