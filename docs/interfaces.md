@@ -114,7 +114,7 @@ A flat key -> bytes store; read and write treat an entry as UTF-8 text. Keys are
 - `stat({ keys: string[]; reply: Reply })` → `{ entries, error }` — The size in bytes of several entries. Missing keys are left out.
 - `blob({ key: string; type?: string; reply: Reply })` → `{ blob, error }` — The whole entry as a Blob, read from the store itself where the platform allows (for object URLs). A missing entry answers { error }.
 - `space({ reply: Reply })` → `{ available, persisted, error }` — How many more bytes the store can take (null when unknown or unlimited), and whether its data is kept under storage pressure.
-- `persist({ reply?: Reply })` → `{ persisted, error }` — Ask that the store's data is kept under storage pressure (navigator.storage.persist in browsers). The browser may say no.
+- `persist({ reply?: Reply })` → `{ persisted, error }` — Ask that the store's data is kept under storage pressure (navigator.storage.persist in browsers). The browser may say no, or ask the user first, so the answer may take long or never come.
 
 ## ui
 

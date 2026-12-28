@@ -643,7 +643,8 @@ export class AssetLibrary extends Component {
 
   /** Ask the storage to keep its data, and fail when it has less room than `need` bytes. */
   async #makeRoom(storage: Address, need: number, what: string): Promise<void> {
-    await this.#ask(storage, "persist", {});
+    // Not waited for: Firefox asks the user, who may leave the question open.
+    void this.#ask(storage, "persist", {});
     const space = await this.#ask(storage, "space", {});
     if (typeof space.available === "number" && need > space.available) throw new AssetProblem("space", `not enough space: the ${what} needs ${need} bytes and the storage has ${space.available}`);
   }

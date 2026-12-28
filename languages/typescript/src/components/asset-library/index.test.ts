@@ -386,6 +386,19 @@ test("asset-library: an import that runs out of room says so and leaves nothing 
   assert.deepEqual(await ask("saved"), { assets: [] });
 });
 
+/** A store whose persist waits for a person who does not answer, as in Firefox. */
+class AskingStorage extends StorageMemory {
+  asked = 0;
+  override persist(): void {
+    this.asked++;
+  }
+}
+
+test("asset-library: a browser's open question about keeping data does not hold an import up", async () => {
+  const { ask } = importSetup({}, {}, AskingStorage);
+  assert.deepEqual((await ask("importFiles", { files: [named("pak0.pk3", pak)] })).imported, ["pak0.pk3"]);
+});
+
 /** An http component that fails a number of times before it answers. */
 class FlakyHttp extends Component {
   failures = 2;

@@ -168,7 +168,7 @@ export const storageInterface: InterfaceDefinition = {
       replies: { available: { type: "number | null", description: "Bytes it can still take, or null." }, persisted: { type: "boolean", description: "Kept under storage pressure." }, error },
     },
     persist: {
-      description: "Ask that the store's data is kept under storage pressure (navigator.storage.persist in browsers). The browser may say no.",
+      description: "Ask that the store's data is kept under storage pressure (navigator.storage.persist in browsers). The browser may say no, or ask the user first, so the answer may take long or never come.",
       payload: { reply },
       replies: { persisted: { type: "boolean", description: "Whether the data is now kept." }, error },
     },
