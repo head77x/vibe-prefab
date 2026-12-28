@@ -167,7 +167,8 @@ const names = process.argv.slice(2);
 let failed = false;
 for (const name of names.length ? names : ["chromium"]) {
   try {
-    await run(name);
+    // A browser that never answers must not hold the test up; the last line it printed says how far it came.
+    await Promise.race([run(name), new Promise((_, reject) => setTimeout(() => reject(new Error("no answer for 3 minutes")), 180_000))]);
   } catch (error) {
     failed = true;
     console.error(`not ok ${name}\n`, error);
