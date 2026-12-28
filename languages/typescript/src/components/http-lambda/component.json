@@ -1,0 +1,106 @@
+{
+  "name": "http-lambda",
+  "class": "HttpLambda",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Turns AWS Lambda HTTP API v2 and Function URL events into the same route and onRequest flow as http-server, and answers the Lambda response. Tests call handle in process; no AWS credentials are needed.",
+  "platform": "node",
+  "properties": {
+    "routes": {
+      "type": "HttpRoute[]",
+      "description": "The routes.",
+      "default": []
+    },
+    "cors": {
+      "type": "boolean",
+      "description": "Allow requests from any origin (Access-Control-Allow-*), and answer preflight requests.",
+      "default": true
+    },
+    "timeout": {
+      "type": "number",
+      "description": "Milliseconds before an unanswered request gets 504.",
+      "default": 30000
+    },
+    "onRequest": {
+      "type": "Handler | null",
+      "description": "Requests no route answers: { sender, id, method, path, query, params, headers, body }. Answer with respond.",
+      "default": null
+    }
+  },
+  "actions": {
+    "handle": {
+      "description": "Handle one Lambda HTTP event. The reply receives the Lambda response.",
+      "payload": {
+        "event": {
+          "type": "LambdaHttpEvent",
+          "description": "The event.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "statusCode": {
+          "type": "number",
+          "description": "HTTP status."
+        },
+        "headers": {
+          "type": "Record<string,string>",
+          "description": "Response headers."
+        },
+        "body": {
+          "type": "string",
+          "description": "Response body, base64 when isBase64Encoded is true."
+        },
+        "isBase64Encoded": {
+          "type": "boolean",
+          "description": "True when body is base64 bytes."
+        }
+      }
+    },
+    "respond": {
+      "description": "Answer a request handed to onRequest. Objects as body become JSON.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "status": {
+          "type": "number | undefined",
+          "description": "The status."
+        },
+        "headers": {
+          "type": "Record<string, string> | undefined",
+          "description": "The headers."
+        },
+        "body": {
+          "type": "unknown",
+          "description": "The body."
+        }
+      }
+    },
+    "setRoute": {
+      "description": "set route.",
+      "payload": {
+        "route": {
+          "type": "HttpRoute",
+          "description": "The route.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "destroy"
+  ],
+  "tags": [
+    "http",
+    "server",
+    "lambda",
+    "aws",
+    "node"
+  ]
+}

@@ -20,6 +20,26 @@ The component pages in [components/](components/) always describe the current ve
 
 ---
 
+## v0.4.0 → v0.5.0: serverless backends and collaboration controls
+
+Nothing that worked in v0.4.0 breaks. New interfaces and components.
+
+| New | What it does |
+|---|---|
+| [`database`](interfaces.md) | Named tables with `put`, `get`, `delete`, `query`, `scan`, and `batchWrite`. |
+| [`database-memory`](components/database-memory.md) | In-memory database for tests. |
+| [`database-dynamodb`](components/database-dynamodb.md) | DynamoDB database over fetch and SigV4. |
+| [`storage-s3`](components/storage-s3.md) | S3 storage, plus `presign` for a time-limited URL. |
+| [`http-lambda`](components/http-lambda.md) | Lambda HTTP API v2 and Function URL adapter, the Lambda counterpart of `http-server`. |
+| [`auth-session`](components/auth-session.md) | Password hashes, HMAC JWTs, and tenant / role / permission checks. |
+| [`avatar`](components/avatar.md) | Picture or initials, with a presence indicator. |
+| [`toast`](components/toast.md) | Transient notification stack. |
+| [`modal`](components/modal.md) | Overlay dialog or slide-over drawer that hosts child controls. |
+| [`kanban-board`](components/kanban-board.md) | Columns and cards, with add, move, reorder, and select. |
+| [`schedule-view`](components/schedule-view.md) | Day, week, month, and agenda views of timed and all-day events. |
+
+---
+
 ## v0.3.0 → v0.4.0: Word files from catalog parts
 
 Nothing that worked in v0.3.0 breaks. New components, and more drawn by the rich-text editor.

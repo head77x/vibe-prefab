@@ -21,6 +21,10 @@ import { AudioSource } from "./components/audio-source/index.js";
 import audioSourceManifest from "./components/audio-source/component.json" with { type: "json" };
 import { AudioWebaudio } from "./components/audio-webaudio/index.js";
 import audioWebaudioManifest from "./components/audio-webaudio/component.json" with { type: "json" };
+import { AuthSession } from "./components/auth-session/index.js";
+import authSessionManifest from "./components/auth-session/component.json" with { type: "json" };
+import { Avatar } from "./components/avatar/index.js";
+import avatarManifest from "./components/avatar/component.json" with { type: "json" };
 import { BlinkOnDamage } from "./components/blink-on-damage/index.js";
 import blinkOnDamageManifest from "./components/blink-on-damage/component.json" with { type: "json" };
 import { Bounds } from "./components/bounds/index.js";
@@ -59,6 +63,8 @@ import { Control } from "./components/control/index.js";
 import controlManifest from "./components/control/component.json" with { type: "json" };
 import { DataLink } from "./components/data-link/index.js";
 import dataLinkManifest from "./components/data-link/component.json" with { type: "json" };
+import { DatabaseMemory } from "./components/database-memory/index.js";
+import databaseMemoryManifest from "./components/database-memory/component.json" with { type: "json" };
 import { Dataset } from "./components/dataset/index.js";
 import datasetManifest from "./components/dataset/component.json" with { type: "json" };
 import { DatePicker } from "./components/date-picker/index.js";
@@ -119,6 +125,8 @@ import { InputScripted } from "./components/input-scripted/index.js";
 import inputScriptedManifest from "./components/input-scripted/component.json" with { type: "json" };
 import { Joint } from "./components/joint/index.js";
 import jointManifest from "./components/joint/component.json" with { type: "json" };
+import { KanbanBoard } from "./components/kanban-board/index.js";
+import kanbanBoardManifest from "./components/kanban-board/component.json" with { type: "json" };
 import { Label } from "./components/label/index.js";
 import labelManifest from "./components/label/component.json" with { type: "json" };
 import { Light } from "./components/light/index.js";
@@ -145,6 +153,8 @@ import { Menu } from "./components/menu/index.js";
 import menuManifest from "./components/menu/component.json" with { type: "json" };
 import { MessageDialog } from "./components/message-dialog/index.js";
 import messageDialogManifest from "./components/message-dialog/component.json" with { type: "json" };
+import { Modal } from "./components/modal/index.js";
+import modalManifest from "./components/modal/component.json" with { type: "json" };
 import { MotionSensor } from "./components/motion-sensor/index.js";
 import motionSensorManifest from "./components/motion-sensor/component.json" with { type: "json" };
 import { NavAgent } from "./components/nav-agent/index.js";
@@ -199,6 +209,8 @@ import { RichTextEditor } from "./components/rich-text-editor/index.js";
 import richTextEditorManifest from "./components/rich-text-editor/component.json" with { type: "json" };
 import { Rigidbody } from "./components/rigidbody/index.js";
 import rigidbodyManifest from "./components/rigidbody/component.json" with { type: "json" };
+import { ScheduleView } from "./components/schedule-view/index.js";
+import scheduleViewManifest from "./components/schedule-view/component.json" with { type: "json" };
 import { ScoreKeeper } from "./components/score-keeper/index.js";
 import scoreKeeperManifest from "./components/score-keeper/component.json" with { type: "json" };
 import { Shape } from "./components/shape/index.js";
@@ -243,6 +255,8 @@ import { Tilemap } from "./components/tilemap/index.js";
 import tilemapManifest from "./components/tilemap/component.json" with { type: "json" };
 import { Timer } from "./components/timer/index.js";
 import timerManifest from "./components/timer/component.json" with { type: "json" };
+import { Toast } from "./components/toast/index.js";
+import toastManifest from "./components/toast/component.json" with { type: "json" };
 import { ToggleGroup } from "./components/toggle-group/index.js";
 import toggleGroupManifest from "./components/toggle-group/component.json" with { type: "json" };
 import { Transform } from "./components/transform/index.js";
@@ -284,6 +298,8 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "audio-reverb-zone": { manifest: audioReverbZoneManifest as ComponentManifest, type: AudioReverbZone },
   "audio-source": { manifest: audioSourceManifest as ComponentManifest, type: AudioSource },
   "audio-webaudio": { manifest: audioWebaudioManifest as ComponentManifest, type: AudioWebaudio },
+  "auth-session": { manifest: authSessionManifest as ComponentManifest, type: AuthSession },
+  "avatar": { manifest: avatarManifest as ComponentManifest, type: Avatar },
   "blink-on-damage": { manifest: blinkOnDamageManifest as ComponentManifest, type: BlinkOnDamage },
   "bounds": { manifest: boundsManifest as ComponentManifest, type: Bounds },
   "bounty": { manifest: bountyManifest as ComponentManifest, type: Bounty },
@@ -303,6 +319,7 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "content-size-fitter": { manifest: contentSizeFitterManifest as ComponentManifest, type: ContentSizeFitter },
   "control": { manifest: controlManifest as ComponentManifest, type: Control },
   "data-link": { manifest: dataLinkManifest as ComponentManifest, type: DataLink },
+  "database-memory": { manifest: databaseMemoryManifest as ComponentManifest, type: DatabaseMemory },
   "dataset": { manifest: datasetManifest as ComponentManifest, type: Dataset },
   "date-picker": { manifest: datePickerManifest as ComponentManifest, type: DatePicker },
   "destroy-on-hit": { manifest: destroyOnHitManifest as ComponentManifest, type: DestroyOnHit },
@@ -333,6 +350,7 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "input-mover": { manifest: inputMoverManifest as ComponentManifest, type: InputMover },
   "input-scripted": { manifest: inputScriptedManifest as ComponentManifest, type: InputScripted },
   "joint": { manifest: jointManifest as ComponentManifest, type: Joint },
+  "kanban-board": { manifest: kanbanBoardManifest as ComponentManifest, type: KanbanBoard },
   "label": { manifest: labelManifest as ComponentManifest, type: Label },
   "light": { manifest: lightManifest as ComponentManifest, type: Light },
   "line-renderer": { manifest: lineRendererManifest as ComponentManifest, type: LineRenderer },
@@ -346,6 +364,7 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "memo": { manifest: memoManifest as ComponentManifest, type: Memo },
   "menu": { manifest: menuManifest as ComponentManifest, type: Menu },
   "message-dialog": { manifest: messageDialogManifest as ComponentManifest, type: MessageDialog },
+  "modal": { manifest: modalManifest as ComponentManifest, type: Modal },
   "motion-sensor": { manifest: motionSensorManifest as ComponentManifest, type: MotionSensor },
   "nav-agent": { manifest: navAgentManifest as ComponentManifest, type: NavAgent },
   "nav-link": { manifest: navLinkManifest as ComponentManifest, type: NavLink },
@@ -373,6 +392,7 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "rest-client": { manifest: restClientManifest as ComponentManifest, type: RestClient },
   "rich-text-editor": { manifest: richTextEditorManifest as ComponentManifest, type: RichTextEditor },
   "rigidbody": { manifest: rigidbodyManifest as ComponentManifest, type: Rigidbody },
+  "schedule-view": { manifest: scheduleViewManifest as ComponentManifest, type: ScheduleView },
   "score-keeper": { manifest: scoreKeeperManifest as ComponentManifest, type: ScoreKeeper },
   "shape": { manifest: shapeManifest as ComponentManifest, type: Shape },
   "shape-renderer": { manifest: shapeRendererManifest as ComponentManifest, type: ShapeRenderer },
@@ -395,6 +415,7 @@ export const webCatalog: Record<string, CatalogEntry> = {
   "text-search": { manifest: textSearchManifest as ComponentManifest, type: TextSearch },
   "tilemap": { manifest: tilemapManifest as ComponentManifest, type: Tilemap },
   "timer": { manifest: timerManifest as ComponentManifest, type: Timer },
+  "toast": { manifest: toastManifest as ComponentManifest, type: Toast },
   "toggle-group": { manifest: toggleGroupManifest as ComponentManifest, type: ToggleGroup },
   "transform": { manifest: transformManifest as ComponentManifest, type: Transform },
   "tree-view": { manifest: treeViewManifest as ComponentManifest, type: TreeView },

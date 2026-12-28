@@ -10,7 +10,7 @@ use("ui", UiDom, { /* properties */ }) // on Thing "ui"
 ```
 
 - platform: browser · implements: ui · lifecycle: start, destroy · tags: ui, dom, browser
-- Expected at Thing `ui`, key `ui` by: `action-list`, `aspect-ratio-fitter`, `button`, `button-group`, `calendar`, `camera-rig`, `canvas-group`, `check-box`, `color-picker`, `combo-box`, `content-size-fitter`, `control`, `date-picker`, `device-camera`, `edit`, `effect`, `event-system`, `event-trigger`, `find-dialog`, `form`, `grid`, `image`, `label`, `list-box`, `mask`, `media-player`, `memo`, `menu`, `message-dialog`, `paint-box`, `panel`, `physics-raycaster`, `progress`, `property-grid`, `radio-button`, `radio-group`, `rich-text-editor`, `shape`, `slider`, `splitter`, `status-bar`, `tabs`, `tree-view`, `viewport-3d`
+- Expected at Thing `ui`, key `ui` by: `action-list`, `aspect-ratio-fitter`, `avatar`, `button`, `button-group`, `calendar`, `camera-rig`, `canvas-group`, `check-box`, `color-picker`, `combo-box`, `content-size-fitter`, `control`, `date-picker`, `device-camera`, `edit`, `effect`, `event-system`, `event-trigger`, `find-dialog`, `form`, `grid`, `image`, `kanban-board`, `label`, `list-box`, `mask`, `media-player`, `memo`, `menu`, `message-dialog`, `modal`, `paint-box`, `panel`, `physics-raycaster`, `progress`, `property-grid`, `radio-button`, `radio-group`, `rich-text-editor`, `schedule-view`, `shape`, `slider`, `splitter`, `status-bar`, `tabs`, `toast`, `tree-view`, `viewport-3d`
 
 **Properties**
 

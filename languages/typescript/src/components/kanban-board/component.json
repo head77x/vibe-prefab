@@ -1,0 +1,217 @@
+{
+  "name": "kanban-board",
+  "class": "KanbanBoard",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A board of columns and cards. Cards show a title, tags, assignee, and due date. addCard, moveCard, and reorder change the board; clicking a card selects it.",
+  "platform": "any",
+  "properties": {
+    "columns": {
+      "type": "KanbanColumn[]",
+      "description": "The columns.",
+      "default": []
+    },
+    "selected": {
+      "type": "string",
+      "description": "The selected card id, or \"\".",
+      "default": ""
+    },
+    "onSelect": {
+      "type": "Handler | null",
+      "description": "Sent when a card is selected: { sender, card, column }.",
+      "default": null
+    },
+    "onAdd": {
+      "type": "Handler | null",
+      "description": "Sent when a card is added: { sender, card, column }.",
+      "default": null
+    },
+    "onMove": {
+      "type": "Handler | null",
+      "description": "Sent when a card moves or is reordered: { sender, card, from, to, index }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setColumns": {
+      "description": "Replace every column.",
+      "payload": {
+        "columns": {
+          "type": "KanbanColumn[]",
+          "description": "The columns.",
+          "required": true
+        }
+      }
+    },
+    "addColumn": {
+      "description": "Add a column at the end.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "title": {
+          "type": "string",
+          "description": "The title.",
+          "required": true
+        }
+      }
+    },
+    "addCard": {
+      "description": "Add a card to a column.",
+      "payload": {
+        "column": {
+          "type": "string",
+          "description": "The column.",
+          "required": true
+        },
+        "card": {
+          "type": "KanbanCard",
+          "description": "The card.",
+          "required": true
+        },
+        "index": {
+          "type": "number | undefined",
+          "description": "The index."
+        }
+      }
+    },
+    "moveCard": {
+      "description": "Move a card to a column, optionally at an index.",
+      "payload": {
+        "card": {
+          "type": "string",
+          "description": "The card.",
+          "required": true
+        },
+        "column": {
+          "type": "string",
+          "description": "The column.",
+          "required": true
+        },
+        "index": {
+          "type": "number | undefined",
+          "description": "The index."
+        }
+      }
+    },
+    "reorder": {
+      "description": "Move a card within its column.",
+      "payload": {
+        "card": {
+          "type": "string",
+          "description": "The card.",
+          "required": true
+        },
+        "index": {
+          "type": "number",
+          "description": "The index.",
+          "required": true
+        }
+      }
+    },
+    "select": {
+      "description": "Select a card, or clear the selection with \"\".",
+      "payload": {
+        "card": {
+          "type": "string",
+          "description": "The card.",
+          "required": true
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: a card or a column's add button.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target). With a selector, the data-* of the elements between the target and the matched one are added too, without overriding the matched one's: a click on <li data-index=\"2\"><input data-check></li> with selector \"li\" has { index: \"2\", check: \"\" }."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "inputType": {
+          "type": "string | undefined",
+          "description": "beforeinput and input: insertText, deleteContentBackward, insertParagraph, insertCompositionText, historyUndo, …"
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "kanban",
+    "collaboration"
+  ]
+}

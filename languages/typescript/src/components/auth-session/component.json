@@ -1,0 +1,188 @@
+{
+  "name": "auth-session",
+  "class": "AuthSession",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Password hashing, HMAC-SHA256 JWTs, and session checks for tenant and role permissions. Uses Web Crypto, so the same component runs in the browser and in Node.",
+  "platform": "any",
+  "properties": {
+    "secret": {
+      "type": "string",
+      "description": "HMAC secret for signing tokens.",
+      "default": ""
+    },
+    "issuer": {
+      "type": "string",
+      "description": "The issuer.",
+      "default": ""
+    },
+    "audience": {
+      "type": "string",
+      "description": "The audience.",
+      "default": ""
+    },
+    "expiresIn": {
+      "type": "number",
+      "description": "Token lifetime in seconds when sign is not given expiresIn.",
+      "default": 3600
+    },
+    "iterations": {
+      "type": "number",
+      "description": "PBKDF2 iterations.",
+      "default": 100000
+    },
+    "tenantClaim": {
+      "type": "string",
+      "description": "The tenant claim.",
+      "default": "tenant"
+    },
+    "rolesClaim": {
+      "type": "string",
+      "description": "The roles claim.",
+      "default": "roles"
+    },
+    "permissionsClaim": {
+      "type": "string",
+      "description": "The permissions claim.",
+      "default": "permissions"
+    },
+    "rolePermissions": {
+      "type": "Record<string, string[]>",
+      "description": "Role name -> permissions that role grants.",
+      "default": {}
+    }
+  },
+  "actions": {
+    "hashPassword": {
+      "description": "Hash a password with PBKDF2-SHA256.",
+      "payload": {
+        "password": {
+          "type": "string",
+          "description": "The password.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "hash": {
+          "type": "string",
+          "description": "The stored hash, including salt and iteration count."
+        }
+      }
+    },
+    "verifyPassword": {
+      "description": "Check a password against a hash from hashPassword.",
+      "payload": {
+        "password": {
+          "type": "string",
+          "description": "The password.",
+          "required": true
+        },
+        "hash": {
+          "type": "string",
+          "description": "The hash.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "ok": {
+          "type": "boolean",
+          "description": "True when the password matches."
+        }
+      }
+    },
+    "sign": {
+      "description": "Sign claims as an HMAC-SHA256 JWT.",
+      "payload": {
+        "claims": {
+          "type": "Record<string, unknown>",
+          "description": "The claims.",
+          "required": true
+        },
+        "expiresIn": {
+          "type": "number | undefined",
+          "description": "The expires in."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "token": {
+          "type": "string",
+          "description": "The signed token."
+        }
+      }
+    },
+    "verify": {
+      "description": "Verify a token and answer its claims.",
+      "payload": {
+        "token": {
+          "type": "string",
+          "description": "The token.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "claims": {
+          "type": "Record<string, unknown>",
+          "description": "The verified claims."
+        }
+      }
+    },
+    "check": {
+      "description": "Check a token and, when asked, its tenant, role, and permission.",
+      "payload": {
+        "token": {
+          "type": "string",
+          "description": "The token.",
+          "required": true
+        },
+        "tenant": {
+          "type": "string | undefined",
+          "description": "The tenant."
+        },
+        "role": {
+          "type": "string | undefined",
+          "description": "The role."
+        },
+        "permission": {
+          "type": "string | undefined",
+          "description": "The permission."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "allowed": {
+          "type": "boolean",
+          "description": "True when the token is valid and every requested check passes."
+        },
+        "claims": {
+          "type": "Record<string, unknown>",
+          "description": "The verified claims, when the token is valid."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "auth",
+    "session",
+    "security"
+  ]
+}

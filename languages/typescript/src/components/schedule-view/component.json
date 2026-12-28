@@ -1,0 +1,189 @@
+{
+  "name": "schedule-view",
+  "class": "ScheduleView",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A day, week, month, or agenda view of timed and all-day events. Clicking a slot or an event reports it; the arrows move the visible date. This is a schedule, not the date-picking calendar.",
+  "platform": "any",
+  "properties": {
+    "view": {
+      "type": "ScheduleViewMode",
+      "description": "The view.",
+      "default": "week"
+    },
+    "date": {
+      "type": "string",
+      "description": "The focused day, ISO date. Empty means today.",
+      "default": ""
+    },
+    "events": {
+      "type": "ScheduleEvent[]",
+      "description": "The events.",
+      "default": []
+    },
+    "hourStart": {
+      "type": "number",
+      "description": "First hour shown in day and week views.",
+      "default": 8
+    },
+    "hourEnd": {
+      "type": "number",
+      "description": "Last hour shown in day and week views.",
+      "default": 18
+    },
+    "firstDayOfWeek": {
+      "type": "number",
+      "description": "The first day of week.",
+      "default": 0
+    },
+    "onSelectSlot": {
+      "type": "Handler | null",
+      "description": "Sent when a time slot is chosen: { sender, start, end, allDay }.",
+      "default": null
+    },
+    "onSelectEvent": {
+      "type": "Handler | null",
+      "description": "Sent when an event is chosen: { sender, id }.",
+      "default": null
+    },
+    "onNavigate": {
+      "type": "Handler | null",
+      "description": "Sent when the visible date or view changes: { sender, date, view }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setView": {
+      "description": "set view.",
+      "payload": {
+        "view": {
+          "type": "ScheduleViewMode",
+          "description": "The view.",
+          "required": true
+        }
+      }
+    },
+    "setDate": {
+      "description": "set date.",
+      "payload": {
+        "date": {
+          "type": "string",
+          "description": "The date.",
+          "required": true
+        }
+      }
+    },
+    "setEvents": {
+      "description": "set events.",
+      "payload": {
+        "events": {
+          "type": "ScheduleEvent[]",
+          "description": "The events.",
+          "required": true
+        }
+      }
+    },
+    "next": {
+      "description": "next."
+    },
+    "prev": {
+      "description": "prev."
+    },
+    "today": {
+      "description": "today."
+    },
+    "uiEvent": {
+      "description": "From the ui: slots, events, arrows, and view buttons.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target). With a selector, the data-* of the elements between the target and the matched one are added too, without overriding the matched one's: a click on <li data-index=\"2\"><input data-check></li> with selector \"li\" has { index: \"2\", check: \"\" }."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "inputType": {
+          "type": "string | undefined",
+          "description": "beforeinput and input: insertText, deleteContentBackward, insertParagraph, insertCompositionText, historyUndo, …"
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "calendar",
+    "schedule",
+    "collaboration"
+  ]
+}
