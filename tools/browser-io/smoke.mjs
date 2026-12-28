@@ -7,7 +7,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -48,8 +50,10 @@ const url = `http://127.0.0.1:${server.address().port}/`;
 const manifest = (h = hash) => ({ version: "1", baseURL: url, assets: [{ id: "big.pak", url: "data/big.pak", size: data.length, hash: h }] });
 
 async function run(name) {
-  const browser = await playwright[name].launch(name === "chromium" ? { args: ["--autoplay-policy=no-user-gesture-required"] } : {});
-  const context = await browser.newContext();
+  // A context with a folder on disk, as in a normal window: Playwright's usual contexts are private windows, and
+  // WebKit gives those no private file system at all.
+  const profile = await mkdtemp(join(tmpdir(), "browser-io-"));
+  const context = await playwright[name].launchPersistentContext(profile, name === "chromium" ? { args: ["--autoplay-policy=no-user-gesture-required"] } : {});
   const page = await context.newPage();
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
@@ -154,7 +158,8 @@ async function run(name) {
   }
 
   assert.deepEqual([problems, await page.evaluate(() => window.errors)], [[], []]);
-  await browser.close();
+  await context.close();
+  await rm(profile, { recursive: true, force: true });
   console.log(`ok ${name}`);
 }
 
