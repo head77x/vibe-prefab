@@ -1,0 +1,293 @@
+{
+  "name": "storage-s3",
+  "class": "StorageS3",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Storage that keeps entries as objects in an Amazon S3 bucket. Implements storage. Requests are signed with AWS Signature Version 4 and sent with fetch. append reads the object and writes it back.",
+  "platform": "node",
+  "implements": [
+    "storage"
+  ],
+  "properties": {
+    "bucket": {
+      "type": "string",
+      "description": "The bucket.",
+      "default": ""
+    },
+    "region": {
+      "type": "string",
+      "description": "The region.",
+      "default": "us-east-1"
+    },
+    "prefix": {
+      "type": "string",
+      "description": "Prepended to every storage key inside the bucket.",
+      "default": ""
+    },
+    "endpoint": {
+      "type": "string",
+      "description": "Empty uses the regional S3 endpoint. Set this to a local mock in tests.",
+      "default": ""
+    },
+    "forcePathStyle": {
+      "type": "boolean",
+      "description": "Path-style URLs (`/bucket/key`). Needed by most local mocks.",
+      "default": true
+    },
+    "accessKeyId": {
+      "type": "string",
+      "description": "The access key id.",
+      "default": ""
+    },
+    "secretAccessKey": {
+      "type": "string",
+      "description": "The secret access key.",
+      "default": ""
+    },
+    "sessionToken": {
+      "type": "string",
+      "description": "The session token.",
+      "default": ""
+    }
+  },
+  "actions": {
+    "list": {
+      "description": "list.",
+      "payload": {
+        "prefix": {
+          "type": "string | undefined",
+          "description": "The prefix."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "read": {
+      "description": "read.",
+      "payload": {
+        "keys": {
+          "type": "string[]",
+          "description": "The keys.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "write": {
+      "description": "write.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "remove": {
+      "description": "remove.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      }
+    },
+    "writeBytes": {
+      "description": "Write bytes: replace the object, or with append add them to its end.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "bytes": {
+          "type": "Uint8Array<ArrayBufferLike>",
+          "description": "The bytes.",
+          "required": true
+        },
+        "append": {
+          "type": "boolean | undefined",
+          "description": "The append."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "key": {
+          "type": "string",
+          "description": "The written key."
+        },
+        "size": {
+          "type": "number",
+          "description": "The entry's size in bytes after the write."
+        }
+      }
+    },
+    "readBytes": {
+      "description": "Read a range of an object's bytes.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "offset": {
+          "type": "number | undefined",
+          "description": "The offset."
+        },
+        "length": {
+          "type": "number | undefined",
+          "description": "The length."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "bytes": {
+          "type": "Uint8Array",
+          "description": "The bytes read."
+        },
+        "size": {
+          "type": "number",
+          "description": "The whole entry's size in bytes."
+        }
+      }
+    },
+    "stat": {
+      "description": "The size in bytes of several entries; missing keys are left out.",
+      "payload": {
+        "keys": {
+          "type": "string[]",
+          "description": "The keys.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "entries": {
+          "type": "StorageStat[]",
+          "description": "Found { key, size } entries, in the requested order."
+        }
+      }
+    },
+    "blob": {
+      "description": "The whole object as a Blob.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "type": {
+          "type": "string | undefined",
+          "description": "The type."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "blob": {
+          "type": "Blob",
+          "description": "The entry's bytes."
+        }
+      }
+    },
+    "space": {
+      "description": "S3 has no fixed client quota and keeps objects until they are removed.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "available": {
+          "type": "number | null",
+          "description": "Always null."
+        },
+        "persisted": {
+          "type": "boolean",
+          "description": "Always true."
+        }
+      }
+    },
+    "persist": {
+      "description": "S3 already keeps objects.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "persisted": {
+          "type": "boolean",
+          "description": "Always true."
+        }
+      }
+    },
+    "presign": {
+      "description": "A time-limited URL that reads or writes one object without AWS credentials in the caller.",
+      "payload": {
+        "key": {
+          "type": "string",
+          "description": "The key.",
+          "required": true
+        },
+        "method": {
+          "type": "string | undefined",
+          "description": "The method."
+        },
+        "expiresIn": {
+          "type": "number | undefined",
+          "description": "The expires in."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "url": {
+          "type": "string",
+          "description": "The presigned URL."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "storage",
+    "aws",
+    "s3",
+    "node"
+  ]
+}

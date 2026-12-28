@@ -76,7 +76,7 @@ TypeScript is the first language. Other languages will get their own catalogs th
 │       ├── schema/              # JSON Schema for component.json
 │       └── src/
 │           ├── framework/       # Component, Program (message queue, lifecycle), test helpers
-│           ├── interfaces/      # storage, renderer, input, stage, ui, http + shared conformance tests
+│           ├── interfaces/      # storage, database, renderer, input, stage, ui, http + shared conformance tests
 │           ├── components/      # one folder per reusable component
 │           ├── catalog.ts       # every component, for validation and tests
 │           ├── catalog-web.ts   # the browser components without three.js (for editors and data-driven runtimes)

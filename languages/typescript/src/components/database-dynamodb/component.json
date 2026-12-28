@@ -1,0 +1,249 @@
+{
+  "name": "database-dynamodb",
+  "class": "DatabaseDynamodb",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A document database stored in Amazon DynamoDB. Implements database. Requests are signed with AWS Signature Version 4 and sent with fetch, so tests can point endpoint at a local mock. Tables must already exist; this component does not create them.",
+  "platform": "node",
+  "implements": [
+    "database"
+  ],
+  "properties": {
+    "tables": {
+      "type": "DatabaseTable[]",
+      "description": "Tables this store accepts: { name, partitionKey, sortKey? }. The DynamoDB table name is tablePrefix + name.",
+      "default": []
+    },
+    "tablePrefix": {
+      "type": "string",
+      "description": "The table prefix.",
+      "default": ""
+    },
+    "region": {
+      "type": "string",
+      "description": "The region.",
+      "default": "us-east-1"
+    },
+    "endpoint": {
+      "type": "string",
+      "description": "Empty uses the regional DynamoDB endpoint. Set this to a local mock in tests.",
+      "default": ""
+    },
+    "accessKeyId": {
+      "type": "string",
+      "description": "The access key id.",
+      "default": ""
+    },
+    "secretAccessKey": {
+      "type": "string",
+      "description": "The secret access key.",
+      "default": ""
+    },
+    "sessionToken": {
+      "type": "string",
+      "description": "The session token.",
+      "default": ""
+    }
+  },
+  "actions": {
+    "put": {
+      "description": "Create or overwrite one item.",
+      "payload": {
+        "table": {
+          "type": "string",
+          "description": "The table.",
+          "required": true
+        },
+        "item": {
+          "type": "DatabaseItem",
+          "description": "The item.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "item": {
+          "type": "DatabaseItem",
+          "description": "The stored item."
+        }
+      }
+    },
+    "get": {
+      "description": "Read one item by its key.",
+      "payload": {
+        "table": {
+          "type": "string",
+          "description": "The table.",
+          "required": true
+        },
+        "key": {
+          "type": "DatabaseKey",
+          "description": "The key.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "item": {
+          "type": "DatabaseItem | null",
+          "description": "The item, or null when none is stored."
+        }
+      }
+    },
+    "delete": {
+      "description": "Remove one item.",
+      "payload": {
+        "table": {
+          "type": "string",
+          "description": "The table.",
+          "required": true
+        },
+        "key": {
+          "type": "DatabaseKey",
+          "description": "The key.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "removed": {
+          "type": "boolean",
+          "description": "True when an item existed."
+        }
+      }
+    },
+    "query": {
+      "description": "Read items that share a partition key.",
+      "payload": {
+        "table": {
+          "type": "string",
+          "description": "The table.",
+          "required": true
+        },
+        "partition": {
+          "type": "string | number",
+          "description": "The partition.",
+          "required": true
+        },
+        "sort": {
+          "type": "string | number | undefined",
+          "description": "The sort."
+        },
+        "sortTo": {
+          "type": "string | number | undefined",
+          "description": "The sort to."
+        },
+        "sortOp": {
+          "type": "DatabaseSortOp | undefined",
+          "description": "The sort op."
+        },
+        "limit": {
+          "type": "number | undefined",
+          "description": "The limit."
+        },
+        "startKey": {
+          "type": "DatabaseKey | undefined",
+          "description": "The start key."
+        },
+        "forward": {
+          "type": "boolean | undefined",
+          "description": "The forward."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "items": {
+          "type": "DatabaseItem[]",
+          "description": "Matching items."
+        },
+        "lastKey": {
+          "type": "DatabaseKey",
+          "description": "Pass as startKey to read the next page."
+        }
+      }
+    },
+    "scan": {
+      "description": "Read items of a table in key order.",
+      "payload": {
+        "table": {
+          "type": "string",
+          "description": "The table.",
+          "required": true
+        },
+        "limit": {
+          "type": "number | undefined",
+          "description": "The limit."
+        },
+        "startKey": {
+          "type": "DatabaseKey | undefined",
+          "description": "The start key."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "items": {
+          "type": "DatabaseItem[]",
+          "description": "Items of this page."
+        },
+        "lastKey": {
+          "type": "DatabaseKey",
+          "description": "Pass as startKey to read the next page."
+        }
+      }
+    },
+    "batchWrite": {
+      "description": "Put and delete several items of one table.",
+      "payload": {
+        "table": {
+          "type": "string",
+          "description": "The table.",
+          "required": true
+        },
+        "puts": {
+          "type": "DatabaseItem[] | undefined",
+          "description": "The puts."
+        },
+        "deletes": {
+          "type": "DatabaseKey[] | undefined",
+          "description": "The deletes."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "written": {
+          "type": "number",
+          "description": "How many items were put."
+        },
+        "deleted": {
+          "type": "number",
+          "description": "How many items were removed."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "database",
+    "aws",
+    "dynamodb",
+    "node"
+  ]
+}
