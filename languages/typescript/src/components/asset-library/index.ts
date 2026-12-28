@@ -74,8 +74,56 @@ export function assetStorageKey(id: string): string {
 /** The storage key of the manifest saved by the last download, for starting without a network. */
 export const SAVED_MANIFEST_KEY = "asset-manifest";
 
-/** What a download keeps beside a copy: where it came from, and whether it finished and checked out. */
-type CopyRecord = { url: string; size: number | null; hash: string | null; complete: boolean };
+/** The asset id a storage key was made from (assetStorageKey turned back). */
+export function assetIdOfKey(key: string): string {
+  const text = key.slice("asset.".length);
+  const bytes: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "_") {
+      bytes.push(Number.parseInt(text.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else bytes.push(text.charCodeAt(i));
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+
+/**
+ * What is kept beside a copy: where it came from, and whether it finished and checked out. imported: the user's
+ * own file that the manifest does not list; its hash is the one it had when it was imported.
+ */
+type CopyRecord = { url: string; size: number | null; hash: string | null; complete: boolean; imported?: boolean };
+
+/** Why a download or an import stopped, for a program that tells its user what to do about it. */
+export type AssetFailure = "cancelled" | "space" | "network" | "server" | "damaged" | "storage";
+
+/** A file to import: the user's own copy of an asset. id says which one; without it the file's name does. */
+export type AssetImport = { name: string; file: Blob; id?: string };
+/** A saved copy. listed: the manifest has this asset; imported: it came from the user's own file and is not listed. */
+export type SavedAsset = { id: string; size: number; hash: string | null; complete: boolean; listed: boolean; imported: boolean };
+
+class AssetProblem extends Error {
+  constructor(
+    readonly reason: AssetFailure,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const failed = (failure: unknown): { error: string; reason: AssetFailure } => ({
+  error: failure instanceof Error ? failure.message : String(failure),
+  reason: failure instanceof AssetProblem ? failure.reason : "storage",
+});
+
+/** The last part of a URL's path, or of a file path, in lower case. */
+const baseName = (path: string): string => {
+  const name = (path.split(/[?#]/)[0] ?? "").split(/[\\/]/).pop() ?? "";
+  try {
+    return decodeURIComponent(name).toLowerCase();
+  } catch {
+    return name.toLowerCase();
+  }
+};
 
 /** What is wrong with a manifest, or undefined when it is valid. */
 export function manifestError(value: unknown): string | undefined {
@@ -121,6 +169,8 @@ function absolute(url: string, manifest: AssetManifest, manifestURL: string): st
  * from file://): it asks the storage to keep its data, checks there is room, fetches each file in ranges of
  * chunkSize bytes, appends them, reports progress, picks up an interrupted file where it stopped, and checks
  * each finished file's size and SHA-256 against the manifest. Files already saved and unchanged are skipped.
+ * importFiles saves the user's own copies of assets the same way instead of fetching them, saved lists every
+ * copy there is, and blobs answers copies as Blobs that read from disk, for code that reads files itself.
  *
  * @tags assets, resources
  */
@@ -139,9 +189,13 @@ export class AssetLibrary extends Component {
   storage: Address | null = null;
   /** Bytes fetched per range request while downloading. */
   chunkSize = 4 * 1024 * 1024;
+  /** How often a range that failed on the network, or with a server error (5xx), is asked for again before the download stops. */
+  retries = 0;
+  /** Milliseconds before the first retry; each further one waits twice as long. */
+  retryDelay = 1000;
   /** Sent after every downloaded piece: { sender, id, loaded, total, done, need } (bytes; total is null when the manifest has no size). */
   onProgress: Handler | null = null;
-  /** Sent when a download ends: { sender, downloaded, skipped, error? }. */
+  /** Sent when a download ends: { sender, downloaded, skipped, error?, reason? }. */
   onDownloaded: Handler | null = null;
   /** Use finished local copies (as blob: URLs) when storage has them; false always answers remote URLs. */
   useLocalCopies = true;
@@ -249,7 +303,7 @@ export class AssetLibrary extends Component {
 
   /**
    * Remove local copies: those of some ids, every copy (all), or by default the stale ones (made from another
-   * manifest entry, or of assets no longer listed). Their blob: URLs stop working.
+   * manifest entry, or of assets no longer listed, but not files the user imported). Their blob: URLs stop working.
    * @replies removed: number - How many copies were removed.
    * @replies error: string - Set instead when there is no storage.
    */
@@ -269,6 +323,7 @@ export class AssetLibrary extends Component {
         for (const key of listed) {
           const entry = byKey.get(key);
           let drop = all || (wanted ? wanted.has(key) : !entry);
+          if (drop && !all && !wanted) drop = !(await this.#record(storage, key))?.imported;
           if (!drop && !wanted && entry && m) {
             const { record } = await this.#copy(storage, entry);
             drop = !record || !this.#matches(record, entry, m);
@@ -283,6 +338,121 @@ export class AssetLibrary extends Component {
       })().then(
         (answer) => this.reply(reply, answer),
         (failure: unknown) => this.reply(reply, { error: failure instanceof Error ? failure.message : String(failure) }),
+      ),
+    );
+  }
+
+  /**
+   * Save the user's own copies of assets instead of downloading them. A file belongs to the manifest entry with
+   * the given id, or whose id or URL ends in the file's name, and must have that entry's size and SHA-256. A file
+   * the manifest does not list is left out, or with keepUnlisted saved under its name. Progress is reported as in
+   * a download, and cancel stops it. Files that fail are listed in rejected and the rest go on, except when there
+   * is no room left.
+   * @replies imported: string[] - Ids saved from the files.
+   * @replies skipped: string[] - Ids whose copy was already saved.
+   * @replies unlisted: string[] - Names of files the manifest does not list, when they were not kept.
+   * @replies rejected: { name: string; id: string; error: string; reason: AssetFailure }[] - Files that were not saved.
+   * @replies error: string - Set when the import stopped early (the lists say what was done before it).
+   * @replies reason: AssetFailure - Why, beside error.
+   */
+  importFiles({ files, keepUnlisted = false, reply }: { files: AssetImport[]; keepUnlisted?: boolean; reply?: Reply }): void {
+    if (this.#loading) return void this.#waiting.push(() => this.importFiles({ files, keepUnlisted, ...(reply ? { reply } : {}) }));
+    const storage = this.storage;
+    const result = { imported: [] as string[], skipped: [] as string[], unlisted: [] as string[], rejected: [] as ({ name: string; id: string } & ReturnType<typeof failed>)[] };
+    if (!storage) return this.reply(reply, { ...result, error: "no storage component (set storage)", reason: "storage" });
+    if (this.#downloading) return this.reply(reply, { ...result, error: "a download is already running", reason: "storage" });
+    this.#downloading = true;
+    this.#cancel = false;
+    this.defer(
+      this.#import(files, keepUnlisted, storage, result)
+        .then(
+          () => result as Record<string, unknown>,
+          (failure: unknown) => ({ ...result, ...failed(failure) }),
+        )
+        .then((answer) => {
+          this.#downloading = false;
+          this.reply(reply, answer);
+        }),
+    );
+  }
+
+  /**
+   * Every copy in storage, listed in the manifest or not, finished or not.
+   * @replies assets: SavedAsset[] - { id, size (bytes saved), hash, complete, listed, imported }, by id.
+   * @replies error: string - Set instead when there is no storage or it fails.
+   */
+  saved({ reply }: { reply?: Reply }): void {
+    if (this.#loading) return void this.#waiting.push(() => this.saved({ ...(reply ? { reply } : {}) }));
+    const storage = this.storage;
+    if (!storage) return this.reply(reply, { error: "no storage component (set storage)" });
+    this.defer(
+      this.#saved(storage).then(
+        (assets) => this.reply(reply, { assets }),
+        (failure: unknown) => this.reply(reply, { error: failed(failure).error }),
+      ),
+    );
+  }
+
+  /**
+   * Read finished copies again and compare them with the hash they were saved with. A damaged one is removed, so
+   * the next download or import puts it back.
+   * @replies intact: string[] - Ids whose copy is as it was saved (or was saved without a hash and has its size).
+   * @replies damaged: string[] - Ids whose copy was removed.
+   * @replies error: string - Set instead when there is no storage, it fails, or a download is running.
+   */
+  verify({ ids, reply }: { ids?: string[]; reply?: Reply }): void {
+    if (this.#loading) return void this.#waiting.push(() => this.verify({ ...(ids ? { ids } : {}), ...(reply ? { reply } : {}) }));
+    const storage = this.storage;
+    if (!storage) return this.reply(reply, { error: "no storage component (set storage)" });
+    if (this.#downloading) return this.reply(reply, { error: "a download is running" });
+    this.#downloading = true;
+    this.defer(
+      (async () => {
+        const intact: string[] = [];
+        const damaged: string[] = [];
+        for (const id of ids ?? (await this.#saved(storage)).map((a) => a.id)) {
+          const key = this.#key(id);
+          const record = await this.#record(storage, key);
+          if (!record?.complete) continue;
+          const size = ((await this.#store(storage, "stat", { keys: [key] })).entries as { size: number }[])[0]?.size ?? 0;
+          try {
+            await this.#check(storage, { id, url: record.url, ...(record.size !== null ? { size: record.size } : {}), ...(record.hash ? { hash: record.hash } : {}) }, key, size);
+            intact.push(id);
+          } catch (failure) {
+            if (failed(failure).reason !== "damaged") throw failure;
+            this.#forget(id);
+            damaged.push(id);
+          }
+        }
+        return { intact, damaged };
+      })()
+        .catch((failure: unknown) => ({ error: failed(failure).error }))
+        .then((answer) => {
+          this.#downloading = false;
+          this.reply(reply, answer);
+        }),
+    );
+  }
+
+  /**
+   * Finished copies as Blobs that read from the store itself, for code that reads the files (a decoder, a Worker).
+   * @replies blobs: Record<string, Blob> - The copies, by id.
+   * @replies missing: string[] - Asked ids with no finished copy.
+   * @replies error: string - Set instead when there is no storage or it fails.
+   */
+  blobs({ ids, reply }: { ids?: string[]; reply?: Reply }): void {
+    if (this.#loading) return void this.#waiting.push(() => this.blobs({ ...(ids ? { ids } : {}), ...(reply ? { reply } : {}) }));
+    const storage = this.storage;
+    if (!storage) return this.reply(reply, { error: "no storage component (set storage)" });
+    this.defer(
+      (async () => {
+        const ready = new Set((await this.#saved(storage)).filter((a) => a.complete).map((a) => a.id));
+        const blobs: Record<string, Blob> = {};
+        for (const id of ids ?? ready) if (ready.has(id)) blobs[id] = (await this.#store(storage, "blob", { key: this.#key(id) })).blob as Blob;
+        return { blobs, missing: (ids ?? []).filter((id) => !ready.has(id)) };
+      })().then(
+        (answer) => this.reply(reply, answer),
+        (failure: unknown) => this.reply(reply, { error: failed(failure).error }),
       ),
     );
   }
@@ -307,6 +477,7 @@ export class AssetLibrary extends Component {
    * @replies downloaded: string[] - Ids saved by this download.
    * @replies skipped: string[] - Ids that were already saved and unchanged.
    * @replies error: string - Set when a file could not be saved (the lists say what was done before it).
+   * @replies reason: AssetFailure - Why, beside error: cancelled, space (no room), network, server, damaged (wrong size or hash), or storage.
    */
   download({ ids, reply }: { ids?: string[]; reply?: Reply }): void {
     if (this.#loading) return void this.#waiting.push(() => this.download({ ...(ids ? { ids } : {}), ...(reply ? { reply } : {}) }));
@@ -328,7 +499,7 @@ export class AssetLibrary extends Component {
         })
         .then(
           (done) => done,
-          (failure: unknown) => ({ ...result, error: failure instanceof Error ? failure.message : String(failure) }),
+          (failure: unknown) => ({ ...result, ...failed(failure) }),
         )
         .then((answer: Record<string, unknown>) => {
           this.#downloading = false;
@@ -338,7 +509,7 @@ export class AssetLibrary extends Component {
     );
   }
 
-  /** Stop a running download before its next piece; it answers { error: "cancelled" }. What was saved stays. */
+  /** Stop a running download or import before its next piece; it answers { error: "cancelled" }. What was saved stays. */
   cancel(): void {
     if (this.#downloading) this.#cancel = true;
   }
@@ -392,9 +563,7 @@ export class AssetLibrary extends Component {
       if (entry.size !== undefined) need += Math.max(0, entry.size - from);
     }
     if (plans.length === 0) return;
-    await this.#ask(storage, "persist", {});
-    const space = await this.#ask(storage, "space", {});
-    if (typeof space.available === "number" && need > space.available) throw new Error(`not enough space: the download needs ${need} bytes and the storage has ${space.available}`);
+    await this.#makeRoom(storage, need, "download");
     let done = 0;
     for (const { entry, from } of plans) {
       done = await this.#fetchFile(storage, entry, m, from, done, need);
@@ -413,16 +582,16 @@ export class AssetLibrary extends Component {
     let total: number | null = entry.size ?? null;
     if (have === 0) await this.#store(storage, "writeBytes", { key, bytes: new Uint8Array() });
     for (;;) {
-      if (this.#cancel) throw new Error("cancelled");
+      if (this.#cancel) throw new AssetProblem("cancelled", "cancelled");
       if (total !== null && have >= total) break;
-      const res = await this.#ask(this.http, "request", { method: "GET", url, headers: { range: `bytes=${have}-${have + Math.max(1, this.chunkSize) - 1}` }, responseType: "bytes", timeout: 0 });
-      if (typeof res.error === "string") throw new Error(`${entry.id}: ${res.error}`);
+      const res = await this.#range(url, have);
+      if (typeof res.error === "string") throw new AssetProblem("network", `${entry.id}: ${res.error}`);
       const status = res.status as number;
       const bytes = res.bytes instanceof Uint8Array ? res.bytes : new Uint8Array();
       if (status === 416 && total === null) break;
       if (status === 206) {
         const range = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(((res.headers as Record<string, string>)?.["content-range"] ?? "").trim());
-        if (!range || Number(range[1]) !== have) throw new Error(`${entry.id}: the server answered another range than asked`);
+        if (!range || Number(range[1]) !== have) throw new AssetProblem("server", `${entry.id}: the server answered another range than asked`);
         if (range[3] !== "*") total = Number(range[3]);
         await this.#store(storage, "writeBytes", { key, bytes, append: true });
       } else if (status === 200) {
@@ -431,7 +600,7 @@ export class AssetLibrary extends Component {
         done = Math.max(0, done - (have - from));
         have = 0;
         total = bytes.length;
-      } else throw new Error(`${entry.id}: HTTP ${status}`);
+      } else throw new AssetProblem("server", `${entry.id}: HTTP ${status}`);
       have += bytes.length;
       done += bytes.length;
       fire((to, a, p) => this.send(to, a, p), this.onProgress, "onProgress", { sender: this.thingId, id: entry.id, loaded: have, total, done, need });
@@ -460,21 +629,127 @@ export class AssetLibrary extends Component {
     if (!problem) return;
     await this.#store(storage, "remove", { key });
     await this.#store(storage, "remove", { key: `${key}.meta` });
-    throw new Error(problem);
+    throw new AssetProblem("damaged", problem);
+  }
+
+  /** Ask for one range of a file, again after a network failure or a server error, as retries allows. */
+  async #range(url: string, from: number): Promise<Payload> {
+    for (let left = this.retries, wait = this.retryDelay; ; left--, wait *= 2) {
+      const res = await this.#ask(this.http, "request", { method: "GET", url, headers: { range: `bytes=${from}-${from + Math.max(1, this.chunkSize) - 1}` }, responseType: "bytes", timeout: 0 });
+      if (left <= 0 || this.#cancel || (typeof res.error !== "string" && (res.status as number) < 500)) return res;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+
+  /** Ask the storage to keep its data, and fail when it has less room than `need` bytes. */
+  async #makeRoom(storage: Address, need: number, what: string): Promise<void> {
+    await this.#ask(storage, "persist", {});
+    const space = await this.#ask(storage, "space", {});
+    if (typeof space.available === "number" && need > space.available) throw new AssetProblem("space", `not enough space: the ${what} needs ${need} bytes and the storage has ${space.available}`);
+  }
+
+  async #import(files: AssetImport[], keepUnlisted: boolean, storage: Address, result: { imported: string[]; skipped: string[]; unlisted: string[]; rejected: ({ name: string; id: string } & ReturnType<typeof failed>)[] }): Promise<void> {
+    const m = this.#ready;
+    const plans: { name: string; file: Blob; id: string; entry?: AssetEntry }[] = [];
+    for (const { name, file, id } of files) {
+      const base = baseName(name);
+      const entry = m?.assets.find((a) => (id !== undefined ? a.id === id : baseName(a.id) === base || baseName(a.url) === base));
+      if (!entry && !keepUnlisted) result.unlisted.push(name);
+      else if (entry?.size !== undefined && file.size !== entry.size) {
+        result.rejected.push({ name, id: entry.id, error: `${name}: it has ${file.size} bytes, the manifest says ${entry.size}`, reason: "damaged" });
+      } else plans.push({ name, file, id: entry?.id ?? id ?? (name.split(/[\\/]/).pop() as string), ...(entry ? { entry } : {}) });
+    }
+    if (plans.length === 0) return;
+    const need = plans.reduce((n, p) => n + p.file.size, 0);
+    await this.#makeRoom(storage, need, "import");
+    let done = 0;
+    for (const plan of plans) {
+      try {
+        (await this.#importFile(plan, m, storage, done, need)) ? result.imported.push(plan.id) : result.skipped.push(plan.id);
+      } catch (failure) {
+        const why = failed(failure);
+        if (why.reason === "cancelled" || why.reason === "space") throw failure;
+        result.rejected.push({ name: plan.name, id: plan.id, ...why });
+      }
+      done += plan.file.size;
+    }
+  }
+
+  /** Copy one file into storage and check it. False when the same copy was already there. */
+  async #importFile({ name, file, id, entry }: { name: string; file: Blob; id: string; entry?: AssetEntry }, m: AssetManifest | null, storage: Address, before: number, need: number): Promise<boolean> {
+    const key = this.#key(id);
+    const old = await this.#record(storage, key);
+    const step = Math.max(1, this.chunkSize);
+    const pieces = async (each: (bytes: Uint8Array, at: number) => Promise<void> | void) => {
+      for (let at = 0; at < file.size; at += step) {
+        if (this.#cancel) throw new AssetProblem("cancelled", "cancelled");
+        let bytes: Uint8Array;
+        try {
+          bytes = new Uint8Array(await file.slice(at, at + step).arrayBuffer());
+        } catch (failure) {
+          throw new AssetProblem("damaged", `${name}: cannot be read (${failed(failure).error})`);
+        }
+        await each(bytes, at + bytes.length);
+      }
+    };
+    // Know what the file is before touching a copy that may be good.
+    const hash = new Sha256();
+    await pieces((bytes) => void hash.update(bytes));
+    const found = `sha256-${hash.hex()}`;
+    if (entry?.hash && found !== entry.hash.toLowerCase()) throw new AssetProblem("damaged", `${name}: the SHA-256 does not match the manifest`);
+    const record: CopyRecord = entry && m ? { url: absolute(entry.url, m, this.manifestURL), size: entry.size ?? null, hash: entry.hash?.toLowerCase() ?? null, complete: true } : { url: "", size: file.size, hash: found, complete: true, imported: true };
+    if (old?.complete && old.hash === found && JSON.stringify(old) === JSON.stringify(record)) return false;
+    this.#forget(id);
+    try {
+      await this.#store(storage, "write", { key: `${key}.meta`, text: JSON.stringify({ ...record, complete: false }) });
+      await this.#store(storage, "writeBytes", { key, bytes: new Uint8Array() });
+      await pieces(async (bytes, loaded) => {
+        await this.#store(storage, "writeBytes", { key, bytes, append: true });
+        fire((to, a, p) => this.send(to, a, p), this.onProgress, "onProgress", { sender: this.thingId, id, loaded, total: file.size, done: before + loaded, need });
+      });
+    } catch (failure) {
+      // Unlike a cut-off download, half an import cannot be continued: the file may not be there next time.
+      await this.#ask(storage, "remove", { key });
+      await this.#ask(storage, "remove", { key: `${key}.meta` });
+      throw failure;
+    }
+    await this.#check(storage, { id, url: record.url, size: file.size, hash: found }, key, file.size);
+    await this.#store(storage, "write", { key: `${key}.meta`, text: JSON.stringify(record) });
+    return true;
+  }
+
+  async #saved(storage: Address): Promise<SavedAsset[]> {
+    const m = this.#ready;
+    const keys = ((await this.#store(storage, "list", { prefix: "asset." })).keys as string[]).filter((k) => !k.endsWith(".meta"));
+    const sizes = new Map(((await this.#store(storage, "stat", { keys })).entries as { key: string; size: number }[]).map((s) => [s.key, s.size]));
+    return Promise.all(
+      keys.map(async (key) => {
+        const id = assetIdOfKey(key);
+        const entry = m?.assets.find((a) => a.id === id);
+        const record = await this.#record(storage, key);
+        const size = sizes.get(key) ?? 0;
+        const whole = record?.complete === true && (record.size === null || record.size === size);
+        return { id, size, hash: record?.hash ?? null, complete: whole && (entry && m && !record.imported ? this.#matches(record, entry, m) : true), listed: entry !== undefined, imported: record?.imported === true };
+      }),
+    );
   }
 
   /** What storage holds for an asset: its record and how many bytes. */
   async #copy(storage: Address, entry: AssetEntry): Promise<{ record: CopyRecord | undefined; stored: number }> {
     const key = this.#key(entry.id);
-    const read = await this.#store(storage, "read", { keys: [`${key}.meta`] });
-    let record: CopyRecord | undefined;
-    try {
-      record = JSON.parse(String((read.entries as { text: string }[])[0]?.text ?? "")) as CopyRecord;
-    } catch {
-      record = undefined;
-    }
+    const record = await this.#record(storage, key);
     const stat = await this.#store(storage, "stat", { keys: [key] });
     return { record, stored: (stat.entries as { size: number }[])[0]?.size ?? 0 };
+  }
+
+  /** The record kept beside a copy, or undefined. */
+  async #record(storage: Address, key: string): Promise<CopyRecord | undefined> {
+    const read = await this.#store(storage, "read", { keys: [`${key}.meta`] });
+    try {
+      return JSON.parse(String((read.entries as { text: string }[])[0]?.text ?? "")) as CopyRecord;
+    } catch {
+      return undefined;
+    }
   }
 
   /** The saved copy was made from this manifest entry. */
@@ -491,7 +766,7 @@ export class AssetLibrary extends Component {
   /** A storage request that fails with its { error }. */
   async #store(storage: Address, action: string, payload: Payload): Promise<Payload> {
     const answer = await this.#ask(storage, action, payload);
-    if (typeof answer.error === "string") throw new Error(answer.error);
+    if (typeof answer.error === "string") throw new AssetProblem(answer.full === true ? "space" : "storage", answer.error);
     return answer;
   }
 

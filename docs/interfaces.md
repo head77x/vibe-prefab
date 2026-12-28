@@ -107,9 +107,9 @@ A flat key -> bytes store; read and write treat an entry as UTF-8 text. Keys are
 
 - `list({ prefix?: string; reply: Reply })` → `{ keys, error }` — List stored keys in ascending order, optionally only those starting with a prefix.
 - `read({ keys: string[]; reply: Reply })` → `{ entries, error }` — Read several keys at once. Missing keys are left out.
-- `write({ key: string; text: string; reply?: Reply })` → `{ key, error }` — Create or overwrite one entry.
+- `write({ key: string; text: string; reply?: Reply })` → `{ key, error, full }` — Create or overwrite one entry.
 - `remove({ key: string; reply?: Reply })` → `{ removed, error }` — Remove one entry. Removing a missing key is not an error.
-- `writeBytes({ key: string; bytes: Uint8Array; append?: boolean; reply?: Reply })` → `{ key, size, error }` — Write bytes to one entry: replace it, or with append add them to its end (a missing entry starts empty).
+- `writeBytes({ key: string; bytes: Uint8Array; append?: boolean; reply?: Reply })` → `{ key, size, error, full }` — Write bytes to one entry: replace it, or with append add them to its end (a missing entry starts empty).
 - `readBytes({ key: string; offset?: number; length?: number; reply: Reply })` → `{ bytes, size, error }` — Read a range of an entry's bytes. A range past the end is cut short. A missing entry answers { error }.
 - `stat({ keys: string[]; reply: Reply })` → `{ entries, error }` — The size in bytes of several entries. Missing keys are left out.
 - `blob({ key: string; type?: string; reply: Reply })` → `{ blob, error }` — The whole entry as a Blob, read from the store itself where the platform allows (for object URLs). A missing entry answers { error }.

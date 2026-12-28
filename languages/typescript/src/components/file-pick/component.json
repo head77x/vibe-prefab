@@ -1,9 +1,9 @@
 {
   "name": "file-pick",
+  "class": "FilePick",
   "version": "0.1.0",
   "language": "typescript",
-  "class": "FilePick",
-  "description": "Reads a file the person chooses (file chooser or drop) as a data: URL or text.",
+  "description": "Reads files the person chooses in a browser: opens the file chooser (pick), or reads a File from a drop (read). Answers { name, type, size, data } with the content as a data: URL or as text, or { cancelled } / { error }. pickFiles opens the chooser for several files or a whole folder and answers them unread, for files too large to hold in memory (asset-library's importFiles takes them as they are).",
   "platform": "browser",
   "properties": {
     "document": {
@@ -13,94 +13,118 @@
     },
     "maxBytes": {
       "type": "number",
-      "description": "Largest file accepted, in bytes.",
+      "description": "Largest file pick and read accept, in bytes (pickFiles does not read the files and has no limit).",
       "default": 10485760
     }
   },
   "actions": {
     "pick": {
-      "description": "Open the file chooser.",
+      "description": "Open the file chooser for one file and answer its content.",
       "payload": {
         "accept": {
-          "type": "string",
-          "description": "Accepted types, such as image/*.",
-          "default": ""
+          "type": "string | undefined",
+          "description": "The accept."
         },
         "as": {
-          "type": "\"dataURL\" | \"text\"",
-          "description": "How to read the file.",
-          "default": "dataURL"
+          "type": "\"dataURL\" | \"text\" | undefined",
+          "description": "The as."
         },
         "reply": {
-          "type": "Reply",
-          "description": "Where to send the answer."
+          "type": "Reply | undefined",
+          "description": "The reply."
         }
       },
       "replies": {
         "name": {
           "type": "string",
-          "description": "File name."
+          "description": "The file's name."
         },
         "type": {
           "type": "string",
-          "description": "MIME type."
+          "description": "Its MIME type."
         },
         "size": {
           "type": "number",
-          "description": "Bytes."
+          "description": "Its size in bytes."
         },
         "data": {
           "type": "string",
-          "description": "Content."
+          "description": "Its content, as a data: URL or as text."
         },
         "cancelled": {
           "type": "boolean",
-          "description": "The person cancelled."
+          "description": "True instead when the person chose nothing."
         },
         "error": {
           "type": "string",
-          "description": "Set instead of the result on failure."
+          "description": "Set instead when it is too large or cannot be read."
+        }
+      }
+    },
+    "pickFiles": {
+      "description": "Open the file chooser for several files, or for a folder with everything in it, and answer the files unread. accept filters what the chooser offers; for a folder it leaves out files with other extensions (\".pk3,.zip\").",
+      "payload": {
+        "accept": {
+          "type": "string | undefined",
+          "description": "The accept."
+        },
+        "folder": {
+          "type": "boolean | undefined",
+          "description": "The folder."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "files": {
+          "type": "PickedFile[]",
+          "description": "{ name, path, type, size, file } for each file."
+        },
+        "cancelled": {
+          "type": "boolean",
+          "description": "True instead when the person chose nothing."
         }
       }
     },
     "read": {
-      "description": "Read a File (for example, from a drop).",
+      "description": "Read a File the program already has, such as one from a drop.",
       "payload": {
         "file": {
-          "type": "File",
+          "type": "Blob & { name?: string | undefined; }",
           "description": "The file.",
           "required": true
         },
         "as": {
-          "type": "\"dataURL\" | \"text\"",
-          "description": "How to read it.",
-          "default": "dataURL"
+          "type": "\"dataURL\" | \"text\" | undefined",
+          "description": "The as."
         },
         "reply": {
-          "type": "Reply",
-          "description": "Where to send the answer."
+          "type": "Reply | undefined",
+          "description": "The reply."
         }
       },
       "replies": {
         "name": {
           "type": "string",
-          "description": "File name."
+          "description": "The file's name."
         },
         "type": {
           "type": "string",
-          "description": "MIME type."
+          "description": "Its MIME type."
         },
         "size": {
           "type": "number",
-          "description": "Bytes."
+          "description": "Its size in bytes."
         },
         "data": {
           "type": "string",
-          "description": "Content."
+          "description": "Its content, as a data: URL or as text."
         },
         "error": {
           "type": "string",
-          "description": "Set instead of the result on failure."
+          "description": "Set instead when it is too large or cannot be read."
         }
       }
     }
@@ -108,7 +132,6 @@
   "lifecycle": [],
   "tags": [
     "file",
-    "browser",
-    "image"
+    "import"
   ]
 }

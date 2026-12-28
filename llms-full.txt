@@ -179,7 +179,7 @@ Inside a component: `this.send`, `this.broadcast(action, payload)` (every compon
 # Vibe Prefab components
 
 
-141 components. Each line: name, what it does, where to put it (the Thing and key other components look for by default), and platform. Full details for each are in [components/<name>.md](components/); the interfaces are in [interfaces.md](interfaces.md). How to assemble them into an app: [ai-guide.md](ai-guide.md).
+143 components. Each line: name, what it does, where to put it (the Thing and key other components look for by default), and platform. Full details for each are in [components/<name>.md](components/); the interfaces are in [interfaces.md](interfaces.md). How to assemble them into an app: [ai-guide.md](ai-guide.md).
 
 Import any component as `vibe-prefab/components/<name>/index.js`.
 
@@ -194,6 +194,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`audio-memory`](components/audio-memory.md) | Plays sounds without making any (implements audio): it keeps the same sources, clocks, listener, reverb zones, and mix as audio-webaudio, so tests and headless runs can check what would be heard. | Thing `audio`, key `audio` | any, implements audio |
 | [`audio-reverb-zone`](components/audio-reverb-zone.md) | Makes the space around the Thing echo (Unity's AudioReverbZone): while the listener is within minDistance it hears the full reverb, fading out toward maxDistance. | key `audio-reverb-zone` | any |
 | [`audio-source`](components/audio-source.md) | Plays a sound from the Thing (Unity's AudioSource, with its filter components folded in as `filters`: AudioLowPassFilter, AudioHighPassFilter, AudioEchoFilter, AudioDistortionFilter, AudioReverbFilter). | key `audio-source` | any |
+| [`audio-stream`](components/audio-stream.md) | Plays sound that a program makes itself as it goes, such as a game engine's mixer, an emulator, or a decoder (audio-webaudio plays finished clips instead). | key `audio-stream` | browser |
 | [`audio-webaudio`](components/audio-webaudio.md) | Plays sounds with the Web Audio API (implements audio). | Thing `audio`, key `audio` | any, implements audio |
 | [`blink-on-damage`](components/blink-on-damage.md) | Blinks the Thing's shapes while it is invincible after damage. | key `blink-on-damage` | any |
 | [`bounds`](components/bounds.md) | Keeps a Thing inside a rectangle: clamps it to the edge, or destroys it once it leaves. | key `bounds` | any |
@@ -226,7 +227,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`event-system`](components/event-system.md) | The page-wide half of pointer and keyboard events (Unity's EventSystem with its input module): it keeps the selected object, turns a press followed by movement past dragThreshold into beginDrag / drag / endDrag, finds the drop target, and sends submit (Enter), cancel (Escape), and move (arrow keys) to the selected object. | Thing `events`, key `event-system` | any |
 | [`event-trigger`](components/event-trigger.md) | Sends Handlers for the pointer, drag, selection, and keyboard events of a control (Unity's EventTrigger). | key `event-trigger` | any |
 | [`file-download`](components/file-download.md) | Hands a file to the browser as a Blob URL: save and downloadBytes download it (a link with the download attribute), open shows text in a new tab (an editor's Launch, Unity's Application.OpenURL for a page it made). | key `file-download` | any |
-| [`file-pick`](components/file-pick.md) | Reads a file the person chooses (file chooser or drop) as a data: URL or text. | key `file-pick` | browser |
+| [`file-pick`](components/file-pick.md) | Reads files the person chooses in a browser: opens the file chooser (pick), or reads a File from a drop (read). | key `file-pick` | browser |
 | [`find-dialog`](components/find-dialog.md) | A small floating box that asks what to find, and with replace on, what to replace it with (Delphi's TFindDialog and TReplaceDialog). | key `find-dialog` | any |
 | [`fire-at-target`](components/fire-at-target.md) | Every interval, aims the Thing's Weapon at another Thing by id and fires. | key `fire-at-target` | any |
 | [`fire-on-input`](components/fire-on-input.md) | Fires the Thing's Weapon in a fixed direction while fire is held. | key `fire-on-input` | any |
@@ -241,6 +242,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`http-server`](components/http-server.md) | An HTTP server in Node.js (Delphi's TIdHTTPServer and WebBroker). | key `http-server` | node |
 | [`image`](components/image.md) | A picture (Delphi's TImage; FMX's TImage). | key `image` | any |
 | [`image-list`](components/image-list.md) | Named pictures shared by controls (Delphi's TImageList and TImageCollection). | key `image-list` | any |
+| [`input-capture`](components/input-capture.md) | Raw keyboard and mouse for a program that takes the whole page over, such as a first-person game or an emulator (input-keyboard gives the few abstract controls of a simple game instead). | key `input-capture` | browser |
 | [`input-keyboard`](components/input-keyboard.md) | Keyboard input for browsers. | Thing `input`, key `input` | browser, implements input |
 | [`input-mover`](components/input-mover.md) | Sets the Thing's Velocity from the input's move control. | key `input-mover` | any |
 | [`input-scripted`](components/input-scripted.md) | Input that replays a fixed list of controls, one frame per tick. | Thing `input`, key `input` | any, implements input |
@@ -336,9 +338,9 @@ Find components for a need by its tag.
 - **ai:** `llm-memory`, `llm-openai`, `mcp-server`
 - **animation:** `animation`, `animator`, `constraint`, `playable-director`, `spline`, `spline-animate`
 - **assets:** `asset-library`
-- **audio:** `audio-listener`, `audio-memory`, `audio-reverb-zone`, `audio-source`, `audio-webaudio`
+- **audio:** `audio-listener`, `audio-memory`, `audio-reverb-zone`, `audio-source`, `audio-stream`, `audio-webaudio`
 - **background:** `starfield`
-- **browser:** `audio-webaudio`, `file-download`, `file-pick`, `print`, `stage-css3d`, `storage-indexeddb`, `storage-opfs`, `ui-dom`
+- **browser:** `audio-webaudio`, `file-download`, `print`, `stage-css3d`, `storage-indexeddb`, `storage-opfs`, `ui-dom`
 - **camera:** `camera`, `camera-rig`, `device-camera`
 - **codec:** `front-matter-codec`
 - **container:** `panel`, `tabs`
@@ -357,13 +359,13 @@ Find components for a need by its tag.
 - **events:** `event-system`, `event-trigger`, `physics-raycaster`
 - **file:** `docx-codec`, `file-download`, `file-pick`, `ole-doc-reader`, `ooxml-package`, `storage-fs`, `xml-codec`, `zip-codec`
 - **fmx:** `animation`, `device-camera`, `effect`, `location-sensor`, `media-player`, `motion-sensor`, `orientation-sensor`, `shape`, `viewport-3d`
-- **game:** `blink-on-damage`, `bounds`, `bounty`, `destroy-on-hit`, `fire-at-target`, `fire-on-input`, `grow-and-fade`, `health`, `input-mover`, `random`, `score-keeper`, `sine-motion`, `spawn-on-death`, `spawner`, `spin`, `starfield`, `velocity`, `weapon`
+- **game:** `audio-stream`, `blink-on-damage`, `bounds`, `bounty`, `destroy-on-hit`, `fire-at-target`, `fire-on-input`, `grow-and-fade`, `health`, `input-capture`, `input-mover`, `random`, `score-keeper`, `sine-motion`, `spawn-on-death`, `spawner`, `spin`, `starfield`, `velocity`, `weapon`
 - **generator:** `html-page-writer`
 - **html:** `html-page-writer`
 - **http:** `http-fetch`, `http-memory`, `http-server`, `rest-client`
-- **image:** `file-pick`
-- **input:** `fire-on-input`, `input-keyboard`, `input-mover`, `input-scripted`, `physics-raycaster`
-- **keyboard:** `input-keyboard`
+- **import:** `file-pick`
+- **input:** `fire-on-input`, `input-capture`, `input-keyboard`, `input-mover`, `input-scripted`, `physics-raycaster`
+- **keyboard:** `input-capture`, `input-keyboard`
 - **layout:** `aspect-ratio-fitter`, `content-size-fitter`
 - **llm:** `llm-memory`, `llm-openai`
 - **mail:** `smtp`
@@ -371,6 +373,7 @@ Find components for a need by its tag.
 - **mcp:** `mcp-server`
 - **media:** `device-camera`, `media-player`
 - **motion:** `sine-motion`, `transform`
+- **mouse:** `input-capture`
 - **navigation:** `nav-agent`, `nav-link`, `nav-mesh`, `nav-obstacle`
 - **network:** `http-fetch`, `http-memory`, `http-server`, `rest-client`, `smtp`, `tcp-client`, `tcp-server`, `udp`, `web-socket`
 - **node:** `http-server`, `mcp-server`, `smtp`, `storage-fs`, `tcp-client`, `tcp-server`, `udp`
@@ -392,6 +395,7 @@ Find components for a need by its tag.
 - **stage:** `stage-css3d`
 - **standard:** `action-list`, `button`, `check-box`, `combo-box`, `edit`, `form`, `label`, `list-box`, `memo`, `menu`, `panel`, `radio-button`, `radio-group`, `slider`
 - **storage:** `storage-fs`, `storage-indexeddb`, `storage-memory`, `storage-opfs`
+- **stream:** `audio-stream`
 - **system:** `action-list`, `clipboard`, `find-dialog`, `image-list`, `message-dialog`, `paint-box`, `print`, `program-host`, `timer`
 - **tcp:** `tcp-client`, `tcp-server`
 - **test:** `audio-memory`, `http-memory`, `input-scripted`, `llm-memory`, `renderer-memory`, `storage-memory`, `ui-memory`
@@ -532,9 +536,9 @@ A flat key -> bytes store; read and write treat an entry as UTF-8 text. Keys are
 
 - `list({ prefix?: string; reply: Reply })` → `{ keys, error }` — List stored keys in ascending order, optionally only those starting with a prefix.
 - `read({ keys: string[]; reply: Reply })` → `{ entries, error }` — Read several keys at once. Missing keys are left out.
-- `write({ key: string; text: string; reply?: Reply })` → `{ key, error }` — Create or overwrite one entry.
+- `write({ key: string; text: string; reply?: Reply })` → `{ key, error, full }` — Create or overwrite one entry.
 - `remove({ key: string; reply?: Reply })` → `{ removed, error }` — Remove one entry. Removing a missing key is not an error.
-- `writeBytes({ key: string; bytes: Uint8Array; append?: boolean; reply?: Reply })` → `{ key, size, error }` — Write bytes to one entry: replace it, or with append add them to its end (a missing entry starts empty).
+- `writeBytes({ key: string; bytes: Uint8Array; append?: boolean; reply?: Reply })` → `{ key, size, error, full }` — Write bytes to one entry: replace it, or with append add them to its end (a missing entry starts empty).
 - `readBytes({ key: string; offset?: number; length?: number; reply: Reply })` → `{ bytes, size, error }` — Read a range of an entry's bytes. A range past the end is cut short. A missing entry answers { error }.
 - `stat({ keys: string[]; reply: Reply })` → `{ entries, error }` — The size in bytes of several entries. Missing keys are left out.
 - `blob({ key: string; type?: string; reply: Reply })` → `{ blob, error }` — The whole entry as a Blob, read from the store itself where the platform allows (for object URLs). A missing entry answers { error }.
@@ -715,7 +719,7 @@ use("aspect-ratio-fitter", AspectRatioFitter, { /* properties */ })
 - `onMeasured({ exists: boolean; bounds?: (Size & { left: number; top: number; }) | undefined; parentSize?: Size | undefined })` — From the ui: the element's bounds and its parent's room.
 ## asset-library
 
-An app's resources by id. It reads an asset manifest (a separate JSON file, or given inline) and answers the URL to use for each id, so the rest of the program names resources as "asset:<id>" and never needs to know where they live. Requests that arrive before the manifest has loaded wait for it. An asset resolves to its remote URL, or, when storage holds a finished copy made from the same manifest entry (same url, size, and hash), to a blob: URL that reads that copy from local storage. So an app works from the network as it is, and once the user has downloaded its assets it reads them from disk; a file whose entry changed in a newer manifest goes back to its remote URL until it is downloaded again. A download also saves the manifest, so a page that opens without a network still finds its assets. download saves copies of the assets into a storage component (storage-opfs over https, storage-indexeddb from file://): it asks the storage to keep its data, checks there is room, fetches each file in ranges of chunkSize bytes, appends them, reports progress, picks up an interrupted file where it stopped, and checks each finished file's size and SHA-256 against the manifest. Files already saved and unchanged are skipped.
+An app's resources by id. It reads an asset manifest (a separate JSON file, or given inline) and answers the URL to use for each id, so the rest of the program names resources as "asset:<id>" and never needs to know where they live. Requests that arrive before the manifest has loaded wait for it. An asset resolves to its remote URL, or, when storage holds a finished copy made from the same manifest entry (same url, size, and hash), to a blob: URL that reads that copy from local storage. So an app works from the network as it is, and once the user has downloaded its assets it reads them from disk; a file whose entry changed in a newer manifest goes back to its remote URL until it is downloaded again. A download also saves the manifest, so a page that opens without a network still finds its assets. download saves copies of the assets into a storage component (storage-opfs over https, storage-indexeddb from file://): it asks the storage to keep its data, checks there is room, fetches each file in ranges of chunkSize bytes, appends them, reports progress, picks up an interrupted file where it stopped, and checks each finished file's size and SHA-256 against the manifest. Files already saved and unchanged are skipped. importFiles saves the user's own copies of assets the same way instead of fetching them, saved lists every copy there is, and blobs answers copies as Blobs that read from disk, for code that reads files itself.
 
 ```ts
 import { AssetLibrary } from "vibe-prefab/components/asset-library/index.js";
@@ -731,6 +735,8 @@ use("assets", AssetLibrary, { /* properties */ }) // on Thing "assets"
 - `manifestURL: string = ""` — Where the manifest JSON is; loaded at start through the http component. "" means use manifest.
 - `manifest: AssetManifest | null = null` — The manifest itself, when it is not loaded from manifestURL.
 - `chunkSize: number = 4194304` — Bytes fetched per range request while downloading.
+- `retries: number = 0` — How often a range that failed on the network, or with a server error (5xx), is asked for again before the download stops.
+- `retryDelay: number = 1000` — Milliseconds before the first retry; each further one waits twice as long.
 - `useLocalCopies: boolean = true` — Use finished local copies (as blob: URLs) when storage has them; false always answers remote URLs.
 
 **Addresses**
@@ -743,17 +749,21 @@ use("assets", AssetLibrary, { /* properties */ }) // on Thing "assets"
 - `onReady` — Sent when a manifest is ready: { sender, version, count, stored? } (stored: the saved one, because the URL could not be loaded).
 - `onError` — Sent when a manifest cannot be loaded or is invalid: { sender, url, error }.
 - `onProgress` — Sent after every downloaded piece: { sender, id, loaded, total, done, need } (bytes; total is null when the manifest has no size).
-- `onDownloaded` — Sent when a download ends: { sender, downloaded, skipped, error? }.
+- `onDownloaded` — Sent when a download ends: { sender, downloaded, skipped, error?, reason? }.
 
 **Actions**
 
 - `load({ url?: string | undefined; manifest?: AssetManifest | undefined; reply?: Reply })` → `{ version, count, stored, error }` — Load a manifest from a URL, or use one given inline; it replaces the current one. When the URL cannot be loaded and storage holds the manifest saved by an earlier download, that one is used (stored: true).
 - `onManifestResponse({ status?: number | undefined; ok?: boolean | undefined; body?: string | undefined; error?: string | undefined; context: { url: string; reply?: Reply | undefined; } })` — The http component's answer to a manifest request.
 - `resolve({ refs: string[]; reply?: Reply })` → `{ urls, missing, error }` — The URLs to use for some references. An "asset:<id>" reference becomes a blob: URL of its finished local copy when there is one, otherwise its remote URL; anything else is an ordinary URL and passes through unchanged, so a URL property may hold either. Unknown ids are listed in missing. While the manifest is loading, the answer waits for it.
-- `removeDownloads({ ids?: string[] | undefined; all?: boolean | undefined; reply?: Reply })` → `{ removed, error }` — Remove local copies: those of some ids, every copy (all), or by default the stale ones (made from another manifest entry, or of assets no longer listed). Their blob: URLs stop working.
+- `removeDownloads({ ids?: string[] | undefined; all?: boolean | undefined; reply?: Reply })` → `{ removed, error }` — Remove local copies: those of some ids, every copy (all), or by default the stale ones (made from another manifest entry, or of assets no longer listed, but not files the user imported). Their blob: URLs stop working.
+- `importFiles({ files: AssetImport[]; keepUnlisted?: boolean | undefined; reply?: Reply })` → `{ imported, skipped, unlisted, rejected, error, reason }` — Save the user's own copies of assets instead of downloading them. A file belongs to the manifest entry with the given id, or whose id or URL ends in the file's name, and must have that entry's size and SHA-256. A file the manifest does not list is left out, or with keepUnlisted saved under its name. Progress is reported as in a download, and cancel stops it. Files that fail are listed in rejected and the rest go on, except when there is no room left.
+- `saved({ reply?: Reply })` → `{ assets, error }` — Every copy in storage, listed in the manifest or not, finished or not.
+- `verify({ ids?: string[] | undefined; reply?: Reply })` → `{ intact, damaged, error }` — Read finished copies again and compare them with the hash they were saved with. A damaged one is removed, so the next download or import puts it back.
+- `blobs({ ids?: string[] | undefined; reply?: Reply })` → `{ blobs, missing, error }` — Finished copies as Blobs that read from the store itself, for code that reads the files (a decoder, a Worker).
 - `list({ reply?: Reply })` → `{ version, assets, error }` — The manifest's version and entries, with each URL made absolute. While the manifest is loading, the answer waits for it.
-- `download({ ids?: string[] | undefined; reply?: Reply })` → `{ downloaded, skipped, error }` — Save copies of assets (all of them, or those ids) into storage, resuming files that were cut off and skipping those already saved. It answers when every file is done, or at the first failure; what was saved stays, and the next download goes on from there.
-- `cancel()` — Stop a running download before its next piece; it answers { error: "cancelled" }. What was saved stays.
+- `download({ ids?: string[] | undefined; reply?: Reply })` → `{ downloaded, skipped, error, reason }` — Save copies of assets (all of them, or those ids) into storage, resuming files that were cut off and skipping those already saved. It answers when every file is done, or at the first failure; what was saved stays, and the next download goes on from there.
+- `cancel()` — Stop a running download or import before its next piece; it answers { error: "cancelled" }. What was saved stays.
 - `downloads({ ids?: string[] | undefined; reply?: Reply })` → `{ assets, error }` — What is saved locally for each asset (all of them, or those ids).
 - `onAnswer()` — Answers to this component's own requests (storage, http) made while downloading.
 ## audio-listener
@@ -897,6 +907,36 @@ use("audio-source", AudioSource, { /* properties */ })
 - `getState({ reply?: Reply })` → `{ playing, time, gain, pan }` — Answer whether it plays and how loud it is where the listener is.
 - `onAsset({ urls?: Record<string, string> | undefined })` — From the asset library: the URL behind an "asset:<id>" clip. A clip that was waiting to play starts now.
 - `onSourceEnded()` — From the audio output: the clip finished.
+## audio-stream
+
+Plays sound that a program makes itself as it goes, such as a game engine's mixer, an emulator, or a decoder (audio-webaudio plays finished clips instead). open answers a MessagePort: whoever has it posts blocks of interleaved samples (Int16Array, or Float32Array from -1 to 1) and gets { played, queued, gaps } back in frames about every reportFrames frames. The port can be handed to a Worker, so the samples never pass through the page's thread. Send a little more whenever queued falls below the delay you want; posting "flush" drops what waits. Browsers start audio only after a user gesture, so the output resumes on the first pointer or key press.
+
+```ts
+import { AudioStream } from "vibe-prefab/components/audio-stream/index.js";
+use("audio-stream", AudioStream, { /* properties */ })
+```
+
+- platform: browser · lifecycle: start, destroy · tags: audio, stream, game
+
+**Properties**
+
+- `channels: number = 2` — Channels in the samples (interleaved).
+- `sampleRate: number = 0` — Samples per second; 0 takes the audio device's own rate, which sounds best.
+- `volume: number = 1` — Output volume, 0 to 1.
+- `reportFrames: number = 512` — Frames between two reports to the sender.
+- `maxFrames: number = 48000` — Most frames kept waiting; older ones are dropped, so a page that was asleep does not play stale sound.
+- `createContext: ((options: { sampleRate?: number; latencyHint: string }) => StreamContext) | null = null` — Makes the audio context; null uses the browser's AudioContext.
+- `createNode: ((context: StreamContext, name: string, options: Record<string, unknown>) => WorkletNodeLike) | null = null` — Makes the worklet node; null uses the browser's AudioWorkletNode. Tests pass a fake.
+
+**Events** (set to `{ thing, component, action }`; the event payload is sent to that action)
+
+- `onRunning` — Sent when the output starts or stops running: { sender, running }.
+
+**Actions**
+
+- `open({ reply?: Reply })` → `{ port, sampleRate, running, error }` — Open the output and get the port to send samples to. Opening again ends the port before.
+- `close()` — Stop the sound and free the output.
+- `setVolume({ volume: number })` — Set the output volume (0 to 1).
 ## audio-webaudio
 
 Plays sounds with the Web Audio API (implements audio). Each source is a chain: clip → its filters → gain → stereo pan → its mixer group → master, and the master also feeds a room reverb whose amount follows the reverb zones around the listener. Distance fading and panning are worked out the same way audio-memory does, every frame. Browsers start audio only after a user gesture, so the output resumes on the first pointer or key press.
@@ -1916,24 +1956,25 @@ use("file-download", FileDownload, { /* properties */ })
 - `open({ text: string; type?: string | undefined; reply?: Reply })` → `{ opened, error }` — Open text (a page, by default) in a new tab. Call it from a click: browsers block tabs opened otherwise.
 ## file-pick
 
-Reads a file the person chooses (file chooser or drop) as a data: URL or text.
+Reads files the person chooses in a browser: opens the file chooser (pick), or reads a File from a drop (read). Answers { name, type, size, data } with the content as a data: URL or as text, or { cancelled } / { error }. pickFiles opens the chooser for several files or a whole folder and answers them unread, for files too large to hold in memory (asset-library's importFiles takes them as they are).
 
 ```ts
 import { FilePick } from "vibe-prefab/components/file-pick/index.js";
 use("file-pick", FilePick, { /* properties */ })
 ```
 
-- platform: browser · tags: file, browser, image
+- platform: browser · tags: file, import
 
 **Properties**
 
 - `document: Document | null = null` — The page; null means globalThis.document.
-- `maxBytes: number = 10485760` — Largest file accepted, in bytes.
+- `maxBytes: number = 10485760` — Largest file pick and read accept, in bytes (pickFiles does not read the files and has no limit).
 
 **Actions**
 
-- `pick({ accept?: string; as?: "dataURL" | "text"; reply?: Reply })` → `{ name, type, size, data, cancelled, error }` — Open the file chooser.
-- `read({ file: File; as?: "dataURL" | "text"; reply?: Reply })` → `{ name, type, size, data, error }` — Read a File (for example, from a drop).
+- `pick({ accept?: string | undefined; as?: "dataURL" | "text" | undefined; reply?: Reply })` → `{ name, type, size, data, cancelled, error }` — Open the file chooser for one file and answer its content.
+- `pickFiles({ accept?: string | undefined; folder?: boolean | undefined; reply?: Reply })` → `{ files, cancelled }` — Open the file chooser for several files, or for a folder with everything in it, and answer the files unread. accept filters what the chooser offers; for a folder it leaves out files with other extensions (".pk3,.zip").
+- `read({ file: Blob & { name?: string | undefined; }; as?: "dataURL" | "text" | undefined; reply?: Reply })` → `{ name, type, size, data, error }` — Read a File the program already has, such as one from a drop.
 ## find-dialog
 
 A small floating box that asks what to find, and with replace on, what to replace it with (Delphi's TFindDialog and TReplaceDialog). It does not search by itself: OnFind and OnReplace carry what the person asked for, and the handler searches. The Thing needs no control; left and top place the box on the page.
@@ -2329,6 +2370,40 @@ use("image-list", ImageList, { /* properties */ })
 - `remove({ name: string })` — remove.
 - `get({ name: string; reply?: Reply })` → `{ name, src }` — Answer one picture.
 - `list({ reply?: Reply })` → `{ names }` — Answer every name.
+## input-capture
+
+Raw keyboard and mouse for a program that takes the whole page over, such as a first-person game or an emulator (input-keyboard gives the few abstract controls of a simple game instead). capture hides and locks the pointer to the element and starts sending every key by its physical code, typed text, mouse movement without edges, buttons, and the wheel; release gives everything back. The browser also ends the lock by itself (the Escape key, another window): then every held key and button is reported up, and onCapture says so. Browsers only allow capture in answer to a click or a key press.
+
+```ts
+import { InputCapture } from "vibe-prefab/components/input-capture/index.js";
+use("input-capture", InputCapture, { /* properties */ })
+```
+
+- platform: browser · lifecycle: start, destroy · tags: input, keyboard, mouse, game
+
+**Properties**
+
+- `selector: string = "canvas"` — Selector of the element that takes the pointer, usually the game's canvas.
+- `lockPointer: boolean = true` — Lock the pointer. false captures the keyboard and buttons only, and the pointer stays visible.
+- `rawMovement: boolean = true` — Ask for mouse movement without the system's pointer acceleration, where the browser can.
+- `passKeys: string[] = ["F5","F11","F12"]` — KeyboardEvent.code values left to the browser. Keys pressed with the Meta (Windows, Command) key always are.
+- `lockKeys: string[] = ["Escape"]` — Keys the browser hands over while the page is full screen (navigator.keyboard.lock), so Escape reaches the program.
+- `page: CapturePage | null = null` — The page; null means the browser's document. Tests pass a fake.
+- `keyboard: KeyboardLock | null = null` — navigator.keyboard; null means the browser's. Tests pass a fake.
+
+**Events** (set to `{ thing, component, action }`; the event payload is sent to that action)
+
+- `onKey` — Sent for every key: { sender, code, down, repeat }.
+- `onText` — Sent for typed text: { sender, text } (one character, as the keyboard layout gives it).
+- `onMove` — Sent for mouse movement: { sender, dx, dy } in CSS pixels.
+- `onButton` — Sent for every mouse button: { sender, button, down } (0 left, 1 middle, 2 right, 3 back, 4 forward).
+- `onWheel` — Sent when the wheel turns: { sender, steps } (1 per notch, negative is away from the user).
+- `onCapture` — Sent when capture begins, ends, or is refused: { sender, captured, error? }.
+
+**Actions**
+
+- `capture({ fullscreen?: string | boolean | undefined; reply?: Reply })` → `{ captured, error }` — Take the keyboard and mouse, in answer to a click or a key press. With fullscreen, the page's root (or the given selector) goes full screen first.
+- `release()` — Give the keyboard and mouse back.
 ## input-keyboard
 
 Keyboard input for browsers. Arrows/WASD move, Space/J/Z fire, Enter starts, P/Escape pauses (KeyboardEvent.code). Implements input.
@@ -4351,19 +4426,20 @@ use("storage", StorageMemory, { /* properties */ })
 - `persist({ reply?: Reply })` → `{ persisted }` — Memory cannot be kept.
 ## storage-opfs
 
-Storage in the Origin Private File System (OPFS): one file per key in a folder of the site's private, disk-backed file system. It suits large files: bytes are appended in place, ranges are read straight from the file, and blob answers the File itself, which reads from disk. Needs a page served over http(s) (OPFS does not work from file://; use storage-indexeddb there). Implements storage.
+Storage in the Origin Private File System (OPFS): one file per key in a folder of the site's private, disk-backed file system. It suits large files: bytes are appended in place, ranges are read straight from the file, and blob answers the File itself, which reads from disk. Bytes are written through a small Worker, the only place browsers let a page write into a file without copying it first; where that is not available, they are written from the page, which copies the file for every appended piece. Needs a page served over http(s) (OPFS does not work from file://; use storage-indexeddb there). Implements storage.
 
 ```ts
 import { StorageOpfs } from "vibe-prefab/components/storage-opfs/index.js";
 use("storage", StorageOpfs, { /* properties */ })
 ```
 
-- platform: browser · implements: storage · tags: storage, browser
+- platform: browser · implements: storage · lifecycle: destroy · tags: storage, browser
 
 **Properties**
 
 - `directory: string = "prefab"` — Folder inside the site's OPFS root that holds one file per entry. Created on first use.
 - `storageManager: OpfsStorageManager | null = null` — Where the OPFS root comes from; null means navigator.storage. Tests pass a fake.
+- `startWorker: (() => AppendWorker | null) | null = null` — Starts the Worker that writes bytes in place; null means the built-in one (and none when storageManager is given). Tests pass a fake.
 
 **Actions**
 

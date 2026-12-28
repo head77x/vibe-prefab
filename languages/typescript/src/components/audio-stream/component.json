@@ -1,0 +1,101 @@
+{
+  "name": "audio-stream",
+  "class": "AudioStream",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Plays sound that a program makes itself as it goes, such as a game engine's mixer, an emulator, or a decoder (audio-webaudio plays finished clips instead). open answers a MessagePort: whoever has it posts blocks of interleaved samples (Int16Array, or Float32Array from -1 to 1) and gets { played, queued, gaps } back in frames about every reportFrames frames. The port can be handed to a Worker, so the samples never pass through the page's thread. Send a little more whenever queued falls below the delay you want; posting \"flush\" drops what waits. Browsers start audio only after a user gesture, so the output resumes on the first pointer or key press.",
+  "platform": "browser",
+  "properties": {
+    "channels": {
+      "type": "number",
+      "description": "Channels in the samples (interleaved).",
+      "default": 2
+    },
+    "sampleRate": {
+      "type": "number",
+      "description": "Samples per second; 0 takes the audio device's own rate, which sounds best.",
+      "default": 0
+    },
+    "volume": {
+      "type": "number",
+      "description": "Output volume, 0 to 1.",
+      "default": 1
+    },
+    "reportFrames": {
+      "type": "number",
+      "description": "Frames between two reports to the sender.",
+      "default": 512
+    },
+    "maxFrames": {
+      "type": "number",
+      "description": "Most frames kept waiting; older ones are dropped, so a page that was asleep does not play stale sound.",
+      "default": 48000
+    },
+    "onRunning": {
+      "type": "Handler | null",
+      "description": "Sent when the output starts or stops running: { sender, running }.",
+      "default": null
+    },
+    "createContext": {
+      "type": "((options: { sampleRate?: number; latencyHint: string }) => StreamContext) | null",
+      "description": "Makes the audio context; null uses the browser's AudioContext.",
+      "default": null
+    },
+    "createNode": {
+      "type": "((context: StreamContext, name: string, options: Record<string, unknown>) => WorkletNodeLike) | null",
+      "description": "Makes the worklet node; null uses the browser's AudioWorkletNode. Tests pass a fake.",
+      "default": null
+    }
+  },
+  "actions": {
+    "open": {
+      "description": "Open the output and get the port to send samples to. Opening again ends the port before.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "port": {
+          "type": "MessagePort",
+          "description": "Post sample blocks here; its messages are { played, queued, gaps }."
+        },
+        "sampleRate": {
+          "type": "number",
+          "description": "Frames per second the samples must have."
+        },
+        "running": {
+          "type": "boolean",
+          "description": "False while the browser waits for a user gesture."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set instead when this page cannot play streams."
+        }
+      }
+    },
+    "close": {
+      "description": "Stop the sound and free the output."
+    },
+    "setVolume": {
+      "description": "Set the output volume (0 to 1).",
+      "payload": {
+        "volume": {
+          "type": "number",
+          "description": "The volume.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "audio",
+    "stream",
+    "game"
+  ]
+}

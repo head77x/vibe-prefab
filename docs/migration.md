@@ -20,6 +20,21 @@ The component pages in [components/](components/) always describe the current ve
 
 ---
 
+## v0.4.0 → v0.5.0: Large files, captured input, and streamed sound
+
+Nothing that worked in v0.4.0 breaks. Answers to failed requests carry one more field: `full: true` from storage components when there is no room left, and `reason` from `asset-library` downloads (`cancelled`, `space`, `network`, `server`, `damaged`, `storage`). Show your message by those fields instead of matching the error text.
+
+| New | What it does |
+|---|---|
+| [`input-capture`](components/input-capture.md) | Raw keys, typed text, and mouse movement under pointer lock, for games that take the page over. |
+| [`audio-stream`](components/audio-stream.md) | Plays samples the program makes as it goes; a MessagePort takes them, also from a Worker. |
+
+- **`storage-opfs` writes in place.** Appending no longer copies the file for every piece, and it works in Safari before 26 too. Nothing to change in the app.
+- **The user's own files:** `file-pick` pickFiles (several files, or a folder) → `asset-library` importFiles. It checks them against the manifest like a download, and keepUnlisted keeps files the manifest does not list.
+- **Managing what is saved:** `asset-library` saved lists every copy, verify finds damaged ones, and blobs answers copies as Blobs for code that reads files itself (a decoder, a Worker). `retries` asks again after a lost connection.
+
+---
+
 ## v0.3.0 → v0.4.0: Word files from catalog parts
 
 Nothing that worked in v0.3.0 breaks. New components, and more drawn by the rich-text editor.

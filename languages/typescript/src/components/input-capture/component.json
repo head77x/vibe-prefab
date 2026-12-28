@@ -1,0 +1,119 @@
+{
+  "name": "input-capture",
+  "class": "InputCapture",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Raw keyboard and mouse for a program that takes the whole page over, such as a first-person game or an emulator (input-keyboard gives the few abstract controls of a simple game instead). capture hides and locks the pointer to the element and starts sending every key by its physical code, typed text, mouse movement without edges, buttons, and the wheel; release gives everything back. The browser also ends the lock by itself (the Escape key, another window): then every held key and button is reported up, and onCapture says so. Browsers only allow capture in answer to a click or a key press.",
+  "platform": "browser",
+  "properties": {
+    "selector": {
+      "type": "string",
+      "description": "Selector of the element that takes the pointer, usually the game's canvas.",
+      "default": "canvas"
+    },
+    "lockPointer": {
+      "type": "boolean",
+      "description": "Lock the pointer. false captures the keyboard and buttons only, and the pointer stays visible.",
+      "default": true
+    },
+    "rawMovement": {
+      "type": "boolean",
+      "description": "Ask for mouse movement without the system's pointer acceleration, where the browser can.",
+      "default": true
+    },
+    "passKeys": {
+      "type": "string[]",
+      "description": "KeyboardEvent.code values left to the browser. Keys pressed with the Meta (Windows, Command) key always are.",
+      "default": [
+        "F5",
+        "F11",
+        "F12"
+      ]
+    },
+    "lockKeys": {
+      "type": "string[]",
+      "description": "Keys the browser hands over while the page is full screen (navigator.keyboard.lock), so Escape reaches the program.",
+      "default": [
+        "Escape"
+      ]
+    },
+    "onKey": {
+      "type": "Handler | null",
+      "description": "Sent for every key: { sender, code, down, repeat }.",
+      "default": null
+    },
+    "onText": {
+      "type": "Handler | null",
+      "description": "Sent for typed text: { sender, text } (one character, as the keyboard layout gives it).",
+      "default": null
+    },
+    "onMove": {
+      "type": "Handler | null",
+      "description": "Sent for mouse movement: { sender, dx, dy } in CSS pixels.",
+      "default": null
+    },
+    "onButton": {
+      "type": "Handler | null",
+      "description": "Sent for every mouse button: { sender, button, down } (0 left, 1 middle, 2 right, 3 back, 4 forward).",
+      "default": null
+    },
+    "onWheel": {
+      "type": "Handler | null",
+      "description": "Sent when the wheel turns: { sender, steps } (1 per notch, negative is away from the user).",
+      "default": null
+    },
+    "onCapture": {
+      "type": "Handler | null",
+      "description": "Sent when capture begins, ends, or is refused: { sender, captured, error? }.",
+      "default": null
+    },
+    "page": {
+      "type": "CapturePage | null",
+      "description": "The page; null means the browser's document. Tests pass a fake.",
+      "default": null
+    },
+    "keyboard": {
+      "type": "KeyboardLock | null",
+      "description": "navigator.keyboard; null means the browser's. Tests pass a fake.",
+      "default": null
+    }
+  },
+  "actions": {
+    "capture": {
+      "description": "Take the keyboard and mouse, in answer to a click or a key press. With fullscreen, the page's root (or the given selector) goes full screen first.",
+      "payload": {
+        "fullscreen": {
+          "type": "string | boolean | undefined",
+          "description": "The fullscreen."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "captured": {
+          "type": "boolean",
+          "description": "Whether the program has them now."
+        },
+        "error": {
+          "type": "string",
+          "description": "Set when the browser refused."
+        }
+      }
+    },
+    "release": {
+      "description": "Give the keyboard and mouse back."
+    }
+  },
+  "lifecycle": [
+    "start",
+    "destroy"
+  ],
+  "tags": [
+    "input",
+    "keyboard",
+    "mouse",
+    "game"
+  ]
+}

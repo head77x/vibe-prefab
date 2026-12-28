@@ -62,6 +62,7 @@
     "scene:build": "node examples/scene-gallery/build.mjs",
     "scene:test": "npm run scene:build && node --test examples/scene-gallery/dist/app.test.mjs",
     "scene:smoke:web": "npm run scene:build && node examples/scene-gallery/test/web.smoke.mjs",
+    "io:smoke:web": "node tools/browser-io/smoke.mjs",
     "template:test": "node tools/template-test.mjs",
     "docs:generate": "npm run build && node tools/generate-docs.mjs"
   },

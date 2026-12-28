@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createTestProgram } from "../../framework/testing.js";
 import { runStorageConformance } from "../../interfaces/storage.testkit.js";
+import { type AppendAnswer, type AppendWorker, APPEND_WORKER_SOURCE } from "./append-worker.js";
 import { type OpfsDirectoryHandle, type OpfsFileHandle, type OpfsStorageManager, StorageOpfs } from "./index.js";
 
 const notFound = () => Object.assign(new Error("not found"), { name: "NotFoundError" });
@@ -93,4 +94,91 @@ test("storage-opfs: space is the quota left, and persist asks the browser to kee
   await t.request(S, "persist", { reply: t.replyTo("persist") });
   await t.request(S, "space", { reply: t.replyTo("after") });
   assert.deepEqual([t.payloads("before")[0], t.payloads("persist")[0], t.payloads("after")[0]], [{ available: 600, persisted: false }, { persisted: true }, { available: 600, persisted: true }]);
+});
+
+/**
+ * Runs the real Worker source against the fake OPFS, with sync access handles made from the same files.
+ * room: how many bytes the disk takes in all; handles: false plays a browser without sync access handles.
+ */
+function fakeWorker(storageManager: OpfsStorageManager, { room = Number.POSITIVE_INFINITY, handles = true } = {}) {
+  const started: AppendWorker[] = [];
+  const startWorker = (): AppendWorker => {
+    const wrap = async (dir: OpfsDirectoryHandle): Promise<unknown> => ({
+      getDirectoryHandle: async (name: string, o?: { create?: boolean }) => wrap(await dir.getDirectoryHandle(name, o)),
+      getFileHandle: async (name: string, o?: { create?: boolean }) => {
+        const file = await dir.getFileHandle(name, o);
+        if (!handles) return {};
+        return {
+          createSyncAccessHandle: async () => {
+            let data = new Uint8Array(await (await file.getFile()).arrayBuffer());
+            let saving = Promise.resolve();
+            return {
+              getSize: () => data.length,
+              truncate: (n: number) => void (data = data.slice(0, n)),
+              write: (bytes: Uint8Array, { at }: { at: number }) => {
+                const n = Math.max(0, Math.min(bytes.length, room - at));
+                const next = new Uint8Array(Math.max(data.length, at + n));
+                next.set(data);
+                next.set(bytes.subarray(0, n), at);
+                data = next;
+                return n;
+              },
+              flush: () => {
+                const now = data;
+                saving = saving.then(async () => {
+                  const out = await file.createWritable();
+                  await out.write(now);
+                  await out.close();
+                });
+              },
+              close: () => undefined,
+              saved: () => saving,
+            };
+          },
+        };
+      },
+    });
+    const worker: AppendWorker = { onmessage: null, onerror: null, terminate: () => undefined, postMessage: (data) => scope.onmessage?.({ data }) };
+    const scope: { onmessage: ((e: { data: unknown }) => void) | null } = { onmessage: null };
+    const answer = (data: AppendAnswer) => setTimeout(() => worker.onmessage?.({ data }), 1);
+    const run = new Function("scope", "navigator", "postMessage", `${APPEND_WORKER_SOURCE.replace("onmessage =", "scope.onmessage =")}`);
+    run(scope, { storage: { getDirectory: async () => wrap(await storageManager.getDirectory()) } }, answer);
+    started.push(worker);
+    return worker;
+  };
+  return { startWorker, started };
+}
+
+runStorageConformance("storage-opfs (written through its Worker)", StorageOpfs, () => {
+  const storageManager = fakeOpfs();
+  return { storageManager, startWorker: fakeWorker(storageManager).startWorker };
+});
+
+runStorageConformance("storage-opfs (Workers without sync access handles)", StorageOpfs, () => {
+  const storageManager = fakeOpfs();
+  return { storageManager, startWorker: fakeWorker(storageManager, { handles: false }).startWorker };
+});
+
+test("storage-opfs: a full disk answers full, and leaves the entry as it was", async () => {
+  const storageManager = fakeOpfs();
+  const { startWorker, started } = fakeWorker(storageManager, { room: 5 });
+  const t = createTestProgram([{ id: "s", components: [{ key: "storage", type: StorageOpfs, props: { storageManager, startWorker } }] }]);
+  const S = { thing: "s", component: "storage" };
+  for (const bytes of [new Uint8Array([1, 2, 3, 4]), new Uint8Array([5, 6, 7])]) await t.request(S, "writeBytes", { key: "pak", bytes, append: true, reply: t.replyTo("wrote") });
+  await t.request(S, "stat", { keys: ["pak"], reply: t.replyTo("stat") });
+  assert.deepEqual(t.payloads("wrote"), [{ key: "pak", size: 4 }, { error: "The storage took no more bytes.", full: true }]);
+  assert.deepEqual(t.payloads("stat"), [{ entries: [{ key: "pak", size: 4 }] }]);
+  assert.equal(started.length, 1, "one Worker does all the writing");
+});
+
+test("storage-opfs: a Worker that breaks is given up, and the write goes on without it", async () => {
+  const storageManager = fakeOpfs();
+  let ended = 0;
+  const startWorker = (): AppendWorker => {
+    const worker: AppendWorker = { onmessage: null, onerror: null, terminate: () => void ended++, postMessage: () => setTimeout(() => worker.onerror?.({}), 1) };
+    return worker;
+  };
+  const t = createTestProgram([{ id: "s", components: [{ key: "storage", type: StorageOpfs, props: { storageManager, startWorker } }] }]);
+  await t.request({ thing: "s", component: "storage" }, "writeBytes", { key: "pak", bytes: new Uint8Array([1]), reply: t.replyTo("wrote") });
+  assert.deepEqual([t.payloads("wrote"), ended], [[{ key: "pak", size: 1 }], 1]);
 });

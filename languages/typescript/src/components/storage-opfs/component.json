@@ -3,7 +3,7 @@
   "class": "StorageOpfs",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "Storage in the Origin Private File System (OPFS): one file per key in a folder of the site's private, disk-backed file system. It suits large files: bytes are appended in place, ranges are read straight from the file, and blob answers the File itself, which reads from disk. Needs a page served over http(s) (OPFS does not work from file://; use storage-indexeddb there). Implements storage.",
+  "description": "Storage in the Origin Private File System (OPFS): one file per key in a folder of the site's private, disk-backed file system. It suits large files: bytes are appended in place, ranges are read straight from the file, and blob answers the File itself, which reads from disk. Bytes are written through a small Worker, the only place browsers let a page write into a file without copying it first; where that is not available, they are written from the page, which copies the file for every appended piece. Needs a page served over http(s) (OPFS does not work from file://; use storage-indexeddb there). Implements storage.",
   "platform": "browser",
   "implements": [
     "storage"
@@ -17,6 +17,11 @@
     "storageManager": {
       "type": "OpfsStorageManager | null",
       "description": "Where the OPFS root comes from; null means navigator.storage. Tests pass a fake.",
+      "default": null
+    },
+    "startWorker": {
+      "type": "(() => AppendWorker | null) | null",
+      "description": "Starts the Worker that writes bytes in place; null means the built-in one (and none when storageManager is given). Tests pass a fake.",
       "default": null
     }
   },
@@ -225,7 +230,9 @@
       }
     }
   },
-  "lifecycle": [],
+  "lifecycle": [
+    "destroy"
+  ],
   "tags": [
     "storage",
     "browser"
