@@ -59,6 +59,43 @@ Build scripts use the shared tools:
 import { buildSingleHtml } from "vibe-prefab/tools/single-html.mjs";
 ```
 
+### Tailwind CSS and other stylesheets
+
+`buildSingleHtml` can inline CSS into the same HTML file. Put `/*APP_STYLE*/` in the template (inside a `<style>` tag) or leave a `</head>`; the build writes the compiled CSS there.
+
+Plain CSS (esbuild bundles `@import` of local files):
+
+```js
+await buildSingleHtml({
+  entry: "apps/hello/web/main.ts",
+  template: "apps/hello/web/index.html",
+  outfile: "apps/hello/dist/hello.html",
+  css: "apps/hello/web/app.css",
+});
+```
+
+Tailwind CSS v4: install `tailwindcss` and `@tailwindcss/cli` in the **app** repository (Vibe Prefab does not depend on them). Then:
+
+```js
+await buildSingleHtml({
+  entry: "apps/wok/web/main.ts",
+  template: "apps/wok/web/index.html",
+  outfile: "apps/wok/dist/wok.html",
+  css: "apps/wok/web/app.css",
+  tailwind: true,
+});
+```
+
+`apps/wok/web/app.css`:
+
+```css
+@import "tailwindcss";
+```
+
+`tailwind: { input: "apps/wok/web/app.css", content: ["apps/wok/**/*.{ts,html}"] }` is the same compile, and adds `@source` lines when the CSS file does not already list them. If `css` contains `@import "tailwindcss";`, Tailwind runs even without `tailwind: true`. When Tailwind is requested and the CLI is missing, the build throws instead of shipping uncompiled CSS.
+
+On a control Thing, `control.className` (or `setClassName`) adds utility classes; `button.variant` is `"default" | "primary" | "secondary" | "ghost" | "danger"`. ui-dom's default theme lives in `@layer vp-base`, so those utilities override it without `!important`.
+
 The package ships both the TypeScript source and the compiled JavaScript with type declarations. Browser bundles (esbuild) use the source; Node.js (tests, CLIs) and the TypeScript checker use the compiled files.
 
 ## Layout of an app

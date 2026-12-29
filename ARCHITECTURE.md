@@ -131,7 +131,7 @@ An **interface** (`languages/typescript/src/interfaces/`) is a named set of acti
 | `physics` | `setCollider`, `setBody`, `addForce`, `teleport`, `setJoint`, `setEffector`, `raycast`, `overlap`, `moveCharacter`, `getBody`… (steps on a fixed time step; sends `onBodyState` and `onContact`) | `physics-world` |
 | `audio` | `setSource`, `play`, `pause`, `resume`, `stop`, `playOneShot`, `setListener`, `setReverbZone`, `setVolume`, `setGroupVolume`, `getSource`, `getStats` (sends a source's owner `onSourceEnded`) | `audio-webaudio`, `audio-memory` |
 | `http` | `request` (one HTTP request; any status is a response, only "no response" is `{ error }`; `responseType: "bytes"` for binary bodies and byte ranges) | `http-fetch`, `http-memory` |
-| `ui` | `mount`, `setParent`, `attrs`, `style`, `text`, `content`, `layout`, `container`, `setValue`, `focus`, `draw`, `listen`, `dispatch`, `media`, `get` (controls as elements keyed by Thing id; VCL and FMX aligns, margins, anchors) | `ui-dom`, `ui-memory` |
+| `ui` | `mount`, `setParent`, `attrs`, `style`, `text`, `content`, `layout`, `container`, `setValue`, `focus`, `draw`, `listen`, `dispatch`, `media`, `get`, `getViewport` (controls as elements keyed by Thing id; VCL and FMX aligns, margins, anchors; optional `className` on elements and content nodes) | `ui-dom`, `ui-memory` |
 
 - Other components address "the renderer" or "the storage" by key, never by class.
 - Every implementation passes its interface's shared conformance tests (`run*Conformance`).

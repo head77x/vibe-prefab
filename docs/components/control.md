@@ -32,6 +32,7 @@ use("control", Control, { /* properties */ })
 - `enabled: boolean = true` — The enabled.
 - `hint: string = ""` — Tooltip text.
 - `style: Record<string, string> = {}` — CSS overrides, such as { color: "#c00", "font-weight": "600", background: "#ffe" }.
+- `className: string = ""` — Extra CSS classes (Tailwind utilities or app CSS) kept when the widget sets its own class.
 
 **Addresses**
 
@@ -50,6 +51,7 @@ use("control", Control, { /* properties */ })
 - `setAnchors({ anchors: Anchor[]; right?: number | undefined; bottom?: number | undefined })` — set anchors.
 - `setTransform({ rotationAngle?: number | undefined; scale?: number | undefined; opacity?: number | undefined })` — Change rotation, scale, or opacity (animations drive these).
 - `setHint({ hint: string })` — set hint.
+- `setClassName({ className: string })` — Replace the extra CSS classes on this control.
 - `setStyle({ style: Record<string, string | null> })` — set style.
 - `getBounds({ reply?: Reply })` — Answer the laid-out bounds, visibility, and value (asks the ui, which answers the reply directly).
 

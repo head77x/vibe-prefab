@@ -68,3 +68,19 @@ test("control: FireMonkey margins, anchors, rotation, scale, and opacity", async
   const after = (await inspect("body")).style;
   assert.deepEqual([after.rotate, after.opacity], [undefined, "0.5"]);
 });
+
+test("control: className is applied and kept with a later widget class", async () => {
+  const t = createTestProgram([
+    { id: "ui", components: [{ key: "ui", type: UiMemory }] },
+    { id: "go", components: [{ key: "control", type: Control, props: { className: "px-3" } }] },
+  ]);
+  await t.program.whenIdle();
+  t.program.send({ thing: "ui", component: "ui" }, "mount", { id: "go", tag: "button", attrs: { class: "pc-button" } });
+  await t.program.whenIdle();
+  await t.request({ thing: "ui", component: "ui" }, "inspect", { id: "go", reply: t.replyTo("el") });
+  const el = t.payloads("el")[0]?.element as { attrs: Record<string, string> };
+  assert.equal(el.attrs.class, "pc-button px-3");
+  await t.request({ thing: "go", component: "control" }, "setClassName", { className: "flex" });
+  await t.request({ thing: "ui", component: "ui" }, "inspect", { id: "go", reply: t.replyTo("el2") });
+  assert.equal((t.payloads("el2")[0]?.element as { attrs: Record<string, string> }).attrs.class, "pc-button flex");
+});

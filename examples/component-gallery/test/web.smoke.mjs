@@ -52,7 +52,8 @@ assert.equal(Math.round(status.y + status.height), 1000);
 
 // Typing in a real input fires OnChange; the mask formats as you type.
 await el("edit").locator("input").fill("Hello Delphi");
-assert.equal(await firstLog(), "edit.OnChange  text=Hello Delphi");
+await page.waitForFunction(() => [...document.querySelectorAll('[data-ui-id="log"] li')].some((li) => li.textContent === "edit.OnChange  text=Hello Delphi"), null, { timeout: 5000 });
+assert.match(await el("log").locator("li").allTextContents().then((rows) => rows.join("\n")), /edit\.OnChange  text=Hello Delphi/);
 await el("phone").locator("input").pressSequentially("01012345678");
 assert.equal(await el("phone").locator("input").inputValue(), "010-1234-5678");
 

@@ -72,6 +72,8 @@ test("ui-dom: adds the theme once, and colorScheme fixes light or dark for the p
   t.program.tick(0.016);
   assert.equal(document.querySelectorAll("#pc-theme").length, 1);
   assert.match(document.getElementById("pc-theme")?.textContent ?? "", /:root\[data-pc-scheme="dark"\]/);
+  assert.match(document.getElementById("pc-theme")?.textContent ?? "", /@layer vp-base/);
+  assert.match(document.getElementById("pc-theme")?.textContent ?? "", /--vp-accent:/);
   assert.equal(document.documentElement.getAttribute("data-pc-scheme"), "dark", "an auto ui leaves it as it is");
   t.program.end();
 });
@@ -166,4 +168,18 @@ test("ui-dom: a data-char element (a line break, a picture) is one character of 
     await t.request(UI, "getSelection", { id: "ed", reply: t.replyTo(`at${offset}`) });
     assert.equal(t.payloads(`at${offset}`)[0]?.anchorOffset, offset, `offset ${offset} reads back`);
   }
+});
+
+test("ui-dom: className is kept with the widget class, and content nodes take className", async () => {
+  const document = page();
+  const t = createTestProgram([{ id: "s", components: [{ key: "ui", type: UiDom, props: { document } }] }]);
+  const UI = { thing: "s", component: "ui" };
+  t.program.send(UI, "mount", { id: "ok", tag: "button", attrs: { class: "pc-button" }, className: "px-3" });
+  t.program.send(UI, "attrs", { id: "ok", attrs: { class: "pc-button" } });
+  t.program.send(UI, "content", { id: "ok", nodes: [{ tag: "span", className: "truncate", text: "Save" }] });
+  await t.program.whenIdle();
+  const button = document.querySelector('[data-ui-id="ok"]') as HTMLButtonElement;
+  assert.equal(button.getAttribute("class"), "pc-button px-3");
+  assert.equal(button.querySelector("span")?.getAttribute("class"), "truncate");
+  t.program.end();
 });

@@ -94,6 +94,11 @@
       "description": "CSS overrides, such as { color: \"#c00\", \"font-weight\": \"600\", background: \"#ffe\" }.",
       "default": {}
     },
+    "className": {
+      "type": "string",
+      "description": "Extra CSS classes (Tailwind utilities or app CSS) kept when the widget sets its own class.",
+      "default": ""
+    },
     "ui": {
       "type": "Address",
       "description": "The ui.",
@@ -222,6 +227,16 @@
         "hint": {
           "type": "string",
           "description": "The hint.",
+          "required": true
+        }
+      }
+    },
+    "setClassName": {
+      "description": "Replace the extra CSS classes on this control.",
+      "payload": {
+        "className": {
+          "type": "string",
+          "description": "The class name.",
           "required": true
         }
       }

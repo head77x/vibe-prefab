@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Component, type Reply, type ResolvedAddress } from "../../framework/component.js";
 import { DEFAULT_THEME } from "../../interfaces/ui-theme.js";
-import { alignLayout, type Bounds, boxOf, hitByBoxes, type Container, type DrawCommand, type Layout, type MediaCommand, ROOT, type UiEvent, type UiNode, matchesShortcut, shortcutInField } from "../../interfaces/ui.js";
+import { alignLayout, type Bounds, boxOf, breakpointOf, hitByBoxes, type Container, type DrawCommand, type Layout, type MediaCommand, mergeClassNames, ROOT, type UiEvent, type UiNode, matchesShortcut, shortcutInField } from "../../interfaces/ui.js";
 
 type Listener = { event: string; to: ResolvedAddress; action: string; selector?: string; prevent?: boolean; preventKeys?: string[]; preserveComposition?: boolean; handler?: (e: Event) => void };
 type SlotCaret = { anchorSlot: number; anchorOffset: number; focusSlot: number; focusOffset: number };
@@ -17,6 +17,10 @@ type Entry = {
   listeners: Listener[];
   /** IME state of an element that draws its own text (a listener asked for preserveComposition). */
   ime?: Composition;
+  /** Widget class from mount/attrs `class`, kept apart from className so Tailwind utilities survive a redraw. */
+  widgetClass: string;
+  /** Extra CSS classes from className (Tailwind or app CSS). */
+  className: string;
 };
 
 /** An IME composition in an element: while active, its listeners hear only composition events and redraws wait. */
@@ -34,6 +38,8 @@ const NO_BUBBLE = new Set(["play", "pause", "playing", "ended", "timeupdate", "l
  * A ui made of real HTML elements. Implements the ui interface. Each control is an element whose
  * data-ui-id is its Thing id; aligned children are positioned with the VCL rules (alignLayout) and laid
  * out again when their container is resized. Flow, grid, and stack containers use CSS flexbox and grid.
+ * className on mount or attrs adds CSS or Tailwind classes without replacing the widget class. getViewport
+ * answers the top-level size and breakpoint (sm below 768 px).
  *
  * @platform browser
  * @implements ui
@@ -50,7 +56,7 @@ export class UiDom extends Component {
   rootSelector = "";
   /** The page; null means globalThis.document. */
   document: Document | null = null;
-  /** "default" adds the built-in control stylesheet (Blueprint-style, light and dark) to the page at start; "none" adds nothing. */
+  /** "default" adds the built-in control stylesheet (modern SaaS, light and dark) to the page at start; "none" adds nothing. */
   theme: "default" | "none" = "default";
   /** "auto" follows the system's light or dark setting; "light" or "dark" fixes the theme's colors for the whole page. */
   colorScheme: "auto" | "light" | "dark" = "auto";
@@ -61,6 +67,7 @@ export class UiDom extends Component {
   #pending = new Set<string | null>();
   #scheduled = false;
   #observer: ResizeObserver | undefined;
+  #onResize: (() => void) | undefined;
 
   start(): void {
     const doc = this.#doc();
@@ -82,10 +89,17 @@ export class UiDom extends Component {
       });
       this.#observer.observe(this.#rootEl());
     }
+    this.#syncViewport();
+    const win = doc.defaultView;
+    if (win) {
+      this.#onResize = () => this.#syncViewport();
+      win.addEventListener("resize", this.#onResize);
+    }
   }
 
   destroy(): void {
     this.#observer?.disconnect();
+    if (this.#onResize) this.#doc().defaultView?.removeEventListener("resize", this.#onResize);
     for (const l of this.#rootListeners) {
       if (!l.handler) continue;
       this.#doc().removeEventListener(l.event, l.handler);
@@ -95,7 +109,7 @@ export class UiDom extends Component {
     if (this.rootSelector) for (const [, entry] of this.#entries) if (entry.parent === null) entry.el.remove();
   }
 
-  mount({ id, tag, attrs }: { id: string; tag: string; attrs?: Record<string, string> }): void {
+  mount({ id, tag, attrs, className }: { id: string; tag: string; attrs?: Record<string, string>; className?: string }): void {
     const entry = this.#entry(id);
     if (entry.el.tagName.toLowerCase() !== tag.toLowerCase()) {
       const next = this.#doc().createElement(tag);
@@ -107,7 +121,8 @@ export class UiDom extends Component {
       this.#observer?.observe(next);
       for (const l of entry.listeners) this.#bind(id, l);
     }
-    if (attrs) this.attrs({ id, attrs });
+    if (attrs || className !== undefined) this.attrs({ id, attrs: attrs ?? {}, className });
+    else this.#paintClass(entry);
   }
 
   unmount({ id }: { id: string }): void {
@@ -130,13 +145,20 @@ export class UiDom extends Component {
     this.#schedule(entry.parent);
   }
 
-  attrs({ id, attrs }: { id: string; attrs: Record<string, string | null> }): void {
-    const el = this.#entry(id).el;
+  attrs({ id, attrs = {}, className }: { id: string; attrs?: Record<string, string | null>; className?: string | null }): void {
+    const entry = this.#entry(id);
+    const el = entry.el;
     for (const [name, value] of Object.entries(attrs)) {
+      if (name === "class") {
+        entry.widgetClass = value ?? "";
+        continue;
+      }
       if (value === null) el.removeAttribute(name);
       else el.setAttribute(name, value);
       if (name === "disabled") for (const field of el.querySelectorAll<HTMLInputElement>(FIELD)) field.disabled = value !== null;
     }
+    if (className !== undefined) entry.className = className ?? "";
+    this.#paintClass(entry);
   }
 
   style({ id, style }: { id: string; style: Record<string, string | null> }): void {
@@ -433,6 +455,17 @@ export class UiDom extends Component {
   }
 
   /**
+   * Answer the top-level size and breakpoint.
+   * @replies width: number - Top-level width in px.
+   * @replies height: number - Top-level height in px.
+   * @replies breakpoint: string - sm, md, or lg.
+   */
+  getViewport({ reply }: { reply?: Reply }): void {
+    const size = this.#clientSize(null);
+    this.reply(reply, { width: size.width, height: size.height, breakpoint: breakpointOf(size.width) });
+  }
+
+  /**
    * The elements under a point (see the ui interface): asked of the page, which knows what is drawn on top.
    * @replies ids: string[] - Element ids, topmost first.
    */
@@ -509,6 +542,8 @@ export class UiDom extends Component {
         container: { mode: "absolute" },
         own: [],
         listeners: [],
+        widgetClass: "",
+        className: "",
       };
       this.#entries.set(id, entry);
       this.#observer?.observe(el);
@@ -565,7 +600,7 @@ export class UiDom extends Component {
   }
 
   #patch(el: HTMLElement, spec: UiNode, svg: boolean): void {
-    const attrs = spec.attrs ?? {};
+    const attrs = nodeAttrs(spec);
     for (const name of el.getAttributeNames()) if (!(name in attrs)) el.removeAttribute(name);
     for (const [k, v] of Object.entries(attrs)) if (el.getAttribute(k) !== v) el.setAttribute(k, v);
     const inSvg = svg || spec.tag === "svg";
@@ -580,13 +615,25 @@ export class UiDom extends Component {
     if (node.tag === "#text") return doc.createTextNode(node.text ?? "");
     const inSvg = svg || node.tag === "svg";
     const el = inSvg ? (doc.createElementNS(SVG, node.tag) as unknown as HTMLElement) : doc.createElement(node.tag);
-    for (const [k, v] of Object.entries(node.attrs ?? {})) el.setAttribute(k, v);
+    const attrs = nodeAttrs(node);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
     if (node.text !== undefined) el.append(doc.createTextNode(node.text));
     for (const child of node.children ?? []) el.append(this.#build(child, inSvg && node.tag !== "foreignObject"));
     // Attributes do not set a field's live state; mirror them so content renders as described.
-    if (node.attrs && "checked" in node.attrs && "checked" in el) (el as HTMLInputElement).checked = true;
-    if (node.attrs && "value" in node.attrs && el.matches(FIELD)) (el as HTMLInputElement).value = node.attrs.value as string;
+    if (attrs.checked !== undefined && "checked" in el) (el as HTMLInputElement).checked = true;
+    if (attrs.value !== undefined && el.matches(FIELD)) (el as HTMLInputElement).value = attrs.value;
     return el;
+  }
+
+  #paintClass(entry: Entry): void {
+    const merged = mergeClassNames(entry.widgetClass, entry.className);
+    if (merged) entry.el.setAttribute("class", merged);
+    else entry.el.removeAttribute("class");
+  }
+
+  #syncViewport(): void {
+    const size = this.#clientSize(null);
+    this.#doc().documentElement.setAttribute("data-vp-breakpoint", breakpointOf(size.width));
   }
 
   /** Follow IME compositions in an element (once): where they start, what they commit, and redraws held meanwhile. */
@@ -763,6 +810,10 @@ export class UiDom extends Component {
       el.style.flexDirection = container.mode === "stack" && container.direction !== "horizontal" ? "column" : "";
       el.style.gap = container.gap !== undefined && (container.mode === "flow" || container.mode === "grid" || container.mode === "stack") ? `${container.gap}px` : "";
       el.style.gridTemplateColumns = container.mode === "grid" ? `repeat(${Math.max(1, container.columns ?? 2)}, minmax(0, 1fr))` : "";
+      if (container.mode === "flow" || container.mode === "grid" || container.mode === "stack") {
+        el.style.maxWidth = "100%";
+        el.style.minWidth = "0";
+      }
     }
     if (parent) {
       const el = (this.#entries.get(parent) as Entry).el;
@@ -883,6 +934,15 @@ function slotNode(root: Element, slot: number, offset: number): { node: Node; of
     return null;
   };
   return visit(slotEl) ?? { node: slotEl, offset: 0 };
+}
+
+/** Merge a content node's className into attrs.class. */
+function nodeAttrs(node: UiNode): Record<string, string> {
+  const attrs = { ...(node.attrs ?? {}) };
+  const merged = mergeClassNames(attrs.class, node.className);
+  if (merged) attrs.class = merged;
+  else delete attrs.class;
+  return attrs;
 }
 
 export default UiDom;

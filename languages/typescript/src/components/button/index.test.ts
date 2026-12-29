@@ -49,3 +49,11 @@ test("button: icons are images or text, and can come from an image list", async 
   await h.t.program.whenIdle();
   assert.equal((await h.inspect("b"))?.text, "📂Open");
 });
+
+test("button: variant is written as data-variant", async () => {
+  const h = controlHarness(UiMemory, [{ id: "b", components: [{ key: "button", type: Button, props: { caption: "Save", variant: "primary" } }] }]);
+  await h.t.program.whenIdle();
+  assert.equal((await h.inspect("b"))?.attrs["data-variant"], "primary");
+  await h.call("b", "button", "setVariant", { variant: "danger" });
+  assert.equal((await h.inspect("b"))?.attrs["data-variant"], "danger");
+});

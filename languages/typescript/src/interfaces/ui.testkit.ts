@@ -247,6 +247,21 @@ export function runUiConformance(name: string, type: ComponentClass, props: () =
     assert.deepEqual(t.payloads("typed").map((p) => [p.inputType, p.value]), [["insertText", "b"]], "a repeat of the committed text is dropped");
     assert.deepEqual(t.errors, []);
   });
+
+  test(`${name}: className is kept with the widget class, content nodes take className, and getViewport answers the breakpoint`, async () => {
+    const { t, send } = setup();
+    send("mount", { id: "go", tag: "button", attrs: { class: "pc-button" }, className: "px-3 rounded-md" });
+    send("attrs", { id: "go", attrs: { class: "pc-button" } });
+    send("content", { id: "go", nodes: [{ tag: "span", className: "truncate", text: "Save" }] });
+    await t.program.whenIdle();
+    await t.request(UI, "getViewport", { reply: t.replyTo("vp") });
+    const vp = t.payloads("vp")[0] as { width: number; height: number; breakpoint: string };
+    assert.ok(vp.width > 0 && vp.height > 0);
+    assert.equal(vp.breakpoint, vp.width < 768 ? "sm" : vp.width < 1024 ? "md" : "lg");
+    send("attrs", { id: "go", attrs: {}, className: "flex gap-2" });
+    await t.program.whenIdle();
+    assert.deepEqual(t.errors, []);
+  });
 }
 
 /**

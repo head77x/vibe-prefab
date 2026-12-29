@@ -22,7 +22,18 @@ The component pages in [components/](components/) always describe the current ve
 
 ## v0.4.0 → v0.5.0: serverless backends and collaboration controls
 
-Nothing that worked in v0.4.0 breaks. New interfaces and components.
+Nothing that worked in v0.4.0 breaks. New interfaces and components. Optional UI and build additions:
+
+| New | What it does |
+|---|---|
+| `control.className` / `setClassName` | Extra CSS or Tailwind classes on any control; kept when the widget sets `pc-*`. |
+| `button.variant` / `setVariant` | `default`, `primary`, `secondary`, `ghost`, or `danger`. |
+| ui `className` on `mount` / `attrs`, and on content nodes | Same classes at the ui layer. |
+| ui `getViewport` | `{ width, height, breakpoint }` with `sm` below 768 px, `md` below 1024 px, else `lg`. ui-dom sets `data-vp-breakpoint` on the page. |
+| `buildSingleHtml({ css, tailwind })` | Inline a stylesheet, compiling Tailwind when the app has it installed. |
+| `http-lambda` | A named API Gateway stage (`prod`) is stripped from the path; `$default` is left as it is. |
+
+The default ui-dom theme is a SaaS look (`--vp-*` tokens, `@layer vp-base`). `--pc-*` names still resolve. New interfaces and components:
 
 | New | What it does |
 |---|---|

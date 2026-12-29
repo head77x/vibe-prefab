@@ -3,7 +3,7 @@
   "class": "UiDom",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "A ui made of real HTML elements. Implements the ui interface. Each control is an element whose data-ui-id is its Thing id; aligned children are positioned with the VCL rules (alignLayout) and laid out again when their container is resized. Flow, grid, and stack containers use CSS flexbox and grid.",
+  "description": "A ui made of real HTML elements. Implements the ui interface. Each control is an element whose data-ui-id is its Thing id; aligned children are positioned with the VCL rules (alignLayout) and laid out again when their container is resized. Flow, grid, and stack containers use CSS flexbox and grid. className on mount or attrs adds CSS or Tailwind classes without replacing the widget class. getViewport answers the top-level size and breakpoint (sm below 768 px).",
   "platform": "browser",
   "implements": [
     "ui"
@@ -26,7 +26,7 @@
     },
     "theme": {
       "type": "\"default\" | \"none\"",
-      "description": "\"default\" adds the built-in control stylesheet (Blueprint-style, light and dark) to the page at start; \"none\" adds nothing.",
+      "description": "\"default\" adds the built-in control stylesheet (modern SaaS, light and dark) to the page at start; \"none\" adds nothing.",
       "default": "default"
     },
     "colorScheme": {
@@ -52,6 +52,10 @@
         "attrs": {
           "type": "Record<string, string> | undefined",
           "description": "The attrs."
+        },
+        "className": {
+          "type": "string | undefined",
+          "description": "The class name."
         }
       }
     },
@@ -89,9 +93,12 @@
           "required": true
         },
         "attrs": {
-          "type": "Record<string, string | null>",
-          "description": "The attrs.",
-          "required": true
+          "type": "Record<string, string | null> | undefined",
+          "description": "The attrs."
+        },
+        "className": {
+          "type": "string | null | undefined",
+          "description": "The class name."
         }
       }
     },
@@ -474,6 +481,29 @@
         "reply": {
           "type": "Reply | undefined",
           "description": "The reply."
+        }
+      }
+    },
+    "getViewport": {
+      "description": "Answer the top-level size and breakpoint.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "width": {
+          "type": "number",
+          "description": "Top-level width in px."
+        },
+        "height": {
+          "type": "number",
+          "description": "Top-level height in px."
+        },
+        "breakpoint": {
+          "type": "string",
+          "description": "sm, md, or lg."
         }
       }
     },
