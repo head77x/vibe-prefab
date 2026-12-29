@@ -3,7 +3,7 @@
   "class": "UiMemory",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "A ui that keeps the element tree in memory instead of drawing. Implements the ui interface; for headless tests of controls. Layout is computed with the same alignLayout rules as ui-dom. inspect answers the whole recorded element so tests can check attributes, styles, content nodes, and drawing commands.",
+  "description": "A ui that keeps the element tree in memory instead of drawing. Implements the ui interface; for headless tests of controls. Layout is computed with the same alignLayout rules as ui-dom. inspect answers the whole recorded element so tests can check attributes, styles, content nodes, and drawing commands. className on mount or attrs is merged into attrs.class; getViewport uses width and height.",
   "platform": "any",
   "implements": [
     "ui"
@@ -37,6 +37,10 @@
         "attrs": {
           "type": "Record<string, string> | undefined",
           "description": "The attrs."
+        },
+        "className": {
+          "type": "string | undefined",
+          "description": "The class name."
         }
       }
     },
@@ -74,9 +78,12 @@
           "required": true
         },
         "attrs": {
-          "type": "Record<string, string | null>",
-          "description": "The attrs.",
-          "required": true
+          "type": "Record<string, string | null> | undefined",
+          "description": "The attrs."
+        },
+        "className": {
+          "type": "string | null | undefined",
+          "description": "The class name."
         }
       }
     },
@@ -459,6 +466,29 @@
         "reply": {
           "type": "Reply | undefined",
           "description": "The reply."
+        }
+      }
+    },
+    "getViewport": {
+      "description": "Answer the top-level size and breakpoint.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "width": {
+          "type": "number",
+          "description": "Top-level width in px."
+        },
+        "height": {
+          "type": "number",
+          "description": "Top-level height in px."
+        },
+        "breakpoint": {
+          "type": "string",
+          "description": "sm, md, or lg."
         }
       }
     },

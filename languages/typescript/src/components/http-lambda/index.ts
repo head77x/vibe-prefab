@@ -13,7 +13,7 @@ export type LambdaHttpEvent = {
   cookies?: string[];
   body?: string;
   isBase64Encoded?: boolean;
-  requestContext?: { http?: { method?: string; path?: string } };
+  requestContext?: { stage?: string; http?: { method?: string; path?: string } };
   httpMethod?: string;
   path?: string;
 };
@@ -24,6 +24,8 @@ export type LambdaHttpResponse = { statusCode: number; headers: Record<string, s
 /**
  * Turns AWS Lambda HTTP API v2 and Function URL events into the same route and onRequest flow as
  * http-server, and answers the Lambda response. Tests call handle in process; no AWS credentials are needed.
+ * When API Gateway sends a named stage (requestContext.stage other than "$default"), a leading /<stage>
+ * on the path is stripped so routes such as /api/health still match.
  *
  * @platform node
  * @tags http, server, lambda, aws, node
@@ -101,7 +103,7 @@ function foundParams(routes: HttpRoute[], incoming: IncomingRequest): Record<str
 
 function readEvent(event: LambdaHttpEvent, id: string): IncomingRequest {
   const method = (event.requestContext?.http?.method ?? event.httpMethod ?? "GET").toUpperCase();
-  const path = decodeURIComponent(event.rawPath ?? event.requestContext?.http?.path ?? event.path ?? "/");
+  const path = stripStage(decodeURIComponent(event.rawPath ?? event.requestContext?.http?.path ?? event.path ?? "/"), event.requestContext?.stage);
   const query = event.queryStringParameters
     ? Object.fromEntries(Object.entries(event.queryStringParameters).filter((entry): entry is [string, string] => entry[1] !== undefined))
     : Object.fromEntries(new URLSearchParams(event.rawQueryString ?? ""));
@@ -110,6 +112,15 @@ function readEvent(event: LambdaHttpEvent, id: string): IncomingRequest {
   const raw = event.body ?? "";
   const body = event.isBase64Encoded ? Buffer.from(raw, "base64").toString("utf8") : raw;
   return { id, method, path, query, params: {}, headers, body };
+}
+
+/** Drop a named API Gateway stage prefix (/prod/api → /api). $default and missing stage leave the path as it is. */
+function stripStage(path: string, stage?: string): string {
+  if (!stage || stage === "$default") return path;
+  const prefix = `/${stage}`;
+  if (path === prefix) return "/";
+  if (path.startsWith(`${prefix}/`)) return path.slice(prefix.length) || "/";
+  return path;
 }
 
 export default HttpLambda;

@@ -15,7 +15,36 @@ import type { InterfaceDefinition } from "../schema.js";
  */
 
 /** A small element tree drawn inside a control (list items, tab headers, grid cells…). */
-export type UiNode = { tag: string; attrs?: Record<string, string>; text?: string; children?: UiNode[] };
+export type UiNode = { tag: string; attrs?: Record<string, string>; className?: string; text?: string; children?: UiNode[] };
+
+/** Visual intent for a button (and similar display nodes). */
+export type UiVariant = "default" | "primary" | "secondary" | "ghost" | "danger";
+
+/** Viewport width bands: sm < 768, md < 1024, otherwise lg. */
+export type Breakpoint = "sm" | "md" | "lg";
+
+/** Join class tokens, dropping empties and duplicates, in first-seen order. */
+export function mergeClassNames(...parts: (string | undefined | null)[]): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of parts) {
+    if (!part) continue;
+    for (const token of part.split(/\s+/)) {
+      if (token && !seen.has(token)) {
+        seen.add(token);
+        out.push(token);
+      }
+    }
+  }
+  return out.join(" ");
+}
+
+/** Width band for a viewport or ui top level, in CSS pixels. */
+export function breakpointOf(width: number): Breakpoint {
+  if (width < 768) return "sm";
+  if (width < 1024) return "md";
+  return "lg";
+}
 
 /**
  * VCL aligns (none, top, bottom, left, right, client) plus FireMonkey's: "center" keeps its own size in the
@@ -225,8 +254,8 @@ export function hitByBoxes(ids: string[], x: number, y: number, parentOf: (id: s
 export function uiClient(send: (to: Address, action: string, payload: Payload) => void, ui: () => Address, id: () => string) {
   const call = (action: string, payload: Payload = {}) => send(ui(), action, { id: id(), ...payload });
   return {
-    mount: (tag: string, attrs?: Record<string, string>) => call("mount", attrs ? { tag, attrs } : { tag }),
-    attrs: (attrs: Record<string, string | null>) => call("attrs", { attrs }),
+    mount: (tag: string, attrs?: Record<string, string>, className?: string) => call("mount", { tag, ...(attrs ? { attrs } : {}), ...(className ? { className } : {}) }),
+    attrs: (attrs: Record<string, string | null>, className?: string | null) => call("attrs", className !== undefined ? { attrs, className } : { attrs }),
     style: (style: Record<string, string | null>) => call("style", { style }),
     text: (text: string) => call("text", { text }),
     content: (nodes: UiNode[]) => call("content", { nodes }),
@@ -257,18 +286,18 @@ const id = { type: "string", description: "Element id (the control's Thing id)."
 export const uiInterface: InterfaceDefinition = {
   name: "ui",
   description:
-    "Draws controls as elements keyed by Thing id and reports events. VCL-style align layout (alignLayout), flow / grid / stack / cards containers, a small node tree per element, canvas drawing, and events sent to listeners as UiEvent. Unknown ids are created on first use as plain boxes.",
+    "Draws controls as elements keyed by Thing id and reports events. VCL-style align layout (alignLayout), flow / grid / stack / cards containers, a small node tree per element, canvas drawing, and events sent to listeners as UiEvent. Unknown ids are created on first use as plain boxes. Optional className on mount, attrs, and content nodes attaches CSS or Tailwind classes; getViewport answers the top-level size and breakpoint (sm < 768, md < 1024, else lg).",
   actions: {
     mount: {
       description: "Create the element (or change its tag, keeping its children, styles, and listeners).",
-      payload: { id, tag: { type: "string", description: "HTML-like tag: div, button, input, select, textarea, canvas…", required: true }, attrs: { type: "Record<string,string>", description: "Attributes." } },
+      payload: { id, tag: { type: "string", description: "HTML-like tag: div, button, input, select, textarea, canvas…", required: true }, attrs: { type: "Record<string,string>", description: "Attributes." }, className: { type: "string", description: "Extra CSS classes (Tailwind utilities or app CSS), kept when the widget later sets its own class." } },
     },
     unmount: { description: "Remove the element and its children.", payload: { id } },
     setParent: { description: "Put the element inside another (null for the top level).", payload: { id, parent: { type: "string | null", description: "Parent id.", required: true } } },
-    attrs: { description: "Set attributes; null removes one.", payload: { id, attrs: { type: "Record<string,string|null>", description: "Attributes.", required: true } } },
+    attrs: { description: "Set attributes; null removes one. className sets extra CSS classes without replacing the widget class.", payload: { id, attrs: { type: "Record<string,string|null>", description: "Attributes.", required: true }, className: { type: "string | null", description: "Extra CSS classes; null clears them." } } },
     style: { description: "Set inline styles; null removes one.", payload: { id, style: { type: "Record<string,string|null>", description: "CSS properties.", required: true } } },
     text: { description: "Replace the element's own content with text.", payload: { id, text: { type: "string", description: "Text.", required: true } } },
-    content: { description: "Replace the element's own content with a node tree (child controls stay). Where a node keeps its tag, ui-dom updates the element in place, so a redraw keeps focus, typed text, and double-clicks.", payload: { id, nodes: { type: "UiNode[]", description: "Nodes.", required: true } } },
+    content: { description: "Replace the element's own content with a node tree (child controls stay). Where a node keeps its tag, ui-dom updates the element in place, so a redraw keeps focus, typed text, and double-clicks. A node may set className (merged with attrs.class).", payload: { id, nodes: { type: "UiNode[]", description: "Nodes.", required: true } } },
     layout: {
       description: "Set the element's bounds, align, and visibility (VCL style).",
       payload: { id, align: { type: "Align", description: "none, top, bottom, left, right, client, center, fit, scale, contents." }, margins: { type: "Margins", description: "Space around aligned controls." }, anchors: { type: "Anchor[]", description: "Edges kept for align none." }, right: { type: "number", description: "px from the right edge (anchored right)" }, bottom: { type: "number", description: "px from the bottom edge (anchored bottom)" }, left: { type: "number", description: "px" }, top: { type: "number", description: "px" }, width: { type: "number", description: "px" }, height: { type: "number", description: "px" }, visible: { type: "boolean", description: "Shown." } },
@@ -357,6 +386,15 @@ export const uiInterface: InterfaceDefinition = {
         parent: { type: "string | null", description: "Its parent element (null at the top level)." },
         box: { type: "Bounds", description: "Where it is relative to the ui's top level (its root element), for drawing selection frames." },
         parentSize: { type: "{ width: number; height: number }", description: "The room inside its parent (the parent's size less padding; the page at the top level), for AspectRatioFitter." },
+      },
+    },
+    getViewport: {
+      description: "Answer the top-level size and breakpoint (sm below 768 px, md below 1024 px, otherwise lg), so an app can collapse a sidebar into a drawer or bottom tabs.",
+      payload: { reply: { type: "Reply", description: "Where to send it.", required: true } },
+      replies: {
+        width: { type: "number", description: "Top-level width in px." },
+        height: { type: "number", description: "Top-level height in px." },
+        breakpoint: { type: "Breakpoint", description: "sm, md, or lg." },
       },
     },
   },

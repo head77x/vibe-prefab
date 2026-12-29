@@ -22,6 +22,7 @@ use("button", Button, { /* properties */ })
 - `down: boolean = false` — Pressed state of a toggle button.
 - `modalResult: string = ""` — Sent with OnClick, such as "ok" or "cancel" (ModalResult).
 - `kind: "normal" | "default" | "cancel" = "normal"` — "default" is also clicked by Enter, "cancel" by Escape (Default / Cancel).
+- `variant: UiVariant = "default"` — Visual intent: default, primary, secondary, ghost, or danger.
 - `imageName: string = ""` — The image name.
 
 **Addresses**
@@ -38,8 +39,9 @@ use("button", Button, { /* properties */ })
 - `setCaption({ caption: string })` — set caption.
 - `setIcon({ icon: string })` — set icon.
 - `setDown({ down: boolean })` — set down.
+- `setVariant({ variant: UiVariant })` — Change the visual intent.
 - `click()` — Act as if clicked (Delphi's Click method).
 - `onImage({ src?: string | undefined })` — From the image list: the icon's source.
-- `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined })` — From the ui: a click, or a page key for default and cancel buttons.
+- `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; inputType?: string | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined })` — From the ui: a click, or a page key for default and cancel buttons.
 
 See also: [all components](../components.md) · [interfaces](../interfaces.md) · [how to build an app](../ai-guide.md) · Notation: `prop: type = default`; `action({ field: type; optional?: type })`; `→ { … }` is what an action answers through a reply call (failures answer `{ error }`). `Address` properties name the components this one sends to (**Sends to** lists their defaults). `Handler` properties are events: set one to `{ thing, component, action }`.

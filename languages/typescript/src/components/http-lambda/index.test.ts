@@ -43,3 +43,34 @@ test("http-lambda: routes, onRequest with respond, CORS, and base64 bodies", asy
   assert.equal(Buffer.from(String(t.payloads("bytes")[0]?.body), "base64").toString("utf8"), "AB");
   assert.deepEqual(t.errors, []);
 });
+
+test("http-lambda: strips a named API Gateway stage prefix from the path", async () => {
+  const t = createTestProgram([
+    { id: "api", components: [{ key: "api", type: Api }] },
+    { id: "lambda", components: [{ key: "lambda", type: HttpLambda, props: { routes: [{ path: "/api/health", body: "ok" }, { path: "/", body: "root" }], onRequest: { thing: "api", component: "api" } } }] },
+  ]);
+  const lambda = { thing: "lambda", component: "lambda" };
+
+  await t.request(lambda, "handle", { event: { rawPath: "/prod/api/health", requestContext: { stage: "prod", http: { method: "GET", path: "/prod/api/health" } } }, reply: t.replyTo("named") });
+  assert.equal(t.payloads("named")[0]?.statusCode, 200);
+  assert.equal(t.payloads("named")[0]?.body, "ok");
+
+  await t.request(lambda, "handle", { event: { rawPath: "/api/health", requestContext: { stage: "$default", http: { method: "GET", path: "/api/health" } } }, reply: t.replyTo("deflt") });
+  assert.equal(t.payloads("deflt")[0]?.statusCode, 200);
+  assert.equal(t.payloads("deflt")[0]?.body, "ok");
+
+  await t.request(lambda, "handle", { event: { rawPath: "/prod", requestContext: { stage: "prod", http: { method: "GET", path: "/prod" } } }, reply: t.replyTo("root") });
+  assert.equal(t.payloads("root")[0]?.statusCode, 200);
+  assert.equal(t.payloads("root")[0]?.body, "root");
+
+  await t.request(lambda, "handle", { event: { rawPath: "/api/health", requestContext: { stage: "prod", http: { method: "GET", path: "/api/health" } } }, reply: t.replyTo("bare") });
+  assert.equal(t.payloads("bare")[0]?.statusCode, 200);
+  assert.equal(t.payloads("bare")[0]?.body, "ok");
+
+  await t.request(lambda, "handle", {
+    event: { rawPath: "/prod/orders", requestContext: { stage: "prod", http: { method: "POST", path: "/prod/orders" } } },
+    reply: t.replyTo("posted"),
+  });
+  assert.equal(JSON.parse(String(t.payloads("posted")[0]?.body)).path, "/orders");
+  assert.deepEqual(t.errors, []);
+});

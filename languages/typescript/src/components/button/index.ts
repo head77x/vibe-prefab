@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { type Address, Component, type ResolvedAddress } from "../../framework/component.js";
-import { fire, type Handler, ROOT, type UiEvent, type UiNode, uiClient } from "../../interfaces/ui.js";
+import { fire, type Handler, ROOT, type UiEvent, type UiNode, type UiVariant, uiClient } from "../../interfaces/ui.js";
 
 /** An icon is drawn as an image when it looks like a URL or file name, otherwise as text (an emoji, a symbol). */
 export function iconNode(icon: string): UiNode[] {
@@ -32,6 +32,8 @@ export class Button extends Component {
   modalResult = "";
   /** "default" is also clicked by Enter, "cancel" by Escape (Default / Cancel). */
   kind: "normal" | "default" | "cancel" = "normal";
+  /** Visual intent: default, primary, secondary, ghost, or danger. */
+  variant: UiVariant = "default";
   /** An image list to take the icon from, by imageName (Images + ImageIndex). */
   images: Address | null = null;
   imageName = "";
@@ -64,6 +66,12 @@ export class Button extends Component {
     this.#draw();
   }
 
+  /** Change the visual intent. */
+  setVariant({ variant }: { variant: UiVariant }): void {
+    this.variant = variant;
+    this.#draw();
+  }
+
   /** Act as if clicked (Delphi's Click method). */
   click(): void {
     if (this.toggle) this.setDown({ down: !this.down });
@@ -82,7 +90,7 @@ export class Button extends Component {
   }
 
   #draw(): void {
-    this.#ui.attrs({ "data-flat": this.flat ? "" : null, "data-icon-position": this.iconPosition, "aria-pressed": this.toggle ? String(this.down) : null });
+    this.#ui.attrs({ "data-flat": this.flat ? "" : null, "data-icon-position": this.iconPosition, "aria-pressed": this.toggle ? String(this.down) : null, "data-variant": this.variant === "default" ? null : this.variant });
     this.#ui.content([...iconNode(this.icon), ...(this.caption ? [{ tag: "span", text: this.caption }] : [])]);
   }
 

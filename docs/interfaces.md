@@ -131,17 +131,17 @@ A flat key -> bytes store; read and write treat an entry as UTF-8 text. Keys are
 
 ## ui
 
-Draws controls as elements keyed by Thing id and reports events. VCL-style align layout (alignLayout), flow / grid / stack / cards containers, a small node tree per element, canvas drawing, and events sent to listeners as UiEvent. Unknown ids are created on first use as plain boxes.
+Draws controls as elements keyed by Thing id and reports events. VCL-style align layout (alignLayout), flow / grid / stack / cards containers, a small node tree per element, canvas drawing, and events sent to listeners as UiEvent. Unknown ids are created on first use as plain boxes. Optional className on mount, attrs, and content nodes attaches CSS or Tailwind classes; getViewport answers the top-level size and breakpoint (sm < 768, md < 1024, else lg).
 
 - Implementations: `ui-dom`, `ui-memory`
 
-- `mount({ id: string; tag: string; attrs?: Record<string,string> })` — Create the element (or change its tag, keeping its children, styles, and listeners).
+- `mount({ id: string; tag: string; attrs?: Record<string,string>; className?: string })` — Create the element (or change its tag, keeping its children, styles, and listeners).
 - `unmount({ id: string })` — Remove the element and its children.
 - `setParent({ id: string; parent: string | null })` — Put the element inside another (null for the top level).
-- `attrs({ id: string; attrs: Record<string,string|null> })` — Set attributes; null removes one.
+- `attrs({ id: string; attrs: Record<string,string|null>; className?: string | null })` — Set attributes; null removes one. className sets extra CSS classes without replacing the widget class.
 - `style({ id: string; style: Record<string,string|null> })` — Set inline styles; null removes one.
 - `text({ id: string; text: string })` — Replace the element's own content with text.
-- `content({ id: string; nodes: UiNode[] })` — Replace the element's own content with a node tree (child controls stay). Where a node keeps its tag, ui-dom updates the element in place, so a redraw keeps focus, typed text, and double-clicks.
+- `content({ id: string; nodes: UiNode[] })` — Replace the element's own content with a node tree (child controls stay). Where a node keeps its tag, ui-dom updates the element in place, so a redraw keeps focus, typed text, and double-clicks. A node may set className (merged with attrs.class).
 - `layout({ id: string; align?: Align; margins?: Margins; anchors?: Anchor[]; right?: number; bottom?: number; left?: number; top?: number; width?: number; height?: number; visible?: boolean })` — Set the element's bounds, align, and visibility (VCL style).
 - `container({ id: string; container: Container })` — How the element arranges its child controls.
 - `setValue({ id: string; value?: string; checked?: boolean })` — Set a form field's value or checked state.
@@ -154,3 +154,4 @@ Draws controls as elements keyed by Thing id and reports events. VCL-style align
 - `hitTest({ x: number; y: number; reply: Reply })` → `{ ids }` — Answer which elements are under a point (relative to the ui's top level): the topmost first, then the elements it sits in.
 - `dispatch({ id: string; event: string; value?: string; checked?: boolean; key?: string; data?: Record<string,string>; x?: number; y?: number; button?: number; shift?: boolean; ctrl?: boolean; alt?: boolean; inputType?: string })` — Act as if the person did something (tests, automation, Delphi's Click method).
 - `get({ id: string; reply: Reply })` → `{ exists, tag, value, checked, visible, bounds, text, preferred, parent, box, parentSize }` — Answer the element's state.
+- `getViewport({ reply: Reply })` → `{ width, height, breakpoint }` — Answer the top-level size and breakpoint (sm below 768 px, md below 1024 px, otherwise lg), so an app can collapse a sidebar into a drawer or bottom tabs.

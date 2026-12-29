@@ -46,6 +46,11 @@
       "description": "\"default\" is also clicked by Enter, \"cancel\" by Escape (Default / Cancel).",
       "default": "normal"
     },
+    "variant": {
+      "type": "UiVariant",
+      "description": "Visual intent: default, primary, secondary, ghost, or danger.",
+      "default": "default"
+    },
     "images": {
       "type": "Address | null",
       "description": "An image list to take the icon from, by imageName (Images + ImageIndex).",
@@ -101,6 +106,16 @@
         }
       }
     },
+    "setVariant": {
+      "description": "Change the visual intent.",
+      "payload": {
+        "variant": {
+          "type": "UiVariant",
+          "description": "The variant.",
+          "required": true
+        }
+      }
+    },
     "click": {
       "description": "Act as if clicked (Delphi's Click method)."
     },
@@ -138,9 +153,13 @@
           "type": "string | undefined",
           "description": "The key."
         },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
         "data": {
           "type": "Record<string, string> | undefined",
-          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+          "description": "data-* attributes of the element matched by the listen selector (or of the target). With a selector, the data-* of the elements between the target and the matched one are added too, without overriding the matched one's: a click on <li data-index=\"2\"><input data-check></li> with selector \"li\" has { index: \"2\", check: \"\" }."
         },
         "x": {
           "type": "number | undefined",
@@ -154,6 +173,14 @@
           "type": "number | undefined",
           "description": "The button."
         },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "inputType": {
+          "type": "string | undefined",
+          "description": "beforeinput and input: insertText, deleteContentBackward, insertParagraph, insertCompositionText, historyUndo, …"
+        },
         "shift": {
           "type": "boolean | undefined",
           "description": "The shift."
@@ -165,6 +192,14 @@
         "alt": {
           "type": "boolean | undefined",
           "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
         }
       }
     }

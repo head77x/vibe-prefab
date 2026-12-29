@@ -8,7 +8,9 @@ import {
   type Layout,
   type MediaCommand,
   boxOf,
+  breakpointOf,
   hitByBoxes,
+  mergeClassNames,
   ROOT,
   type UiEvent,
   type UiNode,
@@ -34,6 +36,10 @@ export type MemoryElement = {
   media: { playing: boolean; time: number; volume: number; muted: boolean; camera: string | null };
   /** IME state, the same rules as ui-dom: set once a listener asks for preserveComposition. */
   ime?: { active: boolean; start: Caret | null; committed: string | null; held: { nodes?: UiNode[]; caret?: Caret } };
+  /** Widget class from mount/attrs `class`. */
+  widgetClass: string;
+  /** Extra CSS classes from className. */
+  className: string;
 };
 
 type Caret = { anchorSlot: number; anchorOffset: number; focusSlot: number; focusOffset: number };
@@ -44,6 +50,7 @@ const flatten = (nodes: UiNode[]): string => nodes.map((n) => (n.text ?? "") + f
  * A ui that keeps the element tree in memory instead of drawing. Implements the ui interface; for headless
  * tests of controls. Layout is computed with the same alignLayout rules as ui-dom. inspect answers the
  * whole recorded element so tests can check attributes, styles, content nodes, and drawing commands.
+ * className on mount or attrs is merged into attrs.class; getViewport uses width and height.
  *
  * @implements ui
  * @tags ui, test
@@ -57,10 +64,12 @@ export class UiMemory extends Component {
   readonly #carets = new Map<string, Caret>();
   readonly #rootListeners: MemoryElement["listeners"] = [];
 
-  mount({ id, tag, attrs }: { id: string; tag: string; attrs?: Record<string, string> }): void {
+  mount({ id, tag, attrs, className }: { id: string; tag: string; attrs?: Record<string, string>; className?: string }): void {
     const el = this.#el(id);
     el.tag = tag;
-    if (attrs) Object.assign(el.attrs, attrs);
+    if (attrs) this.attrs({ id, attrs });
+    if (className !== undefined) this.attrs({ id, attrs: {}, className });
+    else this.#paintClass(el);
   }
 
   unmount({ id }: { id: string }): void {
@@ -85,12 +94,18 @@ export class UiMemory extends Component {
     if (el.parent) this.#el(el.parent).children.push(id);
   }
 
-  attrs({ id, attrs }: { id: string; attrs: Record<string, string | null> }): void {
+  attrs({ id, attrs = {}, className }: { id: string; attrs?: Record<string, string | null>; className?: string | null }): void {
     const el = this.#el(id);
     for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") {
+        el.widgetClass = v ?? "";
+        continue;
+      }
       if (v === null) delete el.attrs[k];
       else el.attrs[k] = v;
     }
+    if (className !== undefined) el.className = className ?? "";
+    this.#paintClass(el);
   }
 
   style({ id, style }: { id: string; style: Record<string, string | null> }): void {
@@ -113,8 +128,8 @@ export class UiMemory extends Component {
       el.ime.held.nodes = structuredClone(nodes);
       return;
     }
-    el.nodes = structuredClone(nodes);
-    el.text = flatten(nodes);
+    el.nodes = structuredClone(nodes).map(withNodeClass);
+    el.text = flatten(el.nodes);
   }
 
   layout({ id, ...layout }: { id: string } & Partial<Layout>): void {
@@ -273,6 +288,16 @@ export class UiMemory extends Component {
     });
   }
 
+  /**
+   * Answer the top-level size and breakpoint.
+   * @replies width: number - Top-level width in px.
+   * @replies height: number - Top-level height in px.
+   * @replies breakpoint: string - sm, md, or lg.
+   */
+  getViewport({ reply }: { reply?: Reply }): void {
+    this.reply(reply, { width: this.width, height: this.height, breakpoint: breakpointOf(this.width) });
+  }
+
   /** The content's natural size, estimated: 7 px per character and 18 px per line of text (and per node), and how far child controls reach. */
   #preferred(id: string): { width: number; height: number } {
     const el = this.#elements.get(id) as MemoryElement;
@@ -333,6 +358,8 @@ export class UiMemory extends Component {
         drawn: [],
         focused: false,
         media: { playing: false, time: 0, volume: 1, muted: false, camera: null },
+        widgetClass: "",
+        className: "",
       };
       this.#elements.set(id, el);
     }
@@ -367,6 +394,24 @@ export class UiMemory extends Component {
     const placed = alignLayout(client, siblings)[id] ?? own;
     return { ...placed, left: placed.left + client.padding.left, top: placed.top + client.padding.top };
   }
+
+  #paintClass(el: MemoryElement): void {
+    const merged = mergeClassNames(el.widgetClass, el.className);
+    if (merged) el.attrs.class = merged;
+    else delete el.attrs.class;
+  }
+}
+
+function withNodeClass(node: UiNode): UiNode {
+  const className = mergeClassNames(node.attrs?.class, node.className);
+  const attrs = { ...(node.attrs ?? {}) };
+  if (className) attrs.class = className;
+  else delete attrs.class;
+  return {
+    ...node,
+    ...(Object.keys(attrs).length > 0 ? { attrs } : {}),
+    ...(node.children ? { children: node.children.map(withNodeClass) } : {}),
+  };
 }
 
 export default UiMemory;

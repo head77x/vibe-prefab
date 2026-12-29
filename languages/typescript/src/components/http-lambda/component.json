@@ -3,7 +3,7 @@
   "class": "HttpLambda",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "Turns AWS Lambda HTTP API v2 and Function URL events into the same route and onRequest flow as http-server, and answers the Lambda response. Tests call handle in process; no AWS credentials are needed.",
+  "description": "Turns AWS Lambda HTTP API v2 and Function URL events into the same route and onRequest flow as http-server, and answers the Lambda response. Tests call handle in process; no AWS credentials are needed. When API Gateway sends a named stage (requestContext.stage other than \"$default\"), a leading /<stage> on the path is stripped so routes such as /api/health still match.",
   "platform": "node",
   "properties": {
     "routes": {

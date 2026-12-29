@@ -31,7 +31,7 @@ So your job is to assemble, not to write: find the components that cover the nee
 4. **Assemble in `apps/<app>/things.ts`** as data: a function that builds the Program from Things and takes the platform components (ui, storage, renderer…) as parameters, so tests can pass memory implementations.
 5. **Write the host entry** (`apps/<app>/web/main.ts`): pick the platform components, build the Program, and call `program.tick(dt)` every animation frame.
 6. **Test headlessly** (`apps/<app>/test/app.test.ts`): build the Program with `ui-memory`, `storage-memory`, `renderer-memory`; send messages; `await program.whenIdle()`; check with reply calls (for example `ui-memory`'s `inspect`). `createTestProgram()` from `vibe-prefab/framework/testing.js` gives a Program with a recording probe and `request`/`replyTo` helpers. Check your own components against their manifests with `checkComponent`. See [Testing like the person](#testing-like-the-person) below.
-7. **Build one HTML file** with `buildSingleHtml({ entry, template, outfile, offline? })` from `vibe-prefab/tools/single-html.mjs`. The template is an HTML file with `<script>/*APP_SCRIPT*/</script>` where the bundle goes. The page works from `file://`. With `offline: { name, shortName?, themeColor?, backgroundColor?, icons?: [{ src, sizes, type? }], files? }` it also writes `sw.js` and `<name>.webmanifest` beside the HTML (the template then needs a `</head>`), and the host entry adds an `offline-shell` Thing when the page is served over http(s), so the page opens again without a network. `files` lists more files for the worker to keep, such as the icons.
+7. **Build one HTML file** with `buildSingleHtml({ entry, template, outfile, offline?, css?, tailwind? })` from `vibe-prefab/tools/single-html.mjs`. The template is an HTML file with `<script>/*APP_SCRIPT*/</script>` where the bundle goes. The page works from `file://`. Optional `css` (a CSS file) is bundled and inlined at `/*APP_STYLE*/` or before `</head>`. `tailwind: true` (or `{ input, content }`) compiles Tailwind when the app repository has `tailwindcss` / `@tailwindcss/cli`; see [building-apps.md](building-apps.md). With `offline: { name, shortName?, themeColor?, backgroundColor?, icons?: [{ src, sizes, type? }], files? }` it also writes `sw.js` and `<name>.webmanifest` beside the HTML (the template then needs a `</head>`), and the host entry adds an `offline-shell` Thing when the page is served over http(s), so the page opens again without a network. `files` lists more files for the worker to keep, such as the icons.
 8. **Check it in a real browser.** `ui-memory` does not run the DOM, so a smoke test that opens the built HTML in a browser (Playwright, from `file://`) catches what headless tests cannot: real clicks, focus, and double-clicks.
 
 The app template (`templates/app` in the Vibe Prefab repository) has all of these files for a small app; copy its shape.
@@ -584,17 +584,17 @@ A flat key -> bytes store; read and write treat an entry as UTF-8 text. Keys are
 
 ## ui
 
-Draws controls as elements keyed by Thing id and reports events. VCL-style align layout (alignLayout), flow / grid / stack / cards containers, a small node tree per element, canvas drawing, and events sent to listeners as UiEvent. Unknown ids are created on first use as plain boxes.
+Draws controls as elements keyed by Thing id and reports events. VCL-style align layout (alignLayout), flow / grid / stack / cards containers, a small node tree per element, canvas drawing, and events sent to listeners as UiEvent. Unknown ids are created on first use as plain boxes. Optional className on mount, attrs, and content nodes attaches CSS or Tailwind classes; getViewport answers the top-level size and breakpoint (sm < 768, md < 1024, else lg).
 
 - Implementations: `ui-dom`, `ui-memory`
 
-- `mount({ id: string; tag: string; attrs?: Record<string,string> })` — Create the element (or change its tag, keeping its children, styles, and listeners).
+- `mount({ id: string; tag: string; attrs?: Record<string,string>; className?: string })` — Create the element (or change its tag, keeping its children, styles, and listeners).
 - `unmount({ id: string })` — Remove the element and its children.
 - `setParent({ id: string; parent: string | null })` — Put the element inside another (null for the top level).
-- `attrs({ id: string; attrs: Record<string,string|null> })` — Set attributes; null removes one.
+- `attrs({ id: string; attrs: Record<string,string|null>; className?: string | null })` — Set attributes; null removes one. className sets extra CSS classes without replacing the widget class.
 - `style({ id: string; style: Record<string,string|null> })` — Set inline styles; null removes one.
 - `text({ id: string; text: string })` — Replace the element's own content with text.
-- `content({ id: string; nodes: UiNode[] })` — Replace the element's own content with a node tree (child controls stay). Where a node keeps its tag, ui-dom updates the element in place, so a redraw keeps focus, typed text, and double-clicks.
+- `content({ id: string; nodes: UiNode[] })` — Replace the element's own content with a node tree (child controls stay). Where a node keeps its tag, ui-dom updates the element in place, so a redraw keeps focus, typed text, and double-clicks. A node may set className (merged with attrs.class).
 - `layout({ id: string; align?: Align; margins?: Margins; anchors?: Anchor[]; right?: number; bottom?: number; left?: number; top?: number; width?: number; height?: number; visible?: boolean })` — Set the element's bounds, align, and visibility (VCL style).
 - `container({ id: string; container: Container })` — How the element arranges its child controls.
 - `setValue({ id: string; value?: string; checked?: boolean })` — Set a form field's value or checked state.
@@ -607,6 +607,7 @@ Draws controls as elements keyed by Thing id and reports events. VCL-style align
 - `hitTest({ x: number; y: number; reply: Reply })` → `{ ids }` — Answer which elements are under a point (relative to the ui's top level): the topmost first, then the elements it sits in.
 - `dispatch({ id: string; event: string; value?: string; checked?: boolean; key?: string; data?: Record<string,string>; x?: number; y?: number; button?: number; shift?: boolean; ctrl?: boolean; alt?: boolean; inputType?: string })` — Act as if the person did something (tests, automation, Delphi's Click method).
 - `get({ id: string; reply: Reply })` → `{ exists, tag, value, checked, visible, bounds, text, preferred, parent, box, parentSize }` — Answer the element's state.
+- `getViewport({ reply: Reply })` → `{ width, height, breakpoint }` — Answer the top-level size and breakpoint (sm below 768 px, md below 1024 px, otherwise lg), so an app can collapse a sidebar into a drawer or bottom tabs.
 
 # Component reference
 
@@ -1127,6 +1128,7 @@ use("button", Button, { /* properties */ })
 - `down: boolean = false` — Pressed state of a toggle button.
 - `modalResult: string = ""` — Sent with OnClick, such as "ok" or "cancel" (ModalResult).
 - `kind: "normal" | "default" | "cancel" = "normal"` — "default" is also clicked by Enter, "cancel" by Escape (Default / Cancel).
+- `variant: UiVariant = "default"` — Visual intent: default, primary, secondary, ghost, or danger.
 - `imageName: string = ""` — The image name.
 
 **Addresses**
@@ -1143,9 +1145,10 @@ use("button", Button, { /* properties */ })
 - `setCaption({ caption: string })` — set caption.
 - `setIcon({ icon: string })` — set icon.
 - `setDown({ down: boolean })` — set down.
+- `setVariant({ variant: UiVariant })` — Change the visual intent.
 - `click()` — Act as if clicked (Delphi's Click method).
 - `onImage({ src?: string | undefined })` — From the image list: the icon's source.
-- `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined })` — From the ui: a click, or a page key for default and cancel buttons.
+- `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; inputType?: string | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined })` — From the ui: a click, or a page key for default and cancel buttons.
 ## button-group
 
 A row (or column) of buttons that one component draws (Delphi's TToolBar with TToolButton; TButtonGroup; TCategoryButtons; TActionToolBar). OnClick names the button, so one handler serves all of them; a button's name can also be an action-list action name (see action-list's execute).
@@ -1600,6 +1603,7 @@ use("control", Control, { /* properties */ })
 - `enabled: boolean = true` — The enabled.
 - `hint: string = ""` — Tooltip text.
 - `style: Record<string, string> = {}` — CSS overrides, such as { color: "#c00", "font-weight": "600", background: "#ffe" }.
+- `className: string = ""` — Extra CSS classes (Tailwind utilities or app CSS) kept when the widget sets its own class.
 
 **Addresses**
 
@@ -1618,6 +1622,7 @@ use("control", Control, { /* properties */ })
 - `setAnchors({ anchors: Anchor[]; right?: number | undefined; bottom?: number | undefined })` — set anchors.
 - `setTransform({ rotationAngle?: number | undefined; scale?: number | undefined; opacity?: number | undefined })` — Change rotation, scale, or opacity (animations drive these).
 - `setHint({ hint: string })` — set hint.
+- `setClassName({ className: string })` — Replace the extra CSS classes on this control.
 - `setStyle({ style: Record<string, string | null> })` — set style.
 - `getBounds({ reply?: Reply })` — Answer the laid-out bounds, visibility, and value (asks the ui, which answers the reply directly).
 ## data-link
@@ -2370,7 +2375,7 @@ use("http", HttpFetch, { /* properties */ })
 - `request({ method?: string | undefined; url: string; headers?: Record<string, string> | undefined; body?: string | undefined; timeout?: number | undefined; responseType?: "text" | "bytes" | undefined; reply?: Reply })` — request.
 ## http-lambda
 
-Turns AWS Lambda HTTP API v2 and Function URL events into the same route and onRequest flow as http-server, and answers the Lambda response. Tests call handle in process; no AWS credentials are needed.
+Turns AWS Lambda HTTP API v2 and Function URL events into the same route and onRequest flow as http-server, and answers the Lambda response. Tests call handle in process; no AWS credentials are needed. When API Gateway sends a named stage (requestContext.stage other than "$default"), a leading /<stage> on the path is stripped so routes such as /api/health still match.
 
 ```ts
 import { HttpLambda } from "vibe-prefab/components/http-lambda/index.js";
@@ -5080,7 +5085,7 @@ use("udp", Udp, { /* properties */ })
 - `close()` — close.
 ## ui-dom
 
-A ui made of real HTML elements. Implements the ui interface. Each control is an element whose data-ui-id is its Thing id; aligned children are positioned with the VCL rules (alignLayout) and laid out again when their container is resized. Flow, grid, and stack containers use CSS flexbox and grid.
+A ui made of real HTML elements. Implements the ui interface. Each control is an element whose data-ui-id is its Thing id; aligned children are positioned with the VCL rules (alignLayout) and laid out again when their container is resized. Flow, grid, and stack containers use CSS flexbox and grid. className on mount or attrs adds CSS or Tailwind classes without replacing the widget class. getViewport answers the top-level size and breakpoint (sm below 768 px).
 
 ```ts
 import { UiDom } from "vibe-prefab/components/ui-dom/index.js";
@@ -5095,15 +5100,15 @@ use("ui", UiDom, { /* properties */ }) // on Thing "ui"
 - `root: HTMLElement | null = null` — Element the top-level controls go in; null means the rootSelector element, or document.body.
 - `rootSelector: string = ""` — CSS selector of the element to draw in (looked up at start), for a ui hosted inside another page's element. Then pointer events listened to on the page (@root) are those inside that element, with x and y relative to it; key events still come from the whole page.
 - `document: Document | null = null` — The page; null means globalThis.document.
-- `theme: "default" | "none" = "default"` — "default" adds the built-in control stylesheet (Blueprint-style, light and dark) to the page at start; "none" adds nothing.
+- `theme: "default" | "none" = "default"` — "default" adds the built-in control stylesheet (modern SaaS, light and dark) to the page at start; "none" adds nothing.
 - `colorScheme: "auto" | "light" | "dark" = "auto"` — "auto" follows the system's light or dark setting; "light" or "dark" fixes the theme's colors for the whole page.
 
 **Actions**
 
-- `mount({ id: string; tag: string; attrs?: Record<string, string> | undefined })` — mount.
+- `mount({ id: string; tag: string; attrs?: Record<string, string> | undefined; className?: string | undefined })` — mount.
 - `unmount({ id: string })` — unmount.
 - `setParent({ id: string; parent: string | null })` — set parent.
-- `attrs({ id: string; attrs: Record<string, string | null> })` — attrs.
+- `attrs({ id: string; attrs?: Record<string, string | null> | undefined; className?: string | null | undefined })` — attrs.
 - `style({ id: string; style: Record<string, string | null> })` — style.
 - `text({ id: string; text: string })` — text.
 - `content({ id: string; nodes: UiNode[] })` — content.
@@ -5118,10 +5123,11 @@ use("ui", UiDom, { /* properties */ }) // on Thing "ui"
 - `setSelection({ id: string; anchorSlot: number; anchorOffset: number; focusSlot?: number | undefined; focusOffset?: number | undefined })` — Place the caret or range by text-slot offsets (data-slot, then a character offset in that slot).
 - `getSelection({ id: string; reply?: Reply })` → `{ anchorSlot, anchorOffset, focusSlot, focusOffset }` — Answer the text selection as slot offsets.
 - `get({ id: string; reply?: Reply })` — get.
+- `getViewport({ reply?: Reply })` → `{ width, height, breakpoint }` — Answer the top-level size and breakpoint.
 - `hitTest({ x: number; y: number; reply?: Reply })` → `{ ids }` — The elements under a point (see the ui interface): asked of the page, which knows what is drawn on top.
 ## ui-memory
 
-A ui that keeps the element tree in memory instead of drawing. Implements the ui interface; for headless tests of controls. Layout is computed with the same alignLayout rules as ui-dom. inspect answers the whole recorded element so tests can check attributes, styles, content nodes, and drawing commands.
+A ui that keeps the element tree in memory instead of drawing. Implements the ui interface; for headless tests of controls. Layout is computed with the same alignLayout rules as ui-dom. inspect answers the whole recorded element so tests can check attributes, styles, content nodes, and drawing commands. className on mount or attrs is merged into attrs.class; getViewport uses width and height.
 
 ```ts
 import { UiMemory } from "vibe-prefab/components/ui-memory/index.js";
@@ -5138,10 +5144,10 @@ use("ui", UiMemory, { /* properties */ }) // on Thing "ui"
 
 **Actions**
 
-- `mount({ id: string; tag: string; attrs?: Record<string, string> | undefined })` — mount.
+- `mount({ id: string; tag: string; attrs?: Record<string, string> | undefined; className?: string | undefined })` — mount.
 - `unmount({ id: string })` — unmount.
 - `setParent({ id: string; parent: string | null })` — set parent.
-- `attrs({ id: string; attrs: Record<string, string | null> })` — attrs.
+- `attrs({ id: string; attrs?: Record<string, string | null> | undefined; className?: string | null | undefined })` — attrs.
 - `style({ id: string; style: Record<string, string | null> })` — style.
 - `text({ id: string; text: string })` — text.
 - `content({ id: string; nodes: UiNode[] })` — content.
@@ -5156,6 +5162,7 @@ use("ui", UiMemory, { /* properties */ }) // on Thing "ui"
 - `listen({ id: string; event: string; to: ResolvedAddress; action: string; selector?: string | undefined; prevent?: boolean | undefined; preventKeys?: string[] | undefined; preserveComposition?: boolean | undefined })` — Keep a listener. prevent and preventKeys mean nothing without a browser; preserveComposition follows IME compositions dispatched to the element by the same rules as ui-dom.
 - `dispatch({ event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; inputType?: string | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined; id: string })` — Act as if the person did something: send the event to every listener of that type on the element. Use the event a control listens for, with the data its content carries: a button "click"; an edit "input" with value, then "keydown" with key "Enter"; a list-box row "click" with data { index: "2" }, its check box with data { index: "2", check: "" }; a radio-group "change" with data { index: "1" }; a message-dialog button "click" with data { button: "OK" } and its text field "input" with value.
 - `get({ id: string; reply?: Reply })` — get.
+- `getViewport({ reply?: Reply })` → `{ width, height, breakpoint }` — Answer the top-level size and breakpoint.
 - `hitTest({ x: number; y: number; reply?: Reply })` → `{ ids }` — The elements under a point, by their boxes (see the ui interface).
 - `inspect({ id: string; reply?: Reply })` → `{ element }` — Answer everything recorded for one element, for tests to check what a control shows.
 ## velocity

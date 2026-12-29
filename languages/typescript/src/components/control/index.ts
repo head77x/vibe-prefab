@@ -40,6 +40,8 @@ export class Control extends Component {
   hint = "";
   /** CSS overrides, such as { color: "#c00", "font-weight": "600", background: "#ffe" }. */
   style: Record<string, string> = {};
+  /** Extra CSS classes (Tailwind utilities or app CSS) kept when the widget sets its own class. */
+  className = "";
   ui: Address = { thing: "ui", component: "ui" };
 
   readonly #ui = uiClient((to, action, payload) => this.send(to, action, payload), () => this.ui, () => this.thingId);
@@ -48,6 +50,7 @@ export class Control extends Component {
     this.send(this.ui, "setParent", { id: this.thingId, parent: this.parent || null });
     this.#layout();
     this.#ui.attrs({ title: this.hint || null, "aria-disabled": this.enabled ? null : "true", disabled: this.enabled ? null : "" });
+    if (this.className) this.send(this.ui, "attrs", { id: this.thingId, attrs: {}, className: this.className });
     if (Object.keys(this.style).length > 0) this.#ui.style(this.style);
     if (this.rotationAngle !== 0 || this.scale !== 1 || this.opacity !== 1) this.#transform();
   }
@@ -109,6 +112,12 @@ export class Control extends Component {
   setHint({ hint }: { hint: string }): void {
     this.hint = hint;
     this.#ui.attrs({ title: hint || null });
+  }
+
+  /** Replace the extra CSS classes on this control. */
+  setClassName({ className }: { className: string }): void {
+    this.className = className;
+    this.send(this.ui, "attrs", { id: this.thingId, attrs: {}, className: className || null });
   }
 
   setStyle({ style }: { style: Record<string, string | null> }): void {
