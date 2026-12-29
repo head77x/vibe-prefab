@@ -11,7 +11,7 @@
   "properties": {
     "from": {
       "type": "string",
-      "description": "Default sender when a send omits from. Must be a verified SES identity.",
+      "description": "Default sender when a send omits from. A bare address or Name <email>. Must be a verified SES identity.",
       "default": ""
     },
     "region": {

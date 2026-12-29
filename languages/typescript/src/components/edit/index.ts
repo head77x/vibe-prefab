@@ -49,6 +49,10 @@ export class Edit extends Component {
   /** A caption shown with the field (TLabeledEdit). */
   label = "";
   labelPosition: "above" | "left" = "above";
+  /** HTML autocomplete token, such as email or one-time-code. Empty leaves the browser default. */
+  autocomplete = "";
+  /** HTML inputmode, such as numeric. Empty leaves the browser default. */
+  inputMode = "";
   /** Sent as the text changes: { sender, text }. */
   onChange: Handler | null = null;
   /** Sent when Enter is pressed: { sender, text } (TSearchBox.OnInvokeSearch). */
@@ -88,8 +92,8 @@ export class Edit extends Component {
     this.#ui.focus();
   }
 
-  /** Change how the field looks and behaves: any of placeholder, kind, readOnly, maxLength, mask, min, max, step, label. */
-  setProps(props: { placeholder?: string; kind?: Edit["kind"]; readOnly?: boolean; maxLength?: number; mask?: string; min?: number | null; max?: number | null; step?: number | null; label?: string }): void {
+  /** Change how the field looks and behaves: any of placeholder, kind, readOnly, maxLength, mask, min, max, step, label, autocomplete, inputMode. */
+  setProps(props: { placeholder?: string; kind?: Edit["kind"]; readOnly?: boolean; maxLength?: number; mask?: string; min?: number | null; max?: number | null; step?: number | null; label?: string; autocomplete?: string; inputMode?: string }): void {
     for (const [k, v] of Object.entries(props)) if (v !== undefined && k in this) (this as Record<string, unknown>)[k] = v;
     this.#draw();
   }
@@ -115,6 +119,8 @@ export class Edit extends Component {
     if (this.mask) attrs.maxlength = String(this.mask.length);
     for (const k of ["min", "max", "step"] as const) if (this[k] !== null) attrs[k] = String(this[k]);
     if (this.label) attrs["aria-label"] = this.label;
+    if (this.autocomplete) attrs.autocomplete = this.autocomplete;
+    if (this.inputMode) attrs.inputmode = this.inputMode;
     const nodes: UiNode[] = [...(this.label ? [{ tag: "span", text: this.label }] : []), { tag: "input", attrs }];
     this.#ui.attrs({ "data-label-position": this.label ? this.labelPosition : null });
     this.#ui.content(nodes);

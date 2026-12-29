@@ -14,7 +14,7 @@ use("email", EmailSes, { /* properties */ }) // on Thing "mail"
 
 **Properties**
 
-- `from: string = ""` — Default sender when a send omits from. Must be a verified SES identity.
+- `from: string = ""` — Default sender when a send omits from. A bare address or Name <email>. Must be a verified SES identity.
 - `region: string = "us-east-1"` — AWS region of the SES endpoint.
 - `endpoint: string = ""` — Empty uses the regional SES endpoint. Set this to a local mock in tests.
 - `accessKeyId: string = ""` — The access key id.

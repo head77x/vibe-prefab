@@ -29,6 +29,15 @@ test("edit: setText, clear, and number limits", async () => {
   assert.equal((await h.inspect("n"))?.value, "");
 });
 
+test("edit: autocomplete and inputMode are drawn on the input", async () => {
+  const h = controlHarness(UiMemory, [{ id: "otp", components: [{ key: "edit", type: Edit, props: { kind: "text", autocomplete: "one-time-code", inputMode: "numeric", maxLength: 6 } }] }]);
+  await h.t.program.whenIdle();
+  const input = (await h.inspect("otp"))?.nodes[0];
+  assert.equal(input?.attrs?.autocomplete, "one-time-code");
+  assert.equal(input?.attrs?.inputmode, "numeric");
+  assert.equal(input?.attrs?.maxlength, "6");
+});
+
 test("edit: a mask formats what is typed (TMaskEdit)", async () => {
   assert.equal(applyMask("000-0000-0000", "01012345678"), "010-1234-5678");
   assert.equal(applyMask("000-0000-0000", "010-12"), "010-12");

@@ -61,6 +61,16 @@
       "description": "The label position.",
       "default": "above"
     },
+    "autocomplete": {
+      "type": "string",
+      "description": "HTML autocomplete token, such as email or one-time-code. Empty leaves the browser default.",
+      "default": ""
+    },
+    "inputMode": {
+      "type": "string",
+      "description": "HTML inputmode, such as numeric. Empty leaves the browser default.",
+      "default": ""
+    },
     "onChange": {
       "type": "Handler | null",
       "description": "Sent as the text changes: { sender, text }.",
@@ -118,7 +128,7 @@
       "description": "Give the field keyboard focus (SetFocus)."
     },
     "setProps": {
-      "description": "Change how the field looks and behaves: any of placeholder, kind, readOnly, maxLength, mask, min, max, step, label.",
+      "description": "Change how the field looks and behaves: any of placeholder, kind, readOnly, maxLength, mask, min, max, step, label, autocomplete, inputMode.",
       "payload": {
         "placeholder": {
           "type": "string | undefined",
@@ -155,6 +165,14 @@
         "label": {
           "type": "string | undefined",
           "description": "The label."
+        },
+        "autocomplete": {
+          "type": "string | undefined",
+          "description": "The autocomplete."
+        },
+        "inputMode": {
+          "type": "string | undefined",
+          "description": "The input mode."
         }
       }
     },
@@ -183,9 +201,13 @@
           "type": "string | undefined",
           "description": "The key."
         },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
         "data": {
           "type": "Record<string, string> | undefined",
-          "description": "data-* attributes of the element matched by the listen selector (or of the target)."
+          "description": "data-* attributes of the element matched by the listen selector (or of the target). With a selector, the data-* of the elements between the target and the matched one are added too, without overriding the matched one's: a click on <li data-index=\"2\"><input data-check></li> with selector \"li\" has { index: \"2\", check: \"\" }."
         },
         "x": {
           "type": "number | undefined",
@@ -199,6 +221,14 @@
           "type": "number | undefined",
           "description": "The button."
         },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "inputType": {
+          "type": "string | undefined",
+          "description": "beforeinput and input: insertText, deleteContentBackward, insertParagraph, insertCompositionText, historyUndo, …"
+        },
         "shift": {
           "type": "boolean | undefined",
           "description": "The shift."
@@ -210,6 +240,14 @@
         "alt": {
           "type": "boolean | undefined",
           "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
         }
       }
     }

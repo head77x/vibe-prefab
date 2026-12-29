@@ -87,6 +87,18 @@ test("email-ses: posts a signed SES v2 SendEmail payload", async () => {
   assert.deepEqual(t.errors, []);
 });
 
+test("email-ses: a display-name sender is kept in FromEmailAddress", async () => {
+  const mock = await startSesMock();
+  const t = createTestProgram([
+    { id: "mail", components: [{ key: "email", type: EmailSes, props: { from: "Wok.AI <noreply@example.com>", endpoint: mock.endpoint, accessKeyId: "AKIDEXAMPLE", secretAccessKey: "secret" } }] },
+  ]);
+  await t.request({ thing: "mail", component: "email" }, "sendMail", { to: "user@example.com", subject: "Hello", text: "Plain", reply: t.replyTo("sent") });
+  assert.equal(t.payloads("sent")[0]?.messageId, "ses-1");
+  assert.equal(mock.calls[0]?.body.FromEmailAddress, "Wok.AI <noreply@example.com>");
+  await mock.close();
+  assert.deepEqual(t.errors, []);
+});
+
 test("email-ses: an SES error answers { error }", async () => {
   const mock = await startSesMock({ fail: true });
   const t = createTestProgram([

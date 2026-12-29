@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Component } from "../../framework/component.js";
 import { awsCredentials, signAwsRequest } from "../../interfaces/aws-sign.js";
-import { emailRecipients, emailSendError, type EmailSendRequest, normalizeEmail } from "../../interfaces/email.js";
+import { emailRecipients, emailSendError, type EmailSendRequest, normalizeEmail, parseMailbox } from "../../interfaces/email.js";
 
 type SesAnswer = { MessageId?: string; message?: string; Message?: string };
 
@@ -15,7 +15,7 @@ type SesAnswer = { MessageId?: string; message?: string; Message?: string };
  * @tags email, aws, ses, node
  */
 export class EmailSes extends Component {
-  /** Default sender when a send omits from. Must be a verified SES identity. */
+  /** Default sender when a send omits from. A bare address or Name <email>. Must be a verified SES identity. */
   from = "";
   /** AWS region of the SES endpoint. */
   region = "us-east-1";
@@ -33,7 +33,7 @@ export class EmailSes extends Component {
     const error = emailSendError({ to, subject, text, html, from, replyTo }, this.from);
     if (error) return this.reply(reply, { error });
     this.#run(reply, async () => {
-      const sender = normalizeEmail(from ?? this.from) as string;
+      const sender = (parseMailbox(from ?? this.from) as { formatted: string }).formatted;
       const body: Record<string, unknown> = {
         FromEmailAddress: sender,
         Destination: { ToAddresses: emailRecipients(to) },

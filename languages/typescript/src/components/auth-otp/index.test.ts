@@ -80,6 +80,46 @@ test("auth-otp: an expired code is rejected", async () => {
   assert.match(String(t.payloads("expired")[0]?.error), /expired/i);
 });
 
+test("auth-otp: PK/SK tables store ttl challenges and HTML mail includes the code", async () => {
+  const t = createTestProgram([
+    { id: "db", components: [{ key: "database", type: DatabaseMemory, props: { tables: [{ name: "main", partitionKey: "PK", sortKey: "SK" }] } }] },
+    { id: "mail", components: [{ key: "email", type: EmailMemory, props: { from: "Wok.AI <noreply@example.com>" } }] },
+    { id: "auth", components: [{ key: "otp", type: AuthOtp, props: {
+      secret: "otp-secret",
+      cooldownSeconds: 0,
+      table: "main",
+      partitionKey: "PK",
+      sortKey: "SK",
+      keyPrefix: "OTP#",
+      sortValue: "CHALLENGE",
+      subject: "Code {{code}}",
+      textTemplate: "Your code is {{code}}. It expires in {{minutes}} minutes.",
+      htmlTemplate: "<p>Your code is <strong>{{code}}</strong>. It expires in {{minutes}} minutes.</p>",
+    } }] },
+  ]);
+  await t.request(OTP, "requestCode", { email: "Ada@Example.COM", reply: t.replyTo("requested") });
+  assert.equal(t.payloads("requested")[0]?.email, "ada@example.com");
+  await t.request(MAIL, "list", { reply: t.replyTo("mails") });
+  const messages = t.payloads("mails").at(-1)?.messages as { subject: string; text: string; html?: string; from: string }[];
+  const code = /\b(\d{6})\b/.exec(messages.at(-1)?.text ?? "")?.[1];
+  assert.ok(code);
+  assert.equal(messages.at(-1)?.subject, `Code ${code}`);
+  assert.match(messages.at(-1)?.html ?? "", new RegExp(code as string));
+  assert.equal(messages.at(-1)?.from, "Wok.AI <noreply@example.com>");
+  await t.request(DB, "get", { table: "main", key: { PK: "OTP#ada@example.com", SK: "CHALLENGE" }, reply: t.replyTo("stored") });
+  const item = t.payloads("stored")[0]?.item as Record<string, unknown>;
+  assert.equal(item.PK, "OTP#ada@example.com");
+  assert.equal(item.SK, "CHALLENGE");
+  assert.equal(item.email, "ada@example.com");
+  assert.equal(typeof item.ttl, "number");
+  assert.equal(JSON.stringify(item).includes(code as string), false);
+  await t.request(OTP, "verifyCode", { email: "ada@example.com", code, reply: t.replyTo("ok") });
+  assert.equal(t.payloads("ok")[0]?.ok, true);
+  await t.request(DB, "get", { table: "main", key: { PK: "OTP#ada@example.com", SK: "CHALLENGE" }, reply: t.replyTo("gone") });
+  assert.equal(t.payloads("gone")[0]?.item, null);
+  assert.deepEqual(t.errors, []);
+});
+
 test("auth-otp: a second request inside the cooldown is refused", async () => {
   const t = setup({ cooldownSeconds: 3600 });
   await t.request(OTP, "requestCode", { email: "user@example.com", reply: t.replyTo("first") });

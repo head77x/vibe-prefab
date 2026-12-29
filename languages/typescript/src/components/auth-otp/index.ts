@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { type Address, Component, type Reply } from "../../framework/component.js";
-import type { DatabaseItem } from "../../interfaces/database.js";
+import type { DatabaseItem, DatabaseKey } from "../../interfaces/database.js";
 import { normalizeEmail } from "../../interfaces/email.js";
 
 const encoder = new TextEncoder();
@@ -19,7 +19,8 @@ type Pending = { email: string; reply: Reply | null; code?: string; challenge?: 
 
 /**
  * Passwordless email one-time codes. requestCode emails a 6-digit code; verifyCode checks it.
- * Only an HMAC-SHA256 of the code is stored in a database table keyed by the lowercase email.
+ * Only an HMAC-SHA256 of the code is stored. The default table is keyed by the lowercase email;
+ * set partitionKey, sortKey, keyPrefix, and sortValue to keep challenges in a PK/SK single table.
  * After a successful verify the app looks the email up and signs the user in, or creates the account.
  *
  * @tags auth, otp, email, security
@@ -31,16 +32,24 @@ export class AuthOtp extends Component {
   table = "otp";
   /** Partition key of the challenge table. */
   partitionKey = "email";
+  /** Sort key when the table has one (single-table DynamoDB). Empty means a partition-key-only table. */
+  sortKey = "";
+  /** Prefix written in front of the email as the partition value, such as OTP#. Empty stores the email itself. */
+  keyPrefix = "";
+  /** Sort-key value when sortKey is set. Empty uses the email. */
+  sortValue = "";
   /** Seconds a code stays valid. Stored as ttl (Unix seconds) for DynamoDB TTL. */
   ttlSeconds = 600;
   /** Seconds to wait before requestCode may send another code to the same email. */
   cooldownSeconds = 30;
   /** Wrong guesses allowed before the challenge is discarded. */
   maxAttempts = 5;
-  /** Subject of the email that carries the code. */
+  /** Subject of the email that carries the code. {{code}} and {{minutes}} are replaced. */
   subject = "Your sign-in code";
   /** Body of that email. {{code}} and {{minutes}} are replaced. */
   textTemplate = "Your sign-in code is {{code}}. It expires in {{minutes}} minutes.";
+  /** Optional HTML body. {{code}} and {{minutes}} are replaced. Empty sends text only. */
+  htmlTemplate = "";
   /** The database that stores OTP challenges. */
   database: Address = { thing: "db", component: "database" };
   /** The email component that delivers the code. */
@@ -57,7 +66,7 @@ export class AuthOtp extends Component {
     if (!this.secret) return this.reply(reply, { error: "secret is empty." });
     this.send(this.database, "get", {
       table: this.table,
-      key: { [this.partitionKey]: normalized },
+      key: this.#key(normalized),
       reply: this.replyTo("onRequestGot", { email: normalized, reply: reply ?? null } satisfies Pending),
     });
   }
@@ -74,7 +83,7 @@ export class AuthOtp extends Component {
     if (typeof code !== "string" || !/^\d{6}$/.test(code.trim())) return this.reply(reply, { error: "code must be a 6-digit number." });
     this.send(this.database, "get", {
       table: this.table,
-      key: { [this.partitionKey]: normalized },
+      key: this.#key(normalized),
       reply: this.replyTo("onVerifyGot", { email: normalized, reply: reply ?? null, code: code.trim() } satisfies Pending),
     });
   }
@@ -92,7 +101,7 @@ export class AuthOtp extends Component {
         ({ code, challenge }) => {
           this.send(this.database, "put", {
             table: this.table,
-            item: challengeItem(challenge, this.partitionKey),
+            item: this.#item(challenge),
             reply: this.replyTo("onRequestPut", { ...context, code, challenge }),
           });
         },
@@ -105,11 +114,13 @@ export class AuthOtp extends Component {
   onRequestPut({ error, context }: { error?: string; context: Pending }): void {
     if (error) return this.reply(context.reply ?? undefined, { error });
     const minutes = Math.max(1, Math.round(this.ttlSeconds / 60));
-    const text = this.textTemplate.replaceAll("{{code}}", context.code ?? "").replaceAll("{{minutes}}", String(minutes));
+    const fill = (template: string) => template.replaceAll("{{code}}", context.code ?? "").replaceAll("{{minutes}}", String(minutes));
+    const html = this.htmlTemplate ? fill(this.htmlTemplate) : undefined;
     this.send(this.email, "sendMail", {
       to: context.email,
-      subject: this.subject,
-      text,
+      subject: fill(this.subject),
+      text: fill(this.textTemplate),
+      ...(html ? { html } : {}),
       reply: this.replyTo("onRequestSent", context),
     });
   }
@@ -117,7 +128,7 @@ export class AuthOtp extends Component {
   /** From email: the code was delivered, or the send failed and the challenge is removed. */
   onRequestSent({ error, context }: { error?: string; context: Pending }): void {
     if (error) {
-      this.send(this.database, "delete", { table: this.table, key: { [this.partitionKey]: context.email } });
+      this.send(this.database, "delete", { table: this.table, key: this.#key(context.email) });
       return this.reply(context.reply ?? undefined, { error });
     }
     this.reply(context.reply ?? undefined, { email: context.email, expiresAt: context.challenge?.expiresAt });
@@ -132,7 +143,7 @@ export class AuthOtp extends Component {
     if (challenge.expiresAt <= now) {
       this.send(this.database, "delete", {
         table: this.table,
-        key: { [this.partitionKey]: context.email },
+        key: this.#key(context.email),
         reply: this.replyTo("onVerifyDone", { ...context, challenge }),
       });
       return;
@@ -143,7 +154,7 @@ export class AuthOtp extends Component {
           if (equalHex(actual, challenge.hash)) {
             this.send(this.database, "delete", {
               table: this.table,
-              key: { [this.partitionKey]: context.email },
+              key: this.#key(context.email),
               reply: this.replyTo("onVerifyConsumed", context),
             });
             return;
@@ -152,14 +163,14 @@ export class AuthOtp extends Component {
           if (attempts >= this.maxAttempts) {
             this.send(this.database, "delete", {
               table: this.table,
-              key: { [this.partitionKey]: context.email },
+              key: this.#key(context.email),
               reply: this.replyTo("onVerifyLocked", context),
             });
             return;
           }
           this.send(this.database, "put", {
             table: this.table,
-            item: challengeItem({ ...challenge, attempts }, this.partitionKey),
+            item: this.#item({ ...challenge, attempts }),
             reply: this.replyTo("onVerifyMiss", context),
           });
         },
@@ -196,23 +207,30 @@ export class AuthOtp extends Component {
     const expiresAt = now + this.ttlSeconds * 1000;
     return { code, challenge: { email, salt, hash, attempts: 0, sentAt: now, expiresAt, ttl: Math.floor(expiresAt / 1000) } };
   }
-}
 
-function challengeItem(challenge: Challenge, partitionKey: string): DatabaseItem {
-  return {
-    [partitionKey]: challenge.email,
-    salt: challenge.salt,
-    hash: challenge.hash,
-    attempts: challenge.attempts,
-    sentAt: challenge.sentAt,
-    expiresAt: challenge.expiresAt,
-    ttl: challenge.ttl,
-  };
+  #key(email: string): DatabaseKey {
+    const key: DatabaseKey = { [this.partitionKey]: `${this.keyPrefix}${email}` };
+    if (this.sortKey) key[this.sortKey] = this.sortValue || email;
+    return key;
+  }
+
+  #item(challenge: Challenge): DatabaseItem {
+    return {
+      ...this.#key(challenge.email),
+      email: challenge.email,
+      salt: challenge.salt,
+      hash: challenge.hash,
+      attempts: challenge.attempts,
+      sentAt: challenge.sentAt,
+      expiresAt: challenge.expiresAt,
+      ttl: challenge.ttl,
+    };
+  }
 }
 
 function asChallenge(item: DatabaseItem | null | undefined, partitionKey: string): Challenge | undefined {
   if (!item) return undefined;
-  const email = item[partitionKey];
+  const email = typeof item.email === "string" ? item.email : item[partitionKey];
   if (typeof email !== "string" || typeof item.salt !== "string" || typeof item.hash !== "string") return undefined;
   if (typeof item.attempts !== "number" || typeof item.sentAt !== "number" || typeof item.expiresAt !== "number" || typeof item.ttl !== "number") return undefined;
   return { email, salt: item.salt, hash: item.hash, attempts: item.attempts, sentAt: item.sentAt, expiresAt: item.expiresAt, ttl: item.ttl };

@@ -3,7 +3,7 @@
   "class": "AuthOtp",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "Passwordless email one-time codes. requestCode emails a 6-digit code; verifyCode checks it. Only an HMAC-SHA256 of the code is stored in a database table keyed by the lowercase email. After a successful verify the app looks the email up and signs the user in, or creates the account.",
+  "description": "Passwordless email one-time codes. requestCode emails a 6-digit code; verifyCode checks it. Only an HMAC-SHA256 of the code is stored. The default table is keyed by the lowercase email; set partitionKey, sortKey, keyPrefix, and sortValue to keep challenges in a PK/SK single table. After a successful verify the app looks the email up and signs the user in, or creates the account.",
   "platform": "any",
   "properties": {
     "secret": {
@@ -20,6 +20,21 @@
       "type": "string",
       "description": "Partition key of the challenge table.",
       "default": "email"
+    },
+    "sortKey": {
+      "type": "string",
+      "description": "Sort key when the table has one (single-table DynamoDB). Empty means a partition-key-only table.",
+      "default": ""
+    },
+    "keyPrefix": {
+      "type": "string",
+      "description": "Prefix written in front of the email as the partition value, such as OTP#. Empty stores the email itself.",
+      "default": ""
+    },
+    "sortValue": {
+      "type": "string",
+      "description": "Sort-key value when sortKey is set. Empty uses the email.",
+      "default": ""
     },
     "ttlSeconds": {
       "type": "number",
@@ -38,13 +53,18 @@
     },
     "subject": {
       "type": "string",
-      "description": "Subject of the email that carries the code.",
+      "description": "Subject of the email that carries the code. {{code}} and {{minutes}} are replaced.",
       "default": "Your sign-in code"
     },
     "textTemplate": {
       "type": "string",
       "description": "Body of that email. {{code}} and {{minutes}} are replaced.",
       "default": "Your sign-in code is {{code}}. It expires in {{minutes}} minutes."
+    },
+    "htmlTemplate": {
+      "type": "string",
+      "description": "Optional HTML body. {{code}} and {{minutes}} are replaced. Empty sends text only.",
+      "default": ""
     },
     "database": {
       "type": "Address",

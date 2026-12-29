@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Component, type Reply } from "../../framework/component.js";
-import { emailRecipients, emailSendError, type EmailMessage, type EmailSendRequest, normalizeEmail } from "../../interfaces/email.js";
+import { emailRecipients, emailSendError, type EmailMessage, type EmailSendRequest, normalizeEmail, parseMailbox } from "../../interfaces/email.js";
 
 /**
  * Email that records every sendMail in memory instead of delivering it. Implements email; for tests,
@@ -28,7 +28,7 @@ export class EmailMemory extends Component {
       to: emailRecipients(to) as string[],
       subject,
       text,
-      from: normalizeEmail(from ?? this.from) as string,
+      from: (parseMailbox(from ?? this.from) as { formatted: string }).formatted,
       ...(html ? { html } : {}),
       ...(replyTo ? { replyTo: normalizeEmail(replyTo) as string } : {}),
     };

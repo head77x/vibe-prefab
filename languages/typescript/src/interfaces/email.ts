@@ -29,12 +29,31 @@ export type EmailMessage = {
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAILBOX = /^(?:"?([^"<]*)"?\s*)?<([^<>\s]+)>$/;
 
 /** Trim and lowercase an address, or undefined when it is not an email. */
 export function normalizeEmail(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const email = value.trim().toLowerCase();
   return EMAIL.test(email) ? email : undefined;
+}
+
+/**
+ * A sender as a bare address or `Name <email>`. `email` is normalized; `formatted` keeps a display
+ * name when one was given, which SES accepts in FromEmailAddress.
+ */
+export function parseMailbox(value: unknown): { email: string; formatted: string } | undefined {
+  if (typeof value !== "string") return undefined;
+  const raw = value.trim();
+  const angled = MAILBOX.exec(raw);
+  if (angled) {
+    const email = normalizeEmail(angled[2]);
+    if (!email) return undefined;
+    const name = (angled[1] ?? "").trim();
+    return { email, formatted: name ? `${name} <${email}>` : email };
+  }
+  const email = normalizeEmail(raw);
+  return email ? { email, formatted: email } : undefined;
 }
 
 /** Recipients as a non-empty list of normalized addresses, or undefined when any address is invalid. */
@@ -56,7 +75,7 @@ export function emailSendError(request: { to?: unknown; subject?: unknown; text?
   if (typeof request.subject !== "string" || request.subject.trim() === "") return "subject must be a non-empty string.";
   if (typeof request.text !== "string" || request.text === "") return "text must be a non-empty string.";
   if (request.html !== undefined && typeof request.html !== "string") return "html must be a string.";
-  const from = normalizeEmail(request.from ?? defaultFrom);
+  const from = parseMailbox(request.from ?? defaultFrom);
   if (!from) return "from must be an email address. Set from on the request or the component.";
   if (request.replyTo !== undefined && request.replyTo !== "" && !normalizeEmail(request.replyTo)) return "replyTo must be an email address.";
   return undefined;
@@ -76,7 +95,7 @@ export const emailInterface: InterfaceDefinition = {
         subject: { type: "string", description: "Subject line.", required: true },
         text: { type: "string", description: "Plain-text body.", required: true },
         html: { type: "string", description: "Optional HTML body." },
-        from: { type: "string", description: "Sender address. The component's from is used when this is omitted." },
+        from: { type: "string", description: "Sender address, or Name <email>. The component's from is used when this is omitted." },
         replyTo: { type: "string", description: "Optional Reply-To address." },
         reply,
       },
