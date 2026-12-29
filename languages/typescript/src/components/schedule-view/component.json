@@ -3,12 +3,12 @@
   "class": "ScheduleView",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "A day, week, month, or agenda view of timed and all-day events. Clicking a slot or an event reports it; the arrows move the visible date. This is a schedule, not the date-picking calendar.",
+  "description": "A day, 3-day, week, month, or agenda view of timed, all-day, and recurring events. Clicking a slot or an event reports it; the arrows move the visible date. This is a schedule, not the date-picking calendar.",
   "platform": "any",
   "properties": {
     "view": {
       "type": "ScheduleViewMode",
-      "description": "The view.",
+      "description": "The view: day, 3day, week, month, or agenda.",
       "default": "week"
     },
     "date": {
@@ -18,23 +18,43 @@
     },
     "events": {
       "type": "ScheduleEvent[]",
-      "description": "The events.",
+      "description": "Timed, all-day, and recurring events. ISO date-only strings stay on that local calendar day.",
       "default": []
     },
     "hourStart": {
       "type": "number",
-      "description": "First hour shown in day and week views.",
+      "description": "First hour shown in day, 3-day, and week views.",
       "default": 8
     },
     "hourEnd": {
       "type": "number",
-      "description": "Last hour shown in day and week views.",
+      "description": "Last hour shown in day, 3-day, and week views (exclusive).",
       "default": 18
     },
     "firstDayOfWeek": {
       "type": "number",
-      "description": "The first day of week.",
+      "description": "First day of the week: 0 Sunday, 1 Monday.",
       "default": 0
+    },
+    "locale": {
+      "type": "string",
+      "description": "BCP 47 locale for dates, times, and default labels.",
+      "default": "en-US"
+    },
+    "showToolbar": {
+      "type": "boolean",
+      "description": "When false, the built-in toolbar is omitted so the app can draw its own.",
+      "default": true
+    },
+    "labels": {
+      "type": "Partial<ScheduleLabels>",
+      "description": "Overrides for toolbar and empty-state labels.",
+      "default": {}
+    },
+    "calendars": {
+      "type": "ScheduleCalendar[]",
+      "description": "Named calendars that can hide events and supply a default color.",
+      "default": []
     },
     "onSelectSlot": {
       "type": "Handler | null",
@@ -43,7 +63,7 @@
     },
     "onSelectEvent": {
       "type": "Handler | null",
-      "description": "Sent when an event is chosen: { sender, id }.",
+      "description": "Sent when an event is chosen: { sender, id, occurrenceStart, occurrenceEnd }.",
       "default": null
     },
     "onNavigate": {
@@ -62,7 +82,7 @@
   },
   "actions": {
     "setView": {
-      "description": "set view.",
+      "description": "Switch the visible view.",
       "payload": {
         "view": {
           "type": "ScheduleViewMode",
@@ -72,7 +92,7 @@
       }
     },
     "setDate": {
-      "description": "set date.",
+      "description": "Move the focused day.",
       "payload": {
         "date": {
           "type": "string",
@@ -82,7 +102,7 @@
       }
     },
     "setEvents": {
-      "description": "set events.",
+      "description": "Replace every event.",
       "payload": {
         "events": {
           "type": "ScheduleEvent[]",
@@ -91,17 +111,37 @@
         }
       }
     },
+    "setCalendars": {
+      "description": "Replace the calendar list used for visibility and default colors.",
+      "payload": {
+        "calendars": {
+          "type": "ScheduleCalendar[]",
+          "description": "The calendars.",
+          "required": true
+        }
+      }
+    },
+    "toggleCalendar": {
+      "description": "Show or hide one calendar.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
     "next": {
-      "description": "next."
+      "description": "Move forward by a day, 3 days, a week, or a month, depending on the view."
     },
     "prev": {
-      "description": "prev."
+      "description": "Move back by a day, 3 days, a week, or a month, depending on the view."
     },
     "today": {
-      "description": "today."
+      "description": "Focus today."
     },
     "uiEvent": {
-      "description": "From the ui: slots, events, arrows, and view buttons.",
+      "description": "From the ui: slots, events, arrows, view buttons, Today, and month overflow.",
       "payload": {
         "id": {
           "type": "string",
@@ -177,7 +217,8 @@
     }
   },
   "lifecycle": [
-    "start"
+    "start",
+    "update"
   ],
   "tags": [
     "ui",

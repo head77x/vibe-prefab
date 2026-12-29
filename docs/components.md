@@ -117,7 +117,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`rest-client`](components/rest-client.md) | A REST API client (Delphi's TRESTClient + TRESTRequest + TRESTResponse, its authenticators, and TRESTResponseDataSetAdapter). | key `rest-client` | any |
 | [`rich-text-editor`](components/rich-text-editor.md) | Types into a rich-text document that a document-tree holds: the caret, typing, Korean and other IME input, deleting, Enter, and inline marks (font, size, bold, italic, underline, strike, color, background). | key `rich-text-editor` | any |
 | [`rigidbody`](components/rigidbody.md) | Lets the physics world move the Thing (Unity's Rigidbody and Rigidbody2D): gravity, forces, collisions, and joints act on it, and it writes the result to the transform. | key `rigidbody` | any |
-| [`schedule-view`](components/schedule-view.md) | A day, week, month, or agenda view of timed and all-day events. | key `schedule-view` | any |
+| [`schedule-view`](components/schedule-view.md) | A day, 3-day, week, month, or agenda view of timed, all-day, and recurring events. | key `schedule-view` | any |
 | [`score-keeper`](components/score-keeper.md) | Keeps a score and best score, tells listeners onScore({ score, best }), and can load/save the best through storage. | Thing `director`, key `score` | any |
 | [`shape`](components/shape.md) | A vector shape (Delphi's TShape and TBevel; FireMonkey's TRectangle, TRoundRect, TEllipse, TCircle, TLine, TArc, TPie, TPath, and TText). | key `shape` | any |
 | [`shape-renderer`](components/shape-renderer.md) | Draws one shape at the Thing's Transform every update, through a renderer component (which one — three.js or another engine — is up to the program). | key `shape-renderer` | any |
