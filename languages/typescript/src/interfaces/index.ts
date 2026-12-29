@@ -2,6 +2,7 @@
 import type { InterfaceDefinition } from "../schema.js";
 import { audioInterface } from "./audio.js";
 import { databaseInterface } from "./database.js";
+import { emailInterface } from "./email.js";
 import { httpInterface } from "./http.js";
 import { inputInterface } from "./input.js";
 import { llmInterface } from "./llm.js";
@@ -15,6 +16,7 @@ import { uiInterface } from "./ui.js";
 export const interfaces = {
   audio: audioInterface,
   database: databaseInterface,
+  email: emailInterface,
   http: httpInterface,
   input: inputInterface,
   llm: llmInterface,

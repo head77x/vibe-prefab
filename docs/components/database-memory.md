@@ -6,10 +6,11 @@ A document database that keeps tables in memory. Implements database; for tests 
 
 ```ts
 import { DatabaseMemory } from "vibe-prefab/components/database-memory/index.js";
-use("database", DatabaseMemory, { /* properties */ })
+use("database", DatabaseMemory, { /* properties */ }) // on Thing "db"
 ```
 
 - platform: any · implements: database · lifecycle: start · tags: database, test
+- Expected at Thing `db`, key `database` by: `auth-otp`
 
 **Properties**
 

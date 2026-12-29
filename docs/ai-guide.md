@@ -17,7 +17,7 @@ So your job is to assemble, not to write: find the components that cover the nee
 - To **read** a value, send a request that carries a reply: `this.send(target, "getPose", { reply: this.replyTo("onPose") })`; the target answers by calling your `onPose(payload)`. Failures answer `{ error }`. `this.replyTo("onPose", context)` adds `context` (any value, such as which item you asked about) to the answer's payload, so `onPose({ ..., context })` knows what it answers.
 - **Events** are `Handler` properties (`onClick`, `onChange`…). Set one to `{ thing, component, action }` and the event's payload is sent to that action. Types: `Address`, `ResolvedAddress` (`{ thing, component }`, both set), `Reply`, and `Component` come from `vibe-prefab/framework/component.js`; `Handler` from `vibe-prefab/interfaces/ui.js`.
 - **Lifecycle**: `start()` once, `update(dt)` every tick, `destroy()` at the end. The Program calls them.
-- **Interfaces** (`ui`, `renderer`, `storage`, `database`, `input`, `audio`, `physics`, `http`, `llm`, `stage`) have interchangeable implementations. The host entry picks one per platform (`ui-dom` in the browser, `ui-memory` in tests); nothing else changes. See [interfaces.md](interfaces.md).
+- **Interfaces** (`ui`, `renderer`, `storage`, `database`, `email`, `input`, `audio`, `physics`, `http`, `llm`, `stage`) have interchangeable implementations. The host entry picks one per platform (`ui-dom` in the browser, `ui-memory` in tests); nothing else changes. See [interfaces.md](interfaces.md).
 
 ## Recipe: from an idea to a running app
 

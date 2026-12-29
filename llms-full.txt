@@ -21,7 +21,7 @@ So your job is to assemble, not to write: find the components that cover the nee
 - To **read** a value, send a request that carries a reply: `this.send(target, "getPose", { reply: this.replyTo("onPose") })`; the target answers by calling your `onPose(payload)`. Failures answer `{ error }`. `this.replyTo("onPose", context)` adds `context` (any value, such as which item you asked about) to the answer's payload, so `onPose({ ..., context })` knows what it answers.
 - **Events** are `Handler` properties (`onClick`, `onChange`…). Set one to `{ thing, component, action }` and the event's payload is sent to that action. Types: `Address`, `ResolvedAddress` (`{ thing, component }`, both set), `Reply`, and `Component` come from `vibe-prefab/framework/component.js`; `Handler` from `vibe-prefab/interfaces/ui.js`.
 - **Lifecycle**: `start()` once, `update(dt)` every tick, `destroy()` at the end. The Program calls them.
-- **Interfaces** (`ui`, `renderer`, `storage`, `database`, `input`, `audio`, `physics`, `http`, `llm`, `stage`) have interchangeable implementations. The host entry picks one per platform (`ui-dom` in the browser, `ui-memory` in tests); nothing else changes. See [interfaces.md](interfaces.md).
+- **Interfaces** (`ui`, `renderer`, `storage`, `database`, `email`, `input`, `audio`, `physics`, `http`, `llm`, `stage`) have interchangeable implementations. The host entry picks one per platform (`ui-dom` in the browser, `ui-memory` in tests); nothing else changes. See [interfaces.md](interfaces.md).
 
 ## Recipe: from an idea to a running app
 
@@ -179,7 +179,7 @@ Inside a component: `this.send`, `this.broadcast(action, payload)` (every compon
 # Vibe Prefab components
 
 
-151 components. Each line: name, what it does, where to put it (the Thing and key other components look for by default), and platform. Full details for each are in [components/<name>.md](components/); the interfaces are in [interfaces.md](interfaces.md). How to assemble them into an app: [ai-guide.md](ai-guide.md).
+154 components. Each line: name, what it does, where to put it (the Thing and key other components look for by default), and platform. Full details for each are in [components/<name>.md](components/); the interfaces are in [interfaces.md](interfaces.md). How to assemble them into an app: [ai-guide.md](ai-guide.md).
 
 Import any component as `vibe-prefab/components/<name>/index.js`.
 
@@ -195,6 +195,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`audio-reverb-zone`](components/audio-reverb-zone.md) | Makes the space around the Thing echo (Unity's AudioReverbZone): while the listener is within minDistance it hears the full reverb, fading out toward maxDistance. | key `audio-reverb-zone` | any |
 | [`audio-source`](components/audio-source.md) | Plays a sound from the Thing (Unity's AudioSource, with its filter components folded in as `filters`: AudioLowPassFilter, AudioHighPassFilter, AudioEchoFilter, AudioDistortionFilter, AudioReverbFilter). | key `audio-source` | any |
 | [`audio-webaudio`](components/audio-webaudio.md) | Plays sounds with the Web Audio API (implements audio). | Thing `audio`, key `audio` | any, implements audio |
+| [`auth-otp`](components/auth-otp.md) | Passwordless email one-time codes. | key `auth-otp` | any |
 | [`auth-session`](components/auth-session.md) | Password hashing, HMAC-SHA256 JWTs, and session checks for tenant and role permissions. | key `auth-session` | any |
 | [`avatar`](components/avatar.md) | A user or entity picture: the image when src is set, otherwise initials from the name, with an optional presence dot (online, busy, away, offline). | key `avatar` | any |
 | [`blink-on-damage`](components/blink-on-damage.md) | Blinks the Thing's shapes while it is invincible after damage. | key `blink-on-damage` | any |
@@ -216,8 +217,8 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`content-size-fitter`](components/content-size-fitter.md) | Sizes a control to its content (Unity's ContentSizeFitter): each direction either stays as it is ("unconstrained") or follows the content's preferred size (its text on one line and how far its child controls reach, as the ui measures it), clamped to min and max. | key `content-size-fitter` | any |
 | [`control`](components/control.md) | What every control has (Delphi's TControl, and FireMonkey's TControl): its parent control, position and size, alignment (VCL and FMX aligns), margins and anchors, rotation, scale, and opacity, visibility, enabled state, hint, and style overrides (Color, Font…). | key `control` | any |
 | [`data-link`](components/data-link.md) | Connects a control on the same Thing to a dataset (Delphi's TDataSource with a data-aware control: TDBEdit, TDBMemo, TDBText, TDBCheckBox, TDBComboBox, TDBRadioGroup, TDBImage, TDBGrid, TDBListBox, TDBNavigator; LiveBindings' TLinkControlToField). | key `data-link` | any |
-| [`database-dynamodb`](components/database-dynamodb.md) | A document database stored in Amazon DynamoDB. | key `database` | node, implements database |
-| [`database-memory`](components/database-memory.md) | A document database that keeps tables in memory. | key `database` | any, implements database |
+| [`database-dynamodb`](components/database-dynamodb.md) | A document database stored in Amazon DynamoDB. | Thing `db`, key `database` | node, implements database |
+| [`database-memory`](components/database-memory.md) | A document database that keeps tables in memory. | Thing `db`, key `database` | any, implements database |
 | [`dataset`](components/dataset.md) | Records in memory with a cursor (Delphi's TDataSet: TFDMemTable, TClientDataSet). | key `dataset` | any |
 | [`date-picker`](components/date-picker.md) | A field that picks a date, a time, or both (Delphi's TDateTimePicker; TDatePicker and TTimePicker from Windows 10 controls). | key `date-picker` | any |
 | [`destroy-on-hit`](components/destroy-on-hit.md) | Destroys its Thing when hit by one of the listed layers. | key `destroy-on-hit` | any |
@@ -227,6 +228,8 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`edit`](components/edit.md) | A one-line text field (Delphi's TEdit; TMaskEdit with mask; TLabeledEdit with label; TNumberBox and TSpinEdit with kind "number", min, max, step; TSearchBox with kind "search" and OnSubmit). | key `edit` | any |
 | [`effect`](components/effect.md) | Visual effects on the control of this Thing (FireMonkey's TShadowEffect, TGlowEffect, TInnerGlowEffect, TBlurEffect, TReflectionEffect, TBevelEffect, and the color effects TMonochromeEffect, TSepiaEffect, TInvertEffect, TContrastEffect, THueAdjustEffect…). | key `effect` | any |
 | [`effector`](components/effector.md) | Pushes bodies inside this Thing's trigger collider (Unity's AreaEffector2D, PointEffector2D, and BuoyancyEffector2D, and wind zones): "area" adds a steady force, "point" pushes away from (positive magnitude) or pulls toward (negative) the center, and "buoyancy" floats bodies up to surfaceLevel by the fluid's density. | key `effector` | any |
+| [`email-memory`](components/email-memory.md) | Email that records every sendMail in memory instead of delivering it. | Thing `mail`, key `email` | any, implements email |
+| [`email-ses`](components/email-ses.md) | Email sent through Amazon SES v2. | Thing `mail`, key `email` | node, implements email |
 | [`event-system`](components/event-system.md) | The page-wide half of pointer and keyboard events (Unity's EventSystem with its input module): it keeps the selected object, turns a press followed by movement past dragThreshold into beginDrag / drag / endDrag, finds the drop target, and sends submit (Enter), cancel (Escape), and move (arrow keys) to the selected object. | Thing `events`, key `event-system` | any |
 | [`event-trigger`](components/event-trigger.md) | Sends Handlers for the pointer, drag, selection, and keyboard events of a control (Unity's EventTrigger). | key `event-trigger` | any |
 | [`file-download`](components/file-download.md) | Hands a file to the browser as a Blob URL: save and downloadBytes download it (a link with the download attribute), open shows text in a new tab (an editor's Launch, Unity's Application.OpenURL for a page it made). | key `file-download` | any |
@@ -347,9 +350,9 @@ Find components for a need by its tag.
 - **animation:** `animation`, `animator`, `constraint`, `playable-director`, `spline`, `spline-animate`
 - **assets:** `asset-library`
 - **audio:** `audio-listener`, `audio-memory`, `audio-reverb-zone`, `audio-source`, `audio-webaudio`
-- **auth:** `auth-session`
+- **auth:** `auth-otp`, `auth-session`
 - **avatar:** `avatar`
-- **aws:** `database-dynamodb`, `http-lambda`, `storage-s3`
+- **aws:** `database-dynamodb`, `email-ses`, `http-lambda`, `storage-s3`
 - **background:** `starfield`
 - **browser:** `audio-webaudio`, `file-download`, `file-pick`, `print`, `stage-css3d`, `storage-indexeddb`, `storage-opfs`, `ui-dom`
 - **calendar:** `schedule-view`
@@ -372,6 +375,7 @@ Find components for a need by its tag.
 - **editor:** `document-tree`, `program-host`, `property-grid`
 - **effect:** `blink-on-damage`, `grow-and-fade`
 - **effects:** `effect`, `particle-system`
+- **email:** `auth-otp`, `email-memory`, `email-ses`
 - **events:** `event-system`, `event-trigger`, `physics-raycaster`
 - **file:** `docx-codec`, `file-download`, `file-pick`, `ole-doc-reader`, `ooxml-package`, `storage-fs`, `xml-codec`, `zip-codec`
 - **fmx:** `animation`, `device-camera`, `effect`, `location-sensor`, `media-player`, `motion-sensor`, `orientation-sensor`, `shape`, `viewport-3d`
@@ -394,10 +398,11 @@ Find components for a need by its tag.
 - **motion:** `sine-motion`, `transform`
 - **navigation:** `nav-agent`, `nav-link`, `nav-mesh`, `nav-obstacle`
 - **network:** `http-fetch`, `http-memory`, `http-server`, `rest-client`, `smtp`, `tcp-client`, `tcp-server`, `udp`, `web-socket`
-- **node:** `database-dynamodb`, `http-lambda`, `http-server`, `mcp-server`, `smtp`, `storage-fs`, `storage-s3`, `tcp-client`, `tcp-server`, `udp`
+- **node:** `database-dynamodb`, `email-ses`, `http-lambda`, `http-server`, `mcp-server`, `smtp`, `storage-fs`, `storage-s3`, `tcp-client`, `tcp-server`, `udp`
 - **notification:** `toast`
 - **office:** `docx-codec`, `ooxml-package`
 - **offline:** `offline-shell`
+- **otp:** `auth-otp`
 - **physics:** `character-controller`, `collider`, `effector`, `joint`, `physics-raycaster`, `physics-world`, `rigidbody`, `terrain`, `tilemap`, `velocity`, `wind-zone`
 - **pwa:** `offline-shell`
 - **random:** `random`
@@ -409,9 +414,10 @@ Find components for a need by its tag.
 - **schedule:** `schedule-view`
 - **score:** `bounty`, `score-keeper`
 - **search:** `text-search`
-- **security:** `auth-session`
+- **security:** `auth-otp`, `auth-session`
 - **sensor:** `location-sensor`, `motion-sensor`, `orientation-sensor`
 - **server:** `http-lambda`, `http-server`, `mcp-server`, `tcp-server`
+- **ses:** `email-ses`
 - **session:** `auth-session`
 - **smtp:** `smtp`
 - **spawn:** `spawn-on-death`, `spawner`
@@ -420,7 +426,7 @@ Find components for a need by its tag.
 - **storage:** `storage-fs`, `storage-indexeddb`, `storage-memory`, `storage-opfs`, `storage-s3`
 - **system:** `action-list`, `clipboard`, `find-dialog`, `image-list`, `message-dialog`, `paint-box`, `print`, `program-host`, `timer`
 - **tcp:** `tcp-client`, `tcp-server`
-- **test:** `audio-memory`, `database-memory`, `http-memory`, `input-scripted`, `llm-memory`, `renderer-memory`, `storage-memory`, `ui-memory`
+- **test:** `audio-memory`, `database-memory`, `email-memory`, `http-memory`, `input-scripted`, `llm-memory`, `renderer-memory`, `storage-memory`, `ui-memory`
 - **text:** `rich-text-editor`
 - **timeline:** `playable-director`
 - **toast:** `toast`
@@ -443,6 +449,7 @@ Interchangeable implementations: pick one per platform; they answer the same act
 
 - **audio:** `audio-memory`, `audio-webaudio`
 - **database:** `database-dynamodb`, `database-memory`
+- **email:** `email-memory`, `email-ses`
 - **http:** `http-fetch`, `http-memory`
 - **input:** `input-keyboard`, `input-scripted`
 - **llm:** `llm-memory`, `llm-openai`
@@ -490,6 +497,14 @@ A document store of named tables. Each table has a partition key and an optional
 - `query({ table: string; partition: string | number; sort?: string | number; sortTo?: string | number; sortOp?: DatabaseSortOp; limit?: number; startKey?: DatabaseKey; forward?: boolean; reply: Reply })` → `{ items, lastKey, error }` — Read items that share a partition key, optionally narrowed by the sort key.
 - `scan({ table: string; limit?: number; startKey?: DatabaseKey; reply: Reply })` → `{ items, lastKey, error }` — Read items of a table. Order is not part of the contract.
 - `batchWrite({ table: string; puts?: DatabaseItem[]; deletes?: DatabaseKey[]; reply?: Reply })` → `{ written, deleted, error }` — Put and delete several items of one table.
+
+## email
+
+Sends one email with sendMail. Failed requests answer with { error }.
+
+- Implementations: `email-memory`, `email-ses`
+
+- `sendMail({ to: string | string[]; subject: string; text: string; html?: string; from?: string; replyTo?: string; reply?: Reply })` → `{ messageId, error }` — Send one message. Answers the provider's message id. Named sendMail because send is the Component method that posts a message.
 
 ## http
 
@@ -971,6 +986,46 @@ use("audio", AudioWebaudio, { /* properties */ }) // on Thing "audio"
 - `setGroupVolume({ group: string; volume: number })` — set group volume.
 - `getSource({ id: string; reply?: Reply })` → `{ playing, time, gain, pan }` — Answer a source's state and mix.
 - `getStats({ reply?: Reply })` → `{ sources, playing, oneShots, reverb, running }` — Answer how many sources there are and play.
+## auth-otp
+
+Passwordless email one-time codes. requestCode emails a 6-digit code; verifyCode checks it. Only an HMAC-SHA256 of the code is stored in a database table keyed by the lowercase email. After a successful verify the app looks the email up and signs the user in, or creates the account.
+
+```ts
+import { AuthOtp } from "vibe-prefab/components/auth-otp/index.js";
+use("auth-otp", AuthOtp, { /* properties */ })
+```
+
+- platform: any · tags: auth, otp, email, security
+- **Sends to:** `database` → `db/database`, `email` → `mail/email`
+
+**Properties**
+
+- `secret: string = ""` — HMAC secret used to hash codes.
+- `table: string = "otp"` — Database table that holds challenges. Partition key is partitionKey.
+- `partitionKey: string = "email"` — Partition key of the challenge table.
+- `ttlSeconds: number = 600` — Seconds a code stays valid. Stored as ttl (Unix seconds) for DynamoDB TTL.
+- `cooldownSeconds: number = 30` — Seconds to wait before requestCode may send another code to the same email.
+- `maxAttempts: number = 5` — Wrong guesses allowed before the challenge is discarded.
+- `subject: string = "Your sign-in code"` — Subject of the email that carries the code.
+- `textTemplate: string = "Your sign-in code is {{code}}. It expires in {{minutes}}…` — Body of that email. {{code}} and {{minutes}} are replaced.
+
+**Addresses**
+
+- `database: Address = {thing:"db",component:"database"}` — The database that stores OTP challenges.
+- `email: Address = {thing:"mail",component:"email"}` — The email component that delivers the code.
+
+**Actions**
+
+- `requestCode({ email: string; reply?: Reply })` → `{ email, expiresAt }` — Create a code, store its hash, and email it. A second request inside the cooldown answers { error }.
+- `verifyCode({ email: string; code: string; reply?: Reply })` → `{ ok, email }` — Check a code. A match consumes the challenge; too many misses discard it.
+- `onRequestGot({ item?: DatabaseItem | null | undefined; error?: string | undefined; context: Pending })` — From database: the existing challenge, if any, before a new code is sent.
+- `onRequestPut({ error?: string | undefined; context: Pending })` — From database: the challenge was stored; send the email.
+- `onRequestSent({ error?: string | undefined; context: Pending })` — From email: the code was delivered, or the send failed and the challenge is removed.
+- `onVerifyGot({ item?: DatabaseItem | null | undefined; error?: string | undefined; context: Pending })` — From database: the stored challenge for a verify.
+- `onVerifyDone({ error?: string | undefined; context: Pending })` — From database: an expired challenge was removed.
+- `onVerifyConsumed({ error?: string | undefined; context: Pending })` — From database: a matching code was consumed.
+- `onVerifyLocked({ error?: string | undefined; context: Pending })` — From database: too many misses; the challenge is gone.
+- `onVerifyMiss({ error?: string | undefined; context: Pending })` — From database: a miss was counted.
 ## auth-session
 
 Password hashing, HMAC-SHA256 JWTs, and session checks for tenant and role permissions. Uses Web Crypto, so the same component runs in the browser and in Node.
@@ -1661,10 +1716,11 @@ A document database stored in Amazon DynamoDB. Implements database. Requests are
 
 ```ts
 import { DatabaseDynamodb } from "vibe-prefab/components/database-dynamodb/index.js";
-use("database", DatabaseDynamodb, { /* properties */ })
+use("database", DatabaseDynamodb, { /* properties */ }) // on Thing "db"
 ```
 
 - platform: node · implements: database · tags: database, aws, dynamodb, node
+- Expected at Thing `db`, key `database` by: `auth-otp`
 
 **Properties**
 
@@ -1690,10 +1746,11 @@ A document database that keeps tables in memory. Implements database; for tests 
 
 ```ts
 import { DatabaseMemory } from "vibe-prefab/components/database-memory/index.js";
-use("database", DatabaseMemory, { /* properties */ })
+use("database", DatabaseMemory, { /* properties */ }) // on Thing "db"
 ```
 
 - platform: any · implements: database · lifecycle: start · tags: database, test
+- Expected at Thing `db`, key `database` by: `auth-otp`
 
 **Properties**
 
@@ -1998,6 +2055,51 @@ use("effector", Effector, { /* properties */ })
 **Actions**
 
 - `setProps({ kind?: "area" | "point" | "buoyancy" | undefined; force?: Vec3 | undefined; magnitude?: number | undefined; surfaceLevel?: number | undefined; density?: number | undefined; drag?: number | undefined })` — Change the effector (any of kind, force, magnitude, surfaceLevel, density, drag).
+## email-memory
+
+Email that records every sendMail in memory instead of delivering it. Implements email; for tests, local development, and demo mode. list answers the recorded messages so a test can read an OTP.
+
+```ts
+import { EmailMemory } from "vibe-prefab/components/email-memory/index.js";
+use("email", EmailMemory, { /* properties */ }) // on Thing "mail"
+```
+
+- platform: any · implements: email · tags: email, test
+- Expected at Thing `mail`, key `email` by: `auth-otp`
+
+**Properties**
+
+- `from: string = "noreply@example.com"` — Default sender when a send omits from.
+
+**Actions**
+
+- `sendMail({ to: string | string[]; subject: string; text: string; html?: string | undefined; from?: string | undefined; replyTo?: string | undefined; reply?: Reply })` → `{ messageId }` — Record one message and answer its id.
+- `list({ reply?: Reply })` → `{ messages }` — The messages recorded so far, oldest first.
+- `clear({ reply?: Reply })` → `{ cleared }` — Drop every recorded message.
+## email-ses
+
+Email sent through Amazon SES v2. Implements email. Requests are signed with AWS Signature Version 4 and sent with fetch, so tests can point endpoint at a local mock. The sender identity must already be verified in SES.
+
+```ts
+import { EmailSes } from "vibe-prefab/components/email-ses/index.js";
+use("email", EmailSes, { /* properties */ }) // on Thing "mail"
+```
+
+- platform: node · implements: email · tags: email, aws, ses, node
+- Expected at Thing `mail`, key `email` by: `auth-otp`
+
+**Properties**
+
+- `from: string = ""` — Default sender when a send omits from. Must be a verified SES identity.
+- `region: string = "us-east-1"` — AWS region of the SES endpoint.
+- `endpoint: string = ""` — Empty uses the regional SES endpoint. Set this to a local mock in tests.
+- `accessKeyId: string = ""` — The access key id.
+- `secretAccessKey: string = ""` — The secret access key.
+- `sessionToken: string = ""` — The session token.
+
+**Actions**
+
+- `sendMail({ to: string | string[]; subject: string; text: string; html?: string | undefined; from?: string | undefined; replyTo?: string | undefined; reply?: Reply })` → `{ messageId }` — Send one message through SES.
 ## event-system
 
 The page-wide half of pointer and keyboard events (Unity's EventSystem with its input module): it keeps the selected object, turns a press followed by movement past dragThreshold into beginDrag / drag / endDrag, finds the drop target, and sends submit (Enter), cancel (Escape), and move (arrow keys) to the selected object. event-trigger components report presses and releases to it and hear back through onSystemEvent. Element listeners run before page listeners, so a press reaches it before the page's pointerdown.

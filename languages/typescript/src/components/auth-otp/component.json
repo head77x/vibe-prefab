@@ -1,0 +1,248 @@
+{
+  "name": "auth-otp",
+  "class": "AuthOtp",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Passwordless email one-time codes. requestCode emails a 6-digit code; verifyCode checks it. Only an HMAC-SHA256 of the code is stored in a database table keyed by the lowercase email. After a successful verify the app looks the email up and signs the user in, or creates the account.",
+  "platform": "any",
+  "properties": {
+    "secret": {
+      "type": "string",
+      "description": "HMAC secret used to hash codes.",
+      "default": ""
+    },
+    "table": {
+      "type": "string",
+      "description": "Database table that holds challenges. Partition key is partitionKey.",
+      "default": "otp"
+    },
+    "partitionKey": {
+      "type": "string",
+      "description": "Partition key of the challenge table.",
+      "default": "email"
+    },
+    "ttlSeconds": {
+      "type": "number",
+      "description": "Seconds a code stays valid. Stored as ttl (Unix seconds) for DynamoDB TTL.",
+      "default": 600
+    },
+    "cooldownSeconds": {
+      "type": "number",
+      "description": "Seconds to wait before requestCode may send another code to the same email.",
+      "default": 30
+    },
+    "maxAttempts": {
+      "type": "number",
+      "description": "Wrong guesses allowed before the challenge is discarded.",
+      "default": 5
+    },
+    "subject": {
+      "type": "string",
+      "description": "Subject of the email that carries the code.",
+      "default": "Your sign-in code"
+    },
+    "textTemplate": {
+      "type": "string",
+      "description": "Body of that email. {{code}} and {{minutes}} are replaced.",
+      "default": "Your sign-in code is {{code}}. It expires in {{minutes}} minutes."
+    },
+    "database": {
+      "type": "Address",
+      "description": "The database that stores OTP challenges.",
+      "default": {
+        "thing": "db",
+        "component": "database"
+      }
+    },
+    "email": {
+      "type": "Address",
+      "description": "The email component that delivers the code.",
+      "default": {
+        "thing": "mail",
+        "component": "email"
+      }
+    }
+  },
+  "actions": {
+    "requestCode": {
+      "description": "Create a code, store its hash, and email it. A second request inside the cooldown answers { error }.",
+      "payload": {
+        "email": {
+          "type": "string",
+          "description": "The email.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "email": {
+          "type": "string",
+          "description": "The normalized address the code was sent to."
+        },
+        "expiresAt": {
+          "type": "number",
+          "description": "When the code stops working, as Unix milliseconds."
+        }
+      }
+    },
+    "verifyCode": {
+      "description": "Check a code. A match consumes the challenge; too many misses discard it.",
+      "payload": {
+        "email": {
+          "type": "string",
+          "description": "The email.",
+          "required": true
+        },
+        "code": {
+          "type": "string",
+          "description": "The code.",
+          "required": true
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "ok": {
+          "type": "boolean",
+          "description": "True when the code matched and was consumed."
+        },
+        "email": {
+          "type": "string",
+          "description": "The normalized address, when the code matched."
+        }
+      }
+    },
+    "onRequestGot": {
+      "description": "From database: the existing challenge, if any, before a new code is sent.",
+      "payload": {
+        "item": {
+          "type": "DatabaseItem | null | undefined",
+          "description": "The item."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "Pending",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "onRequestPut": {
+      "description": "From database: the challenge was stored; send the email.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "Pending",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "onRequestSent": {
+      "description": "From email: the code was delivered, or the send failed and the challenge is removed.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "Pending",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "onVerifyGot": {
+      "description": "From database: the stored challenge for a verify.",
+      "payload": {
+        "item": {
+          "type": "DatabaseItem | null | undefined",
+          "description": "The item."
+        },
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "Pending",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "onVerifyDone": {
+      "description": "From database: an expired challenge was removed.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "Pending",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "onVerifyConsumed": {
+      "description": "From database: a matching code was consumed.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "Pending",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "onVerifyLocked": {
+      "description": "From database: too many misses; the challenge is gone.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "Pending",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    },
+    "onVerifyMiss": {
+      "description": "From database: a miss was counted.",
+      "payload": {
+        "error": {
+          "type": "string | undefined",
+          "description": "The error."
+        },
+        "context": {
+          "type": "Pending",
+          "description": "The context.",
+          "required": true
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "auth",
+    "otp",
+    "email",
+    "security"
+  ]
+}
