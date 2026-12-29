@@ -988,7 +988,7 @@ use("audio", AudioWebaudio, { /* properties */ }) // on Thing "audio"
 - `getStats({ reply?: Reply })` → `{ sources, playing, oneShots, reverb, running }` — Answer how many sources there are and play.
 ## auth-otp
 
-Passwordless email one-time codes. requestCode emails a 6-digit code; verifyCode checks it. Only an HMAC-SHA256 of the code is stored in a database table keyed by the lowercase email. After a successful verify the app looks the email up and signs the user in, or creates the account.
+Passwordless email one-time codes. requestCode emails a 6-digit code; verifyCode checks it. Only an HMAC-SHA256 of the code is stored. The default table is keyed by the lowercase email; set partitionKey, sortKey, keyPrefix, and sortValue to keep challenges in a PK/SK single table. After a successful verify the app looks the email up and signs the user in, or creates the account.
 
 ```ts
 import { AuthOtp } from "vibe-prefab/components/auth-otp/index.js";
@@ -1003,11 +1003,15 @@ use("auth-otp", AuthOtp, { /* properties */ })
 - `secret: string = ""` — HMAC secret used to hash codes.
 - `table: string = "otp"` — Database table that holds challenges. Partition key is partitionKey.
 - `partitionKey: string = "email"` — Partition key of the challenge table.
+- `sortKey: string = ""` — Sort key when the table has one (single-table DynamoDB). Empty means a partition-key-only table.
+- `keyPrefix: string = ""` — Prefix written in front of the email as the partition value, such as OTP#. Empty stores the email itself.
+- `sortValue: string = ""` — Sort-key value when sortKey is set. Empty uses the email.
 - `ttlSeconds: number = 600` — Seconds a code stays valid. Stored as ttl (Unix seconds) for DynamoDB TTL.
 - `cooldownSeconds: number = 30` — Seconds to wait before requestCode may send another code to the same email.
 - `maxAttempts: number = 5` — Wrong guesses allowed before the challenge is discarded.
-- `subject: string = "Your sign-in code"` — Subject of the email that carries the code.
+- `subject: string = "Your sign-in code"` — Subject of the email that carries the code. {{code}} and {{minutes}} are replaced.
 - `textTemplate: string = "Your sign-in code is {{code}}. It expires in {{minutes}}…` — Body of that email. {{code}} and {{minutes}} are replaced.
+- `htmlTemplate: string = ""` — Optional HTML body. {{code}} and {{minutes}} are replaced. Empty sends text only.
 
 **Addresses**
 
@@ -1981,6 +1985,8 @@ use("edit", Edit, { /* properties */ })
 - `step: number | null = null` — The step.
 - `label: string = ""` — A caption shown with the field (TLabeledEdit).
 - `labelPosition: "above" | "left" = "above"` — The label position.
+- `autocomplete: string = ""` — HTML autocomplete token, such as email or one-time-code. Empty leaves the browser default.
+- `inputMode: string = ""` — HTML inputmode, such as numeric. Empty leaves the browser default.
 
 **Addresses**
 
@@ -1998,8 +2004,8 @@ use("edit", Edit, { /* properties */ })
 - `getText({ reply?: Reply })` → `{ text }` — Answer the text (reading Text).
 - `clear()` — clear.
 - `setFocus()` — Give the field keyboard focus (SetFocus).
-- `setProps({ placeholder?: string | undefined; kind?: "number" | "text" | "password" | "search" | "email" | "url" | "tel" | undefined; readOnly?: boolean | undefined; maxLength?: number | undefined; mask?: string | undefined; min?: number | null | undefined; max?: number | null | undefined; step?: number | null | undefined; label?: string | undefined })` — Change how the field looks and behaves: any of placeholder, kind, readOnly, maxLength, mask, min, max, step, label.
-- `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined })` — From the ui: typing and keys.
+- `setProps({ placeholder?: string | undefined; kind?: "number" | "text" | "password" | "search" | "email" | "url" | "tel" | undefined; readOnly?: boolean | undefined; maxLength?: number | undefined; mask?: string | undefined; min?: number | null | undefined; max?: number | null | undefined; step?: number | null | undefined; label?: string | undefined; autocomplete?: string | undefined; inputMode?: string | undefined })` — Change how the field looks and behaves: any of placeholder, kind, readOnly, maxLength, mask, min, max, step, label, autocomplete, inputMode.
+- `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; inputType?: string | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined })` — From the ui: typing and keys.
 ## effect
 
 Visual effects on the control of this Thing (FireMonkey's TShadowEffect, TGlowEffect, TInnerGlowEffect, TBlurEffect, TReflectionEffect, TBevelEffect, and the color effects TMonochromeEffect, TSepiaEffect, TInvertEffect, TContrastEffect, THueAdjustEffect…). In FMX each effect is a child object; here one component holds the list, so several effects combine.
@@ -2090,7 +2096,7 @@ use("email", EmailSes, { /* properties */ }) // on Thing "mail"
 
 **Properties**
 
-- `from: string = ""` — Default sender when a send omits from. Must be a verified SES identity.
+- `from: string = ""` — Default sender when a send omits from. A bare address or Name <email>. Must be a verified SES identity.
 - `region: string = "us-east-1"` — AWS region of the SES endpoint.
 - `endpoint: string = ""` — Empty uses the regional SES endpoint. Set this to a local mock in tests.
 - `accessKeyId: string = ""` — The access key id.

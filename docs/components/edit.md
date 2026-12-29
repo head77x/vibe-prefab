@@ -25,6 +25,8 @@ use("edit", Edit, { /* properties */ })
 - `step: number | null = null` — The step.
 - `label: string = ""` — A caption shown with the field (TLabeledEdit).
 - `labelPosition: "above" | "left" = "above"` — The label position.
+- `autocomplete: string = ""` — HTML autocomplete token, such as email or one-time-code. Empty leaves the browser default.
+- `inputMode: string = ""` — HTML inputmode, such as numeric. Empty leaves the browser default.
 
 **Addresses**
 
@@ -42,7 +44,7 @@ use("edit", Edit, { /* properties */ })
 - `getText({ reply?: Reply })` → `{ text }` — Answer the text (reading Text).
 - `clear()` — clear.
 - `setFocus()` — Give the field keyboard focus (SetFocus).
-- `setProps({ placeholder?: string | undefined; kind?: "number" | "text" | "password" | "search" | "email" | "url" | "tel" | undefined; readOnly?: boolean | undefined; maxLength?: number | undefined; mask?: string | undefined; min?: number | null | undefined; max?: number | null | undefined; step?: number | null | undefined; label?: string | undefined })` — Change how the field looks and behaves: any of placeholder, kind, readOnly, maxLength, mask, min, max, step, label.
-- `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined })` — From the ui: typing and keys.
+- `setProps({ placeholder?: string | undefined; kind?: "number" | "text" | "password" | "search" | "email" | "url" | "tel" | undefined; readOnly?: boolean | undefined; maxLength?: number | undefined; mask?: string | undefined; min?: number | null | undefined; max?: number | null | undefined; step?: number | null | undefined; label?: string | undefined; autocomplete?: string | undefined; inputMode?: string | undefined })` — Change how the field looks and behaves: any of placeholder, kind, readOnly, maxLength, mask, min, max, step, label, autocomplete, inputMode.
+- `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; inputType?: string | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined })` — From the ui: typing and keys.
 
 See also: [all components](../components.md) · [interfaces](../interfaces.md) · [how to build an app](../ai-guide.md) · Notation: `prop: type = default`; `action({ field: type; optional?: type })`; `→ { … }` is what an action answers through a reply call (failures answer `{ error }`). `Address` properties name the components this one sends to (**Sends to** lists their defaults). `Handler` properties are events: set one to `{ thing, component, action }`.

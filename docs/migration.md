@@ -46,7 +46,9 @@ The default ui-dom theme is a SaaS look (`--vp-*` tokens, `@layer vp-base`). `--
 | [`email`](interfaces.md) | Send one message (`sendMail`). |
 | [`email-memory`](components/email-memory.md) | Records sent mail in memory for tests and local development. |
 | [`email-ses`](components/email-ses.md) | Amazon SES v2 over fetch and SigV4. |
-| [`auth-otp`](components/auth-otp.md) | Email a 6-digit code and verify it; the app then signs in or signs up. |
+| [`auth-otp`](components/auth-otp.md) | Email a 6-digit code and verify it; the app then signs in or signs up. Optional `sortKey`, `keyPrefix`, `sortValue`, and `htmlTemplate` keep challenges in a PK/SK table and send HTML mail. `subject` also replaces `{{code}}` and `{{minutes}}`. |
+| `email` `from` | A sender may be `Name <email>`. `email-ses` keeps that form in SES `FromEmailAddress`. |
+| `edit.autocomplete` / `edit.inputMode` | Drawn as the input's `autocomplete` and `inputmode` attributes. |
 | [`avatar`](components/avatar.md) | Picture or initials, with a presence indicator. |
 | [`toast`](components/toast.md) | Transient notification stack. |
 | [`modal`](components/modal.md) | Overlay dialog or slide-over drawer that hosts child controls. |

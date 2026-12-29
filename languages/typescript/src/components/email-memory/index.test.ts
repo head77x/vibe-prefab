@@ -21,8 +21,12 @@ test("email-memory: list returns recorded messages and clear drops them", async 
   assert.equal(messages[0]?.text, "Your code is 123456");
   assert.equal(messages[0]?.html, "<b>123456</b>");
   assert.equal(messages[0]?.from, "noreply@example.com");
+  await t.request(MAIL, "sendMail", { to: "ada@example.com", subject: "Named", text: "Hi", from: "Wok.AI <Help@Example.COM>", reply: t.replyTo("named") });
+  await t.request(MAIL, "list", { reply: t.replyTo("listed2") });
+  const named = (t.payloads("listed2")[0]?.messages as { from: string }[]).at(-1);
+  assert.equal(named?.from, "Wok.AI <help@example.com>");
   await t.request(MAIL, "clear", { reply: t.replyTo("cleared") });
-  assert.equal(t.payloads("cleared")[0]?.cleared, 1);
+  assert.equal(t.payloads("cleared")[0]?.cleared, 2);
   await t.request(MAIL, "list", { reply: t.replyTo("empty") });
   assert.deepEqual(t.payloads("empty")[0]?.messages, []);
   assert.deepEqual(t.errors, []);
