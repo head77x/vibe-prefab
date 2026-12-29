@@ -294,7 +294,7 @@ Import any component as `vibe-prefab/components/<name>/index.js`.
 | [`rest-client`](components/rest-client.md) | A REST API client (Delphi's TRESTClient + TRESTRequest + TRESTResponse, its authenticators, and TRESTResponseDataSetAdapter). | key `rest-client` | any |
 | [`rich-text-editor`](components/rich-text-editor.md) | Types into a rich-text document that a document-tree holds: the caret, typing, Korean and other IME input, deleting, Enter, and inline marks (font, size, bold, italic, underline, strike, color, background). | key `rich-text-editor` | any |
 | [`rigidbody`](components/rigidbody.md) | Lets the physics world move the Thing (Unity's Rigidbody and Rigidbody2D): gravity, forces, collisions, and joints act on it, and it writes the result to the transform. | key `rigidbody` | any |
-| [`schedule-view`](components/schedule-view.md) | A day, week, month, or agenda view of timed and all-day events. | key `schedule-view` | any |
+| [`schedule-view`](components/schedule-view.md) | A day, 3-day, week, month, or agenda view of timed, all-day, and recurring events. | key `schedule-view` | any |
 | [`score-keeper`](components/score-keeper.md) | Keeps a score and best score, tells listeners onScore({ score, best }), and can load/save the best through storage. | Thing `director`, key `score` | any |
 | [`shape`](components/shape.md) | A vector shape (Delphi's TShape and TBevel; FireMonkey's TRectangle, TRoundRect, TEllipse, TCircle, TLine, TArc, TPie, TPath, and TText). | key `shape` | any |
 | [`shape-renderer`](components/shape-renderer.md) | Draws one shape at the Thing's Transform every update, through a renderer component (which one — three.js or another engine — is up to the program). | key `shape-renderer` | any |
@@ -4045,24 +4045,28 @@ use("rigidbody", Rigidbody, { /* properties */ })
 - `getVelocity({ reply?: Reply })` → `{ velocity, angularVelocity, position }` — Answer the velocity (velocity, angularVelocity).
 ## schedule-view
 
-A day, week, month, or agenda view of timed and all-day events. Clicking a slot or an event reports it; the arrows move the visible date. This is a schedule, not the date-picking calendar.
+A day, 3-day, week, month, or agenda view of timed, all-day, and recurring events. Clicking a slot or an event reports it; the arrows move the visible date. This is a schedule, not the date-picking calendar.
 
 ```ts
 import { ScheduleView } from "vibe-prefab/components/schedule-view/index.js";
 use("schedule-view", ScheduleView, { /* properties */ })
 ```
 
-- platform: any · lifecycle: start · tags: ui, control, calendar, schedule, collaboration
+- platform: any · lifecycle: start, update · tags: ui, control, calendar, schedule, collaboration
 - **Sends to:** `ui` → `ui/ui`
 
 **Properties**
 
-- `view: ScheduleViewMode = "week"` — The view.
+- `view: ScheduleViewMode = "week"` — The view: day, 3day, week, month, or agenda.
 - `date: string = ""` — The focused day, ISO date. Empty means today.
-- `events: ScheduleEvent[] = []` — The events.
-- `hourStart: number = 8` — First hour shown in day and week views.
-- `hourEnd: number = 18` — Last hour shown in day and week views.
-- `firstDayOfWeek: number = 0` — The first day of week.
+- `events: ScheduleEvent[] = []` — Timed, all-day, and recurring events. ISO date-only strings stay on that local calendar day.
+- `hourStart: number = 8` — First hour shown in day, 3-day, and week views.
+- `hourEnd: number = 18` — Last hour shown in day, 3-day, and week views (exclusive).
+- `firstDayOfWeek: number = 0` — First day of the week: 0 Sunday, 1 Monday.
+- `locale: string = "en-US"` — BCP 47 locale for dates, times, and default labels.
+- `showToolbar: boolean = true` — When false, the built-in toolbar is omitted so the app can draw its own.
+- `labels: Partial<ScheduleLabels> = {}` — Overrides for toolbar and empty-state labels.
+- `calendars: ScheduleCalendar[] = []` — Named calendars that can hide events and supply a default color.
 
 **Addresses**
 
@@ -4071,18 +4075,20 @@ use("schedule-view", ScheduleView, { /* properties */ })
 **Events** (set to `{ thing, component, action }`; the event payload is sent to that action)
 
 - `onSelectSlot` — Sent when a time slot is chosen: { sender, start, end, allDay }.
-- `onSelectEvent` — Sent when an event is chosen: { sender, id }.
+- `onSelectEvent` — Sent when an event is chosen: { sender, id, occurrenceStart, occurrenceEnd }.
 - `onNavigate` — Sent when the visible date or view changes: { sender, date, view }.
 
 **Actions**
 
-- `setView({ view: ScheduleViewMode })` — set view.
-- `setDate({ date: string })` — set date.
-- `setEvents({ events: ScheduleEvent[] })` — set events.
-- `next()` — next.
-- `prev()` — prev.
-- `today()` — today.
-- `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; inputType?: string | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined })` — From the ui: slots, events, arrows, and view buttons.
+- `setView({ view: ScheduleViewMode })` — Switch the visible view.
+- `setDate({ date: string })` — Move the focused day.
+- `setEvents({ events: ScheduleEvent[] })` — Replace every event.
+- `setCalendars({ calendars: ScheduleCalendar[] })` — Replace the calendar list used for visibility and default colors.
+- `toggleCalendar({ id: string })` — Show or hide one calendar.
+- `next()` — Move forward by a day, 3 days, a week, or a month, depending on the view.
+- `prev()` — Move back by a day, 3 days, a week, or a month, depending on the view.
+- `today()` — Focus today.
+- `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; inputType?: string | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined })` — From the ui: slots, events, arrows, view buttons, Today, and month overflow.
 ## score-keeper
 
 Keeps a score and best score, tells listeners onScore({ score, best }), and can load/save the best through storage.

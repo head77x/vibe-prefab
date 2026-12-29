@@ -242,18 +242,86 @@ export const DEFAULT_THEME = `
 :where(.pc-kanban-column li){padding:10px;border-radius:var(--vp-radius-sm);background:var(--vp-surface);box-shadow:var(--vp-shadow-sm);cursor:pointer}
 :where(.pc-kanban-column li[aria-selected="true"]){box-shadow:0 0 0 2px var(--vp-accent),var(--vp-shadow-sm)}
 :where(.pc-kanban-tags,.pc-kanban-assignee){font-size:12px;color:var(--vp-text-muted)}
-:where(.pc-schedule){display:flex;flex-direction:column;overflow:auto;background:var(--vp-surface);border-radius:var(--vp-radius);box-shadow:inset 0 0 0 1px var(--vp-border)}
-:where(.pc-schedule-grid){display:grid;overflow:auto;min-height:0}
-:where(.pc-schedule-hour){border-top:1px solid var(--vp-border);min-height:40px;padding:2px 6px;font-size:12px;color:var(--vp-text-muted)}
-:where(.pc-schedule-month){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--vp-border)}
-:where(.pc-schedule-agenda){margin:0;padding:8px 12px;list-style:none}
-:where(.pc-schedule-agenda li){padding:8px 0;border-bottom:1px solid var(--vp-border)}
+:where(.pc-schedule){--pc-schedule-today:#1a73e8;--pc-schedule-now:#ea4335;--pc-schedule-cols:7;display:flex;flex-direction:column;min-height:0;overflow:hidden;background:var(--vp-surface);border-radius:var(--vp-radius);box-shadow:inset 0 0 0 1px var(--vp-border);color:var(--vp-text)}
+:where(.pc-schedule-toolbar){display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;min-height:52px;box-shadow:inset 0 -1px 0 var(--vp-border);background:var(--vp-surface)}
+:where(.pc-schedule-toolbar button){min-height:36px;min-width:36px;padding:0 12px;border:0;border-radius:18px;background:transparent;color:var(--vp-text);font:inherit;cursor:pointer}
+:where(.pc-schedule-toolbar button:hover){background:var(--vp-hover)}
+:where(.pc-schedule-nav){font-size:22px;line-height:1;color:var(--vp-text-muted)}
+:where(.pc-schedule-today){box-shadow:inset 0 0 0 1px var(--vp-border);font-weight:600}
+:where(.pc-schedule-title){margin:0;flex:1;min-width:8em;font-size:18px;font-weight:600}
+:where(.pc-schedule-views){display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:20px;background:var(--vp-surface-muted)}
+:where(.pc-schedule-views button){min-height:36px;padding:0 12px;border-radius:16px;color:var(--vp-text-muted);font-weight:600}
+:where(.pc-schedule-views button[aria-pressed="true"]){background:var(--vp-surface);color:var(--pc-schedule-today);box-shadow:var(--vp-shadow-sm)}
+:where(.pc-schedule-timegrid,.pc-schedule-month){display:flex;flex-direction:column;min-height:0;flex:1}
+:where(.pc-schedule-head,.pc-schedule-allday){display:grid;grid-template-columns:56px repeat(var(--pc-schedule-cols),minmax(0,1fr));background:var(--vp-surface)}
+:where(.pc-schedule-head){position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 var(--vp-border)}
+:where(.pc-schedule-gutter){display:flex;align-items:flex-start;justify-content:flex-end;padding:6px 8px 0 0;color:var(--vp-text-muted);font-size:11px}
+:where(.pc-schedule-head-day){display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px}
+:where(.pc-schedule-dow){font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--vp-text-muted)}
+:where(.pc-schedule-head-day[data-today] .pc-schedule-dow){color:var(--pc-schedule-today)}
+:where(.pc-schedule-dom){display:inline-flex;align-items:center;justify-content:center;align-self:center;width:28px;min-width:28px;height:28px;border-radius:50%;font-size:16px;font-weight:600}
+:where(.pc-schedule-dom[data-today],.pc-schedule-head-day[data-today] .pc-schedule-dom){background:var(--pc-schedule-today);color:#fff}
+:where(.pc-schedule-allday){min-height:36px;box-shadow:inset 0 -1px 0 var(--vp-border)}
+:where(.pc-schedule-allday-col){display:flex;flex-direction:column;gap:2px;padding:4px;border-left:1px solid var(--vp-border);min-height:36px}
+:where(.pc-schedule-scroll){overflow:auto;min-height:0;flex:1}
+:where(.pc-schedule-body){display:grid;grid-template-columns:56px minmax(0,1fr);min-height:100%}
+:where(.pc-schedule-hours){display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;padding:0}
+:where(.pc-schedule-hour-label){box-sizing:border-box;height:48px;padding:0 8px 0 0;text-align:right;font-size:11px;line-height:1;color:var(--vp-text-muted);transform:translateY(-6px)}
+:where(.pc-schedule-cols){display:grid;grid-template-columns:repeat(var(--pc-schedule-cols),minmax(0,1fr));min-width:0}
+:where(.pc-schedule-col){position:relative;border-left:1px solid var(--vp-border);min-height:calc(48px * 10)}
+:where(.pc-schedule-slots){display:flex;flex-direction:column}
+:where(.pc-schedule-slot){display:block;width:100%;height:24px;padding:0;border:0;border-top:1px solid var(--vp-border);background:transparent;cursor:pointer}
+:where(.pc-schedule-slot:nth-child(odd)){border-top-color:transparent}
+:where(.pc-schedule-slot:hover){background:var(--vp-hover)}
+:where(.pc-schedule-events){position:absolute;inset:0;pointer-events:none}
+:where(.pc-schedule-event,.pc-schedule-allday-event,.pc-schedule-pill,.pc-schedule-card){pointer-events:auto;display:flex;flex-direction:column;align-items:flex-start;gap:1px;overflow:hidden;border:0;border-left:3px solid var(--pc-event,var(--pc-schedule-today));border-radius:4px;background:color-mix(in srgb,var(--pc-event,var(--pc-schedule-today)) 18%,var(--vp-surface));color:var(--vp-text);text-align:left;cursor:pointer;font:inherit}
+:where(.pc-schedule-event){position:absolute;padding:2px 6px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc-event,var(--pc-schedule-today)) 35%,transparent)}
+:where(.pc-schedule-event-title){font-size:12px;font-weight:600;line-height:1.3}
+:where(.pc-schedule-event-time,.pc-schedule-event-location){font-size:11px;color:var(--vp-text-muted)}
+:where(.pc-schedule-now){position:absolute;left:0;right:0;z-index:3;height:0;border-top:2px solid var(--pc-schedule-now);pointer-events:none}
+:where(.pc-schedule-now::before){content:"";position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--pc-schedule-now)}
+:where(.pc-schedule-weekdays,.pc-schedule-cells){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+:where(.pc-schedule-weekday){padding:8px 4px;text-align:center;color:var(--vp-text-muted);font-size:12px;font-weight:600}
+:where(.pc-schedule-cells){flex:1;gap:1px;background:var(--vp-border);min-height:0}
+:where(.pc-schedule-cell){display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:96px;padding:4px;background:var(--vp-surface);cursor:pointer}
+:where(.pc-schedule-cell .pc-schedule-dom){align-self:flex-start}
+:where(.pc-schedule-cell[data-other]){background:var(--vp-surface-muted);color:var(--vp-text-muted)}
+:where(.pc-schedule-cell[data-other] .pc-schedule-dom){color:var(--vp-text-muted);font-weight:500}
+:where(.pc-schedule-cell[data-selected]){background:var(--vp-select)}
+:where(.pc-schedule-pills){display:flex;flex-direction:column;gap:2px;min-width:0}
+:where(.pc-schedule-pill,.pc-schedule-allday-event){padding:1px 6px;min-height:20px}
+:where(.pc-schedule-more){align-self:flex-start;border:0;background:none;padding:0 4px;color:var(--vp-text-muted);font:inherit;font-size:12px;cursor:pointer}
+:where(.pc-schedule-dots){display:none;justify-content:center;gap:3px;min-height:8px}
+:where(.pc-schedule-dot){width:6px;height:6px;border-radius:50%;background:var(--pc-event,var(--pc-schedule-today))}
+:where(.pc-schedule-daylist){display:none;flex-direction:column;gap:8px;padding:8px 12px 12px;border-top:1px solid var(--vp-border)}
+:where(.pc-schedule-agenda){margin:0;padding:8px 12px 16px;list-style:none;overflow:auto}
+:where(.pc-schedule-agenda-day){display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--vp-border)}
+:where(.pc-schedule-agenda-badge){display:flex;flex-direction:column;align-items:center;gap:2px}
+:where(.pc-schedule-agenda-day[data-today] .pc-schedule-dow){color:var(--pc-schedule-today)}
+:where(.pc-schedule-agenda-day[data-today] .pc-schedule-dom){background:var(--pc-schedule-today);color:#fff}
+:where(.pc-schedule-agenda-events){margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+:where(.pc-schedule-card){width:100%;padding:8px 10px}
+:where(.pc-schedule-event-badge){font-size:11px;font-weight:600;color:var(--pc-schedule-today)}
+:where(.pc-schedule-empty){margin:24px 12px;color:var(--vp-text-muted);text-align:center}
 @media (max-width:767px){
   :where(.pc-kanban-column){flex-basis:min(260px,80vw)}
   :where(.pc-dialog-box){min-width:0;width:min(520px,94vw)}
   :where(.pc-tabs-header){gap:0}
   :where(.pc-menu){overflow-x:auto}
-  :where(.pc-schedule-month){font-size:12px}
+  :where(.pc-schedule-title){font-size:16px}
+  :where(.pc-schedule-cell){min-height:48px;align-items:center;padding:4px 2px}
+  :where(.pc-schedule-pills){display:none}
+  :where(.pc-schedule-dots){display:flex}
+  :where(.pc-schedule-daylist){display:flex}
+  :where(.pc-schedule-views){width:100%;justify-content:stretch}
+  :where(.pc-schedule-views button){flex:1;padding:0 6px}
 }
+:where(:root[data-vp-breakpoint="sm"] .pc-schedule-title){font-size:16px}
+:where(:root[data-vp-breakpoint="sm"] .pc-schedule-cell){min-height:48px;align-items:center;padding:4px 2px}
+:where(:root[data-vp-breakpoint="sm"] .pc-schedule-pills){display:none}
+:where(:root[data-vp-breakpoint="sm"] .pc-schedule-dots){display:flex}
+:where(:root[data-vp-breakpoint="sm"] .pc-schedule-daylist){display:flex}
+:where(:root[data-vp-breakpoint="sm"] .pc-schedule-views){width:100%;justify-content:stretch}
+:where(:root[data-vp-breakpoint="sm"] .pc-schedule-views button){flex:1;padding:0 6px}
 }
 `;
