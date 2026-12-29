@@ -46,7 +46,7 @@ export const DEFAULT_THEME = `
   --vp-shadow-lg:0 16px 48px rgba(0,0,0,.5);color-scheme:dark
 }
 :where(body){background:var(--vp-bg);color:var(--vp-text)}
-:where([data-ui-id]){box-sizing:border-box;color:var(--vp-text);font:inherit;max-width:100%}
+:where([data-ui-id]){box-sizing:border-box;color:var(--vp-text);font:inherit}
 :where([data-ui-id] :focus-visible){outline:2px solid var(--vp-focus);outline-offset:2px}
 :where([data-ui-id] input[type="checkbox"],[data-ui-id] input[type="radio"],[data-ui-id] input[type="range"]){accent-color:var(--vp-accent)}
 :where(.pc-form){background:var(--vp-surface);border-radius:var(--vp-radius);box-shadow:var(--vp-shadow-md);overflow:hidden}
