@@ -97,3 +97,10 @@ test("audio-stream: a page without worklets answers an error; opening again stop
   assert.equal((processors[1] as Processor).process([], [[new Float32Array(1)]]), true);
   t.payloads("open").forEach((p) => (p.port as MessagePort).close());
 });
+
+test("audio-stream: the worklet can come from a file, for pages that forbid blob: scripts", async () => {
+  const { t, log } = setup({ workletURL: "sound/worklet.js" });
+  await t.request(S, "open", { reply: t.replyTo("opened") });
+  assert.deepEqual([log, t.payloads("opened")[0]?.error], [["sound"], undefined]);
+  (t.payloads("opened")[0]?.port as MessagePort).close();
+});

@@ -32,6 +32,7 @@ Nothing that worked in v0.4.0 breaks. Answers to failed requests carry one more 
 - **`storage-opfs` writes in place.** Appending no longer copies the file for every piece, and it works in Safari before 26 too. Nothing to change in the app.
 - **The user's own files:** `file-pick` pickFiles (several files, or a folder) → `asset-library` importFiles. It checks them against the manifest like a download, and keepUnlisted keeps files the manifest does not list.
 - **Managing what is saved:** `asset-library` saved lists every copy, verify finds damaged ones, and blobs answers copies as Blobs for code that reads files itself (a decoder, a Worker). `retries` asks again after a lost connection.
+- **Pages inside another page** (a sandboxed frame, a strict content policy): `file-download` deliver hands files to the host where the page may not start downloads, and `audio-stream` workletURL loads its worklet from a file instead of a blob: URL.
 
 ---
 

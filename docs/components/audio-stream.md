@@ -18,6 +18,7 @@ use("audio-stream", AudioStream, { /* properties */ })
 - `volume: number = 1` — Output volume, 0 to 1.
 - `reportFrames: number = 512` — Frames between two reports to the sender.
 - `maxFrames: number = 48000` — Most frames kept waiting; older ones are dropped, so a page that was asleep does not play stale sound.
+- `workletURL: string = ""` — Address of a file with STREAM_WORKLET_SOURCE (worklet.ts), for pages whose policy forbids scripts from blob: URLs; "" makes a blob: URL.
 - `createContext: ((options: { sampleRate?: number; latencyHint: string }) => StreamContext) | null = null` — Makes the audio context; null uses the browser's AudioContext.
 - `createNode: ((context: StreamContext, name: string, options: Record<string, unknown>) => WorkletNodeLike) | null = null` — Makes the worklet node; null uses the browser's AudioWorkletNode. Tests pass a fake.
 

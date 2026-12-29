@@ -36,6 +36,11 @@
       "description": "Sent when the output starts or stops running: { sender, running }.",
       "default": null
     },
+    "workletURL": {
+      "type": "string",
+      "description": "Address of a file with STREAM_WORKLET_SOURCE (worklet.ts), for pages whose policy forbids scripts from blob: URLs; \"\" makes a blob: URL.",
+      "default": ""
+    },
     "createContext": {
       "type": "((options: { sampleRate?: number; latencyHint: string }) => StreamContext) | null",
       "description": "Makes the audio context; null uses the browser's AudioContext.",

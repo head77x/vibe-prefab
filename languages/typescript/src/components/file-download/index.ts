@@ -6,11 +6,14 @@ import { Component, type Reply } from "../../framework/component.js";
  * Hands a file to the browser as a Blob URL: save and downloadBytes download it (a link with the download
  * attribute), open shows text in a new tab (an editor's Launch, Unity's Application.OpenURL for a page it made).
  * downloadBytes keeps the bytes binary, so a .docx is not corrupted by a text charset. Works from file:// pages.
+ * A page inside another one is often not allowed to start downloads; deliver then hands the file to its host.
  * @tags file, browser
  */
 export class FileDownload extends Component {
   /** The page; null means globalThis.document. */
   document: Document | null = null;
+  /** Hands a finished file to the user in the host's own way; it rejects when the file was not taken. null uses a link with the download attribute. */
+  deliver: ((name: string, file: Blob) => Promise<unknown>) | null = null;
 
   /**
    * Download text as a file. The text is UTF-8.
@@ -62,17 +65,26 @@ export class FileDownload extends Component {
   }
 
   #download(name: string, blob: Blob, reply: Reply | undefined): void {
+    const saved = name.replace(/[\\/:*?"<>|]+/g, "-");
+    if (this.deliver) {
+      return this.defer(
+        this.deliver(saved, blob).then(
+          () => this.reply(reply, { saved, bytes: blob.size }),
+          (failure: unknown) => this.reply(reply, { error: (failure as { message?: string } | null)?.message ?? String(failure) }),
+        ),
+      );
+    }
     const doc = this.document ?? globalThis.document;
     const url = URL.createObjectURL(blob);
     const link = doc.createElement("a");
     link.href = url;
-    link.download = name.replace(/[\\/:*?"<>|]+/g, "-");
+    link.download = saved;
     link.style.display = "none";
     doc.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.reply(reply, { saved: link.download, bytes: blob.size });
+    this.reply(reply, { saved, bytes: blob.size });
   }
 }
 

@@ -3,12 +3,17 @@
   "class": "FileDownload",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "Hands a file to the browser as a Blob URL: save and downloadBytes download it (a link with the download attribute), open shows text in a new tab (an editor's Launch, Unity's Application.OpenURL for a page it made). downloadBytes keeps the bytes binary, so a .docx is not corrupted by a text charset. Works from file:// pages.",
+  "description": "Hands a file to the browser as a Blob URL: save and downloadBytes download it (a link with the download attribute), open shows text in a new tab (an editor's Launch, Unity's Application.OpenURL for a page it made). downloadBytes keeps the bytes binary, so a .docx is not corrupted by a text charset. Works from file:// pages. A page inside another one is often not allowed to start downloads; deliver then hands the file to its host.",
   "platform": "any",
   "properties": {
     "document": {
       "type": "Document | null",
       "description": "The page; null means globalThis.document.",
+      "default": null
+    },
+    "deliver": {
+      "type": "((name: string, file: Blob) => Promise<unknown>) | null",
+      "description": "Hands a finished file to the user in the host's own way; it rejects when the file was not taken. null uses a link with the download attribute.",
       "default": null
     }
   },

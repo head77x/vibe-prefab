@@ -55,6 +55,21 @@ test("downloads bytes as a binary file, including base64 and an ArrayBuffer", as
   }
 });
 
+test("hands files to the host where the page may not download, and says when it takes none", async () => {
+  const taken: [string, string][] = [];
+  let takes = true;
+  const deliver = async (name: string, file: Blob) => {
+    if (!takes) throw { code: "declined", message: "The viewer said no." };
+    taken.push([name, await file.text()]);
+  };
+  const t = createTestProgram([{ id: "d", components: [{ key: "download", type: FileDownload, props: { deliver } }] }]);
+  await t.request({ thing: "d", component: "download" }, "save", { name: "a:b.txt", text: "log", type: "text/plain", reply: t.replyTo("saved") });
+  takes = false;
+  await t.request({ thing: "d", component: "download" }, "save", { name: "c.txt", text: "log", reply: t.replyTo("saved") });
+  assert.deepEqual(taken, [["a-b.txt", "log"]]);
+  assert.deepEqual(t.payloads("saved"), [{ saved: "a-b.txt", bytes: 3 }, { error: "The viewer said no." }]);
+});
+
 test("opens text as a page in a new tab, and says when the browser blocks it", async () => {
   const opened: string[] = [];
   let allow = true;

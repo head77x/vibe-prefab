@@ -42,6 +42,8 @@ export class AudioStream extends Component {
   maxFrames = 48000;
   /** Sent when the output starts or stops running: { sender, running }. */
   onRunning: Handler | null = null;
+  /** Address of a file with STREAM_WORKLET_SOURCE (worklet.ts), for pages whose policy forbids scripts from blob: URLs; "" makes a blob: URL. */
+  workletURL = "";
   /** Makes the audio context; null uses the browser's AudioContext. */
   createContext: ((options: { sampleRate?: number; latencyHint: string }) => StreamContext) | null = null;
   /** Makes the worklet node; null uses the browser's AudioWorkletNode. Tests pass a fake. */
@@ -107,7 +109,7 @@ export class AudioStream extends Component {
         throw new Error("This page cannot play streams (AudioWorklet needs a page served over https or from this computer).");
       }
       this.#ctx = ctx;
-      const url = URL.createObjectURL(new Blob([STREAM_WORKLET_SOURCE], { type: "text/javascript" }));
+      const url = this.workletURL || URL.createObjectURL(new Blob([STREAM_WORKLET_SOURCE], { type: "text/javascript" }));
       try {
         await ctx.audioWorklet.addModule(url);
       } catch (failure) {
@@ -115,7 +117,7 @@ export class AudioStream extends Component {
         void ctx.close().catch(() => undefined);
         throw failure;
       } finally {
-        URL.revokeObjectURL(url);
+        if (!this.workletURL) URL.revokeObjectURL(url);
       }
       if (this.#ctx !== ctx) throw new Error("closed while opening");
       this.#gain = ctx.createGain();
