@@ -49,3 +49,21 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run gallery:smoke:web
       - run: npm run scene:smoke:web
+
+  browser-io:
+    name: Files, input and sound in the browser (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run io:smoke:web -- ${{ matrix.browser }}

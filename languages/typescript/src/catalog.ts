@@ -19,6 +19,8 @@ import { AudioReverbZone } from "./components/audio-reverb-zone/index.js";
 import audioReverbZoneManifest from "./components/audio-reverb-zone/component.json" with { type: "json" };
 import { AudioSource } from "./components/audio-source/index.js";
 import audioSourceManifest from "./components/audio-source/component.json" with { type: "json" };
+import { AudioStream } from "./components/audio-stream/index.js";
+import audioStreamManifest from "./components/audio-stream/component.json" with { type: "json" };
 import { AudioWebaudio } from "./components/audio-webaudio/index.js";
 import audioWebaudioManifest from "./components/audio-webaudio/component.json" with { type: "json" };
 import { AuthSession } from "./components/auth-session/index.js";
@@ -123,6 +125,8 @@ import { Image } from "./components/image/index.js";
 import imageManifest from "./components/image/component.json" with { type: "json" };
 import { ImageList } from "./components/image-list/index.js";
 import imageListManifest from "./components/image-list/component.json" with { type: "json" };
+import { InputCapture } from "./components/input-capture/index.js";
+import inputCaptureManifest from "./components/input-capture/component.json" with { type: "json" };
 import { InputKeyboard } from "./components/input-keyboard/index.js";
 import inputKeyboardManifest from "./components/input-keyboard/component.json" with { type: "json" };
 import { InputMover } from "./components/input-mover/index.js";
@@ -321,6 +325,7 @@ export const catalog: Record<string, CatalogEntry> = {
   "audio-memory": { manifest: audioMemoryManifest as ComponentManifest, type: AudioMemory },
   "audio-reverb-zone": { manifest: audioReverbZoneManifest as ComponentManifest, type: AudioReverbZone },
   "audio-source": { manifest: audioSourceManifest as ComponentManifest, type: AudioSource },
+  "audio-stream": { manifest: audioStreamManifest as ComponentManifest, type: AudioStream },
   "audio-webaudio": { manifest: audioWebaudioManifest as ComponentManifest, type: AudioWebaudio },
   "auth-session": { manifest: authSessionManifest as ComponentManifest, type: AuthSession },
   "avatar": { manifest: avatarManifest as ComponentManifest, type: Avatar },
@@ -373,6 +378,7 @@ export const catalog: Record<string, CatalogEntry> = {
   "http-server": { manifest: httpServerManifest as ComponentManifest, type: HttpServer },
   "image": { manifest: imageManifest as ComponentManifest, type: Image },
   "image-list": { manifest: imageListManifest as ComponentManifest, type: ImageList },
+  "input-capture": { manifest: inputCaptureManifest as ComponentManifest, type: InputCapture },
   "input-keyboard": { manifest: inputKeyboardManifest as ComponentManifest, type: InputKeyboard },
   "input-mover": { manifest: inputMoverManifest as ComponentManifest, type: InputMover },
   "input-scripted": { manifest: inputScriptedManifest as ComponentManifest, type: InputScripted },

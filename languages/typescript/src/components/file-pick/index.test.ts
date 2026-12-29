@@ -31,3 +31,16 @@ test("read answers text; cancelling and oversize files answer accordingly", asyn
   await t.request(P, "read", { file: new File(["1234567"], "big.txt"), reply: t.replyTo("big") });
   assert.match(String(t.payloads("big")[0]?.error), /larger than/);
 });
+
+test("pickFiles answers several files unread, and a folder's files that match", async () => {
+  const big = new File(["1234567"], "pak0.pk3");
+  const inFolder = (name: string, path: string) => Object.defineProperty(new File(["x"], name), "webkitRelativePath", { value: path });
+  const { t, input } = setup(big, { maxBytes: 6 });
+  await t.request(P, "pickFiles", { accept: ".pk3", reply: t.replyTo("files") });
+  assert.deepEqual([input.accept, (input as unknown as HTMLInputElement).multiple], [".pk3", true]);
+  assert.deepEqual(t.payloads("files")[0], { files: [{ name: "pak0.pk3", path: "pak0.pk3", type: "", size: 7, file: big }] });
+  input.files = [inFolder("PAK0.PK3", "game/etmain/PAK0.PK3"), inFolder("readme.txt", "game/readme.txt")];
+  await t.request(P, "pickFiles", { accept: ".pk3", folder: true, reply: t.replyTo("folder") });
+  assert.equal((input as unknown as HTMLInputElement).webkitdirectory, true);
+  assert.deepEqual((t.payloads("folder")[0]?.files as { path: string }[]).map((f) => f.path), ["game/etmain/PAK0.PK3"]);
+});

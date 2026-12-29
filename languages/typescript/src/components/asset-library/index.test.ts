@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { resolveObjectURL } from "node:buffer";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { Component, type Reply } from "../../framework/component.js";
+import { Component, type ComponentClass, type Reply } from "../../framework/component.js";
 import { createTestProgram, PROBE } from "../../framework/testing.js";
 import { HttpMemory } from "../http-memory/index.js";
 import { StorageMemory } from "../storage-memory/index.js";
@@ -90,7 +90,6 @@ test("asset-library: a manifest that is not JSON", async () => {
 });
 
 // ---- download ----
-
 
 const fileBytes = (n: number, seed: number) => Uint8Array.from({ length: n }, (_, i) => (i * 7 + seed) & 255);
 const sha = (b: Uint8Array) => `sha256-${createHash("sha256").update(b).digest("hex")}`;
@@ -187,7 +186,7 @@ test("asset-library: a second download skips what is saved and unchanged", async
 test("asset-library: a cancelled download resumes where it stopped", async () => {
   // onProgress cancels; the cancel lands while the next piece is in flight, so each run saves two pieces.
   const { ask, stored, requests } = downloadSetup({ onProgress: { thing: "game", component: "assets", action: "cancel" } });
-  assert.deepEqual(await ask("download", { ids: ["levels/pak 1"] }), { downloaded: [], skipped: [], error: "cancelled" });
+  assert.deepEqual(await ask("download", { ids: ["levels/pak 1"] }), { downloaded: [], skipped: [], error: "cancelled", reason: "cancelled" });
   assert.deepEqual((await ask("downloads", { ids: ["levels/pak 1"] })).assets, [{ id: "levels/pak 1", size: 23, stored: 16, complete: false }]);
   const fetched = await requests();
   assert.deepEqual(await ask("download", { ids: ["levels/pak 1"] }), { downloaded: ["levels/pak 1"], skipped: [] });
@@ -297,4 +296,125 @@ test("asset-library: without a network, the manifest saved by the last download 
   await t.request({ thing: "offline", component: "assets" }, "resolve", { refs: ["asset:map"], reply: t.replyTo("urls") });
   assert.deepEqual(t.payloads("onReady")[0], { sender: "offline", version: "7", count: 2, stored: true });
   assert.deepEqual(await blobBytes((t.payloads("urls")[0]?.urls as Record<string, string>)["asset:map"]), [...MAP]);
+});
+
+// ---- The user's own files, and what is saved ----
+
+const noise = (n: number, seed = 1) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + seed * 17 + (i >> 5)) & 255);
+const named = (name: string, bytes: Uint8Array) => ({ name, file: new Blob([bytes as Uint8Array<ArrayBuffer>]) });
+
+const pak = noise(10_000);
+const PAKS: AssetManifest = { version: "1", baseURL: "https://data.example.test/etc/", assets: [{ id: "pak0.pk3", url: "v1/pak0.pk3", size: pak.length, hash: sha(pak) }] };
+
+function importSetup(props: Record<string, unknown> = {}, storage: Record<string, unknown> = {}, type: ComponentClass = StorageMemory) {
+  const t = createTestProgram([
+    {
+      id: "game",
+      components: [
+        { key: "http", type: HttpMemory, props: { routes: [] } },
+        { key: "storage", type, props: storage },
+        { key: "assets", type: AssetLibrary, props: { manifest: PAKS, storage: { component: "storage" }, chunkSize: 4096, onProgress: PROBE, ...props } },
+      ],
+    },
+  ]);
+  const ask = async (action: string, payload: Record<string, unknown> = {}, component = "assets") => {
+    const n = t.payloads("answer").length;
+    await t.request({ thing: "game", component }, action, { ...payload, reply: t.replyTo("answer") });
+    return t.payloads("answer")[n] as Record<string, unknown>;
+  };
+  return { t, ask };
+}
+
+test("asset-library: importFiles saves the user's own copy of a listed asset, whatever the case of its name", async () => {
+  const { t, ask } = importSetup();
+  const none = { imported: [], skipped: [], unlisted: [], rejected: [] };
+  assert.deepEqual(await ask("importFiles", { files: [named("PAK0.PK3", pak), named("notes.txt", noise(5))] }), { ...none, imported: ["pak0.pk3"], unlisted: ["notes.txt"] });
+  assert.deepEqual(t.payloads("onProgress").map((p) => [p.id, p.loaded, p.total, p.done, p.need]), [["pak0.pk3", 4096, 10_000, 4096, 10_000], ["pak0.pk3", 8192, 10_000, 8192, 10_000], ["pak0.pk3", 10_000, 10_000, 10_000, 10_000]]);
+  assert.deepEqual(await ask("saved"), { assets: [{ id: "pak0.pk3", size: 10_000, hash: sha(pak), complete: true, listed: true, imported: false }] });
+  assert.deepEqual(await ask("importFiles", { files: [named("pak0.pk3", pak)] }), { ...none, skipped: ["pak0.pk3"] });
+  assert.deepEqual(await ask("download"), { downloaded: [], skipped: ["pak0.pk3"] }, "an imported copy is not downloaded again");
+  const { blobs, missing } = (await ask("blobs", { ids: ["pak0.pk3", "pak9.pk3"] })) as { blobs: Record<string, Blob>; missing: string[] };
+  assert.deepEqual([sha(new Uint8Array(await (blobs["pak0.pk3"] as Blob).arrayBuffer())), missing], [sha(pak), ["pak9.pk3"]]);
+  assert.deepEqual(t.errors, []);
+});
+
+test("asset-library: a file that differs from the manifest is rejected and does not replace a good copy", async () => {
+  const { ask } = importSetup();
+  await ask("importFiles", { files: [named("pak0.pk3", pak)] });
+  const bad = pak.slice();
+  bad[5000] = (bad[5000] as number) ^ 1;
+  const answer = await ask("importFiles", { files: [named("pak0.pk3", bad), named("pak0.pk3", pak.subarray(0, 9000))] });
+  assert.deepEqual((answer.rejected as { id: string; reason: string }[]).map((r) => [r.id, r.reason]), [["pak0.pk3", "damaged"], ["pak0.pk3", "damaged"]]);
+  assert.equal(((await ask("saved")).assets as { complete: boolean }[])[0]?.complete, true);
+});
+
+test("asset-library: keepUnlisted saves other files too; they work without a manifest and are not stale", async () => {
+  const { ask } = importSetup({ manifest: null });
+  const map = noise(5000, 3);
+  assert.deepEqual((await ask("importFiles", { files: [named("maps/My map ü.pk3", map)], keepUnlisted: true })).imported, ["My map ü.pk3"]);
+  assert.deepEqual(await ask("saved"), { assets: [{ id: "My map ü.pk3", size: 5000, hash: sha(map), complete: true, listed: false, imported: true }] });
+  await ask("load", { manifest: PAKS });
+  assert.deepEqual(await ask("removeDownloads"), { removed: 0 });
+  assert.deepEqual(Object.keys((await ask("blobs")).blobs as object), ["My map ü.pk3"]);
+  assert.deepEqual(await ask("removeDownloads", { ids: ["My map ü.pk3"] }), { removed: 1 });
+});
+
+test("asset-library: verify removes a copy that was damaged on disk", async () => {
+  const { ask } = importSetup();
+  await ask("importFiles", { files: [named("pak0.pk3", pak), named("extra.pk3", noise(50))], keepUnlisted: true });
+  assert.deepEqual(await ask("verify"), { intact: ["extra.pk3", "pak0.pk3"], damaged: [] });
+  await ask("writeBytes", { key: assetStorageKey("pak0.pk3"), bytes: noise(10_000, 9) }, "storage");
+  assert.deepEqual(await ask("verify"), { intact: ["extra.pk3"], damaged: ["pak0.pk3"] });
+  assert.deepEqual(((await ask("saved")).assets as { id: string }[]).map((a) => a.id), ["extra.pk3"]);
+});
+
+/** A store with room for `room` bytes that does not know it in advance. */
+class SmallStorage extends StorageMemory {
+  room = 6000;
+  #used = 0;
+  override writeBytes(payload: Parameters<StorageMemory["writeBytes"]>[0]): void {
+    if (this.#used + payload.bytes.length > this.room) return this.reply(payload.reply, { error: "The quota has been exceeded.", full: true });
+    this.#used += payload.bytes.length;
+    super.writeBytes(payload);
+  }
+}
+
+test("asset-library: an import that runs out of room says so and leaves nothing half done", async () => {
+  const { ask } = importSetup({}, {}, SmallStorage);
+  const answer = await ask("importFiles", { files: [named("pak0.pk3", pak)] });
+  assert.deepEqual([answer.reason, answer.imported], ["space", []]);
+  assert.deepEqual(await ask("saved"), { assets: [] });
+});
+
+/** A store whose persist waits for a person who does not answer, as in Firefox. */
+class AskingStorage extends StorageMemory {
+  asked = 0;
+  override persist(): void {
+    this.asked++;
+  }
+}
+
+test("asset-library: a browser's open question about keeping data does not hold an import up", async () => {
+  const { ask } = importSetup({}, {}, AskingStorage);
+  assert.deepEqual((await ask("importFiles", { files: [named("pak0.pk3", pak)] })).imported, ["pak0.pk3"]);
+});
+
+/** An http component that fails a number of times before it answers. */
+class FlakyHttp extends Component {
+  failures = 2;
+  request({ reply }: { reply?: Reply }): void {
+    if (this.failures-- > 0) return this.reply(reply, this.failures % 2 ? { error: "connection lost" } : { status: 503 });
+    this.reply(reply, { status: 200, headers: {}, bytes: pak });
+  }
+}
+
+test("asset-library: retries asks again after a lost connection, and reasons say why a download stopped", async () => {
+  const run = async (props: Record<string, unknown>, failures: number) => {
+    const t = createTestProgram([{ id: "game", components: [{ key: "http", type: FlakyHttp, props: { failures } }, { key: "storage", type: StorageMemory }, { key: "assets", type: AssetLibrary, props: { manifest: PAKS, storage: { component: "storage" }, retryDelay: 1, ...props } }] }]);
+    await t.request(ASSETS, "download", { reply: t.replyTo("done") });
+    return t.payloads("done")[0];
+  };
+  assert.deepEqual(await run({ retries: 2 }, 2), { downloaded: ["pak0.pk3"], skipped: [] });
+  assert.equal((await run({}, 2))?.reason, "network");
+  assert.equal((await run({}, 1))?.reason, "server");
 });

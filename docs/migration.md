@@ -20,9 +20,9 @@ The component pages in [components/](components/) always describe the current ve
 
 ---
 
-## v0.4.0 → v0.5.0: serverless backends and collaboration controls
+## v0.4.0 → v0.5.0: Serverless backends, collaboration controls, large files, captured input, and streamed sound
 
-Nothing that worked in v0.4.0 breaks. New interfaces and components.
+Nothing that worked in v0.4.0 breaks. Answers to failed requests carry one more field: `full: true` from storage components when there is no room left, and `reason` from `asset-library` downloads (`cancelled`, `space`, `network`, `server`, `damaged`, `storage`). Show your message by those fields instead of matching the error text.
 
 | New | What it does |
 |---|---|
@@ -37,6 +37,13 @@ Nothing that worked in v0.4.0 breaks. New interfaces and components.
 | [`modal`](components/modal.md) | Overlay dialog or slide-over drawer that hosts child controls. |
 | [`kanban-board`](components/kanban-board.md) | Columns and cards, with add, move, reorder, and select. |
 | [`schedule-view`](components/schedule-view.md) | Day, week, month, and agenda views of timed and all-day events. |
+| [`input-capture`](components/input-capture.md) | Raw keys, typed text, and mouse movement under pointer lock, for games that take the page over. |
+| [`audio-stream`](components/audio-stream.md) | Plays samples the program makes as it goes; a MessagePort takes them, also from a Worker. |
+
+- **`storage-opfs` writes in place.** Appending no longer copies the file for every piece, and it works in Safari before 26 too. Nothing to change in the app.
+- **The user's own files:** `file-pick` pickFiles (several files, or a folder) → `asset-library` importFiles. It checks them against the manifest like a download, and keepUnlisted keeps files the manifest does not list.
+- **Managing what is saved:** `asset-library` saved lists every copy, verify finds damaged ones, and blobs answers copies as Blobs for code that reads files itself (a decoder, a Worker). `retries` asks again after a lost connection.
+- **Pages inside another page** (a sandboxed frame, a strict content policy): `file-download` deliver hands files to the host where the page may not start downloads, and `audio-stream` workletURL loads its worklet from a file instead of a blob: URL.
 
 ---
 

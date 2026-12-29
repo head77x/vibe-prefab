@@ -13,7 +13,8 @@ import type { InterfaceDefinition } from "../schema.js";
  * many more bytes the store can take, and persist asks that what it holds is not cleared to free space.
  *
  * Every answer goes to the request's Reply. When something goes wrong (an invalid key,
- * a missing entry for readBytes or blob, an I/O error), the answer carries `error: string` instead of the result.
+ * a missing entry for readBytes or blob, an I/O error), the answer carries `error: string` instead of the result,
+ * and `full: true` beside it when a write failed because there is no room left.
  */
 
 export type StorageEntry = { key: string; text: string };
@@ -47,6 +48,16 @@ export async function browserSpace(manager: BrowserStorageManager | null): Promi
 /** persist for browser stores: ask the browser to keep the site's data under storage pressure. */
 export async function browserPersist(manager: BrowserStorageManager | null): Promise<{ persisted: boolean }> {
   return { persisted: manager?.persist ? await manager.persist() : false };
+}
+
+/**
+ * The answer to a request that failed: { error }, and full: true when it failed because there is no room left
+ * (the site's quota, or the disk), so a program can tell its user to free space instead of trying again.
+ */
+export function storageFailure(failure: unknown): { error: string; full?: true } {
+  const { name, code, message } = (failure ?? {}) as { name?: unknown; code?: unknown; message?: unknown };
+  const error = typeof message === "string" && message ? message : typeof name === "string" && name !== "Error" ? name : String(failure);
+  return name === "QuotaExceededError" || code === "ENOSPC" || code === "EDQUOT" ? { error, full: true } : { error };
 }
 
 export const utf8Encoder = new TextEncoder();
@@ -86,6 +97,7 @@ export function storageKeyError(key: unknown): string | undefined {
 
 const reply = { type: "Reply", description: "Where to send the answer." };
 const error = { type: "string", description: "Set instead of the result when the request failed." };
+const full = { type: "boolean", description: "True beside error when there is no room left." };
 
 export const storageInterface: InterfaceDefinition = {
   name: "storage",
@@ -109,7 +121,7 @@ export const storageInterface: InterfaceDefinition = {
         text: { type: "string", description: "Text to store.", required: true },
         reply,
       },
-      replies: { key: { type: "string", description: "The written key." }, error },
+      replies: { key: { type: "string", description: "The written key." }, error, full },
     },
     remove: {
       description: "Remove one entry. Removing a missing key is not an error.",
@@ -124,7 +136,7 @@ export const storageInterface: InterfaceDefinition = {
         append: { type: "boolean", description: "Add to the end instead of replacing.", default: false },
         reply,
       },
-      replies: { key: { type: "string", description: "The written key." }, size: { type: "number", description: "The entry's size in bytes after the write." }, error },
+      replies: { key: { type: "string", description: "The written key." }, size: { type: "number", description: "The entry's size in bytes after the write." }, error, full },
     },
     readBytes: {
       description: "Read a range of an entry's bytes. A range past the end is cut short. A missing entry answers { error }.",
@@ -156,7 +168,7 @@ export const storageInterface: InterfaceDefinition = {
       replies: { available: { type: "number | null", description: "Bytes it can still take, or null." }, persisted: { type: "boolean", description: "Kept under storage pressure." }, error },
     },
     persist: {
-      description: "Ask that the store's data is kept under storage pressure (navigator.storage.persist in browsers). The browser may say no.",
+      description: "Ask that the store's data is kept under storage pressure (navigator.storage.persist in browsers). The browser may say no, or ask the user first, so the answer may take long or never come.",
       payload: { reply },
       replies: { persisted: { type: "boolean", description: "Whether the data is now kept." }, error },
     },

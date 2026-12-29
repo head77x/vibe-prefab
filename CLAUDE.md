@@ -106,6 +106,9 @@
 - **Node 전용 Component**(`platform: node`, 예: tcp-server)는 브라우저 앱에 넣지 않는다. 앱이 그런 Component를 쓸 때는 Node 쪽 Things를 별도 파일(예: 갤러리의 `node-things.ts`)로 나눠 브라우저 번들에 섞이지 않게 한다.
 - **물리**는 `physics` 인터페이스 뒤에 둔다(`physics-world`). 콜라이더·리지드바디·조인트는 월드에 메시지로 등록하고, 월드는 고정 시간 간격으로 계산해 `onBodyState`·`onContact`로 알린다. 충돌 이벤트는 Unity 이름(onCollisionEnter 등)으로 Thing에 broadcast한다.
 - **소리**는 `audio` 인터페이스 뒤에 둔다(`audio-webaudio`, 테스트용 `audio-memory`). 거리 감쇠·팬·그룹·리버브 계산은 `AudioMixer`(interfaces/audio.ts) 하나를 두 구현이 공유한다. 오프라인 클립은 `synthWav`로 만든 WAV data: URL을 쓴다.
+  프로그램이 직접 만들어 내는 소리(게임 엔진 믹서, 에뮬레이터, 디코더)는 `audio-stream`이 열어 주는 MessagePort로 샘플을 보낸다. 포트를 Worker에 넘기면 페이지 스레드를 거치지 않는다.
+- **입력**: 간단한 게임 조작은 `input-keyboard`(input 인터페이스), 화면 전체를 쓰는 게임의 원시 키·마우스(포인터 잠금)는 `input-capture`를 쓴다.
+- **큰 파일**: `storage-opfs`는 Worker로 파일에 직접 이어 쓴다. 사용자가 가진 파일은 `file-pick`의 `pickFiles`로 고르고 `asset-library`의 `importFiles`로 저장한다. 파일을 직접 읽는 코드(디코더, Worker)는 `asset-library`의 `blobs`로 받는다.
 - **언어 모델**은 `llm` 인터페이스 뒤에 둔다(`llm-openai`: OpenAI 호환 서버, 테스트용 `llm-memory`). 
 - **플랫폼마다 다른 I/O**(저장소, 렌더링, 입력, 소리)는 인터페이스(`src/interfaces/`)를 구현하는 Component로 만든다. 그 인터페이스의 공통 적합성 테스트를 통과해야 한다.
 - **렌더링 엔진(현재 three.js)**은 `renderer-three` Component만 알고 있어야 한다. 폼 안에 3D를 그릴 때는 `viewport-3d` 컨트롤을 두고, 호스트가 renderer-three의 `containerSelector`로 그 컨트롤을 가리킨다.
@@ -146,6 +149,7 @@ npm run gallery:smoke:web # 갤러리를 file://로 열어 모든 컨트롤의 �
 node examples/component-gallery/dist/net-demo.mjs        # 갤러리의 Node 쪽: 실제 HTTP 데모 API(CORS), TCP·UDP 에코 서버
 npm run scene:build       # examples/scene-gallery/dist/scene-gallery.html: Unity 벤치마크 씬 갤러리 (오프라인 빌드 가능)
 npm run scene:smoke:web   # 씬 갤러리를 file://로 열어 WebGL·키보드·툴바 스모크 테스트 (Playwright 필요)
+npm run io:smoke:web      # 큰 파일 저장·이어받기·내 파일 가져오기·포인터 잠금·소리 스트림을 실제 브라우저에서 확인 (Playwright 필요; -- firefox webkit)
 npm run docs:generate     # docs/components.md, docs/components/, docs/interfaces.md, llms-full.txt 재생성 (npm test가 최신인지 검사)
 npm run template:test     # npm pack한 패키지를 templates/app 복사본에 설치해 빌드·테스트 (앱 저장소에서 쓰는 방식 그대로)
 node tools/component-manifest.mjs <컴포넌트 폴더…>  # index.ts(JSDoc)에서 component.json 생성

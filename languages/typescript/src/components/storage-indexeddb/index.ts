@@ -2,6 +2,7 @@
 import { Component, type Reply } from "../../framework/component.js";
 import {
   storageBytesError,
+  storageFailure,
   storageKeyError,
   storageMissing,
   storageRange,
@@ -254,7 +255,7 @@ export class StorageIndexedDb extends Component {
     this.defer(
       work().then(
         (result) => this.reply(reply, result),
-        (failure: unknown) => this.reply(reply, { error: failure instanceof Error ? failure.message : String(failure) }),
+        (failure: unknown) => this.reply(reply, storageFailure(failure)),
       ),
     );
   }

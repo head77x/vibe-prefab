@@ -6,6 +6,7 @@ import { Component, type Reply } from "../../framework/component.js";
 import {
   STORAGE_KEY_PATTERN,
   storageBytesError,
+  storageFailure,
   storageKeyError,
   storageMissing,
   storageRange,
@@ -210,7 +211,7 @@ export class StorageFs extends Component {
     this.defer(
       work().then(
         (result) => this.reply(reply, result),
-        (failure: unknown) => this.reply(reply, { error: failure instanceof Error ? failure.message : String(failure) }),
+        (failure: unknown) => this.reply(reply, storageFailure(failure)),
       ),
     );
   }

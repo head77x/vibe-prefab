@@ -19,7 +19,10 @@ import {
   type BrowserStorageManager,
   browserPersist,
   browserSpace,
+  storageFailure,
+  utf8Encoder,
 } from "../../interfaces/storage.js";
+import { type AppendAnswer, type AppendWorker, startAppendWorker } from "./append-worker.js";
 
 /** The parts of the File System API this component uses (OPFS handles, and fakes in tests). */
 export type OpfsWritable = { seek(position: number): Promise<void>; write(data: Uint8Array<ArrayBuffer> | string): Promise<void>; close(): Promise<void> };
@@ -38,7 +41,9 @@ const isMissing = (error: unknown) => (error as { name?: unknown } | null)?.name
 /**
  * Storage in the Origin Private File System (OPFS): one file per key in a folder of the site's private,
  * disk-backed file system. It suits large files: bytes are appended in place, ranges are read straight from
- * the file, and blob answers the File itself, which reads from disk. Needs a page served over http(s) (OPFS
+ * the file, and blob answers the File itself, which reads from disk. Bytes are written through a small Worker,
+ * the only place browsers let a page write into a file without copying it first; where that is not available,
+ * they are written from the page, which copies the file for every appended piece. Needs a page served over http(s) (OPFS
  * does not work from file://; use storage-indexeddb there). Implements storage.
  *
  * @implements storage
@@ -50,8 +55,18 @@ export class StorageOpfs extends Component {
   directory = "prefab";
   /** Where the OPFS root comes from; null means navigator.storage. Tests pass a fake. */
   storageManager: OpfsStorageManager | null = null;
+  /** Starts the Worker that writes bytes in place; null means the built-in one (and none when storageManager is given). Tests pass a fake. */
+  startWorker: (() => AppendWorker | null) | null = null;
 
+  /** The Worker, once asked for; null when there is none or it cannot write in place. */
+  #worker: AppendWorker | null | undefined;
+  #writes = new Map<number, (answer: AppendAnswer) => void>();
+  #nextWrite = 1;
   #dir: Promise<OpfsDirectoryHandle> | undefined;
+
+  destroy(): void {
+    this.#stopWorker("the storage component was destroyed");
+  }
 
   list({ prefix = "", reply }: StorageListRequest): void {
     this.#run(reply, async () => {
@@ -78,7 +93,10 @@ export class StorageOpfs extends Component {
     const error = storageKeyError(key);
     if (error) return this.reply(reply, { error });
     this.#run(reply, async () => {
-      const out = await (await (await this.#folder()).getFileHandle(key, { create: true })).createWritable();
+      const handle = await (await this.#folder()).getFileHandle(key, { create: true });
+      // createWritable replaces the file at once when it closes; Safari before 26 only has the Worker's way.
+      if (typeof handle.createWritable !== "function" && (await this.#writeInPlace(key, utf8Encoder.encode(text), false)) !== undefined) return { key };
+      const out = await handle.createWritable();
       await out.write(text);
       await out.close();
       return { key };
@@ -108,7 +126,10 @@ export class StorageOpfs extends Component {
     const error = storageBytesError(key, bytes);
     if (error) return this.reply(reply, { error });
     this.#run(reply, async () => {
-      const handle = await (await this.#folder()).getFileHandle(key, { create: true });
+      const folder = await this.#folder();
+      const inPlace = await this.#writeInPlace(key, bytes, append);
+      if (inPlace !== undefined) return { key, size: inPlace };
+      const handle = await folder.getFileHandle(key, { create: true });
       const start = append ? (await handle.getFile()).size : 0;
       const out = await handle.createWritable({ keepExistingData: append });
       await out.seek(start);
@@ -182,6 +203,47 @@ export class StorageOpfs extends Component {
     this.#run(reply, () => browserPersist(this.#manager()));
   }
 
+  /** Write through the Worker; answers the entry's size after it, or undefined when this browser cannot. */
+  async #writeInPlace(key: string, bytes: Uint8Array, append: boolean): Promise<number | undefined> {
+    if (this.#worker === undefined) {
+      const worker = this.startWorker ? this.startWorker() : this.storageManager ? null : startAppendWorker();
+      this.#worker = worker;
+      if (worker) {
+        worker.onmessage = ({ data }) => {
+          const done = this.#writes.get(data.id);
+          this.#writes.delete(data.id);
+          done?.(data);
+        };
+        worker.onerror = (event) => {
+          event.preventDefault?.();
+          this.#stopWorker();
+        };
+      }
+    }
+    const worker = this.#worker;
+    if (!worker) return undefined;
+    const id = this.#nextWrite++;
+    const answer = await new Promise<AppendAnswer>((resolve) => {
+      this.#writes.set(id, resolve);
+      worker.postMessage({ id, directory: this.directory, key, bytes, append });
+    });
+    if (answer.unsupported) {
+      this.#stopWorker();
+      return undefined;
+    }
+    if (answer.error) throw Object.assign(new Error(answer.error.message), { name: answer.error.name });
+    return answer.size;
+  }
+
+  /** Stop the Worker. Writes it still had go on without it, or fail with `error`. */
+  #stopWorker(error?: string): void {
+    this.#worker?.terminate();
+    this.#worker = null;
+    const waiting = [...this.#writes.entries()];
+    this.#writes.clear();
+    for (const [id, done] of waiting) done(error ? { id, error: { name: "AbortError", message: error } } : { id, unsupported: true });
+  }
+
   #manager(): OpfsStorageManager | null {
     return this.storageManager ?? (globalThis as unknown as { navigator?: { storage?: OpfsStorageManager } }).navigator?.storage ?? null;
   }
@@ -210,7 +272,7 @@ export class StorageOpfs extends Component {
     this.defer(
       work().then(
         (result) => this.reply(reply, result),
-        (failure: unknown) => this.reply(reply, { error: failure instanceof Error ? failure.message : String(failure) }),
+        (failure: unknown) => this.reply(reply, storageFailure(failure)),
       ),
     );
   }
