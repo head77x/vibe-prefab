@@ -20,12 +20,23 @@ The component pages in [components/](components/) always describe the current ve
 
 ---
 
-## v0.4.0 → v0.5.0: Large files, captured input, and streamed sound
+## v0.4.0 → v0.5.0: Serverless backends, collaboration controls, large files, captured input, and streamed sound
 
 Nothing that worked in v0.4.0 breaks. Answers to failed requests carry one more field: `full: true` from storage components when there is no room left, and `reason` from `asset-library` downloads (`cancelled`, `space`, `network`, `server`, `damaged`, `storage`). Show your message by those fields instead of matching the error text.
 
 | New | What it does |
 |---|---|
+| [`database`](interfaces.md) | Named tables with `put`, `get`, `delete`, `query`, `scan`, and `batchWrite`. |
+| [`database-memory`](components/database-memory.md) | In-memory database for tests. |
+| [`database-dynamodb`](components/database-dynamodb.md) | DynamoDB database over fetch and SigV4. |
+| [`storage-s3`](components/storage-s3.md) | S3 storage, plus `presign` for a time-limited URL. |
+| [`http-lambda`](components/http-lambda.md) | Lambda HTTP API v2 and Function URL adapter, the Lambda counterpart of `http-server`. |
+| [`auth-session`](components/auth-session.md) | Password hashes, HMAC JWTs, and tenant / role / permission checks. |
+| [`avatar`](components/avatar.md) | Picture or initials, with a presence indicator. |
+| [`toast`](components/toast.md) | Transient notification stack. |
+| [`modal`](components/modal.md) | Overlay dialog or slide-over drawer that hosts child controls. |
+| [`kanban-board`](components/kanban-board.md) | Columns and cards, with add, move, reorder, and select. |
+| [`schedule-view`](components/schedule-view.md) | Day, week, month, and agenda views of timed and all-day events. |
 | [`input-capture`](components/input-capture.md) | Raw keys, typed text, and mouse movement under pointer lock, for games that take the page over. |
 | [`audio-stream`](components/audio-stream.md) | Plays samples the program makes as it goes; a MessagePort takes them, also from a Worker. |
 

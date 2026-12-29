@@ -10,7 +10,7 @@ In an app repository, these files are in `node_modules/vibe-prefab/` (install: `
 
 - [AI guide](docs/ai-guide.md): why this exists, the model in one minute, a recipe from idea to app, a complete example, the Program API, rules, and mistakes to avoid
 - [Components](docs/components.md): every component in one line (what it does, where to put it, platform), by tag, and by interface
-- [Interfaces](docs/interfaces.md): ui, renderer, storage, input, audio, physics, http, llm, stage, and the actions every implementation answers
+- [Interfaces](docs/interfaces.md): ui, renderer, storage, database, input, audio, physics, http, llm, stage, and the actions every implementation answers
 
 ## Details
 

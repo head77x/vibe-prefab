@@ -1,0 +1,155 @@
+{
+  "name": "toast",
+  "class": "Toast",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A stack of short notifications. show adds one; it leaves on its own after duration milliseconds, or when dismiss or clear is called. The Thing needs no control.",
+  "platform": "any",
+  "properties": {
+    "limit": {
+      "type": "number",
+      "description": "How many toasts stay visible; older ones drop off.",
+      "default": 5
+    },
+    "duration": {
+      "type": "number",
+      "description": "Milliseconds before a toast leaves on its own. 0 keeps it until dismiss.",
+      "default": 4000
+    },
+    "onDismiss": {
+      "type": "Handler | null",
+      "description": "Sent when a toast leaves: { sender, id }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "show": {
+      "description": "Add a toast. duration defaults to the component's duration; 0 keeps it.",
+      "payload": {
+        "message": {
+          "type": "string",
+          "description": "The message.",
+          "required": true
+        },
+        "severity": {
+          "type": "ToastSeverity | undefined",
+          "description": "The severity."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        },
+        "id": {
+          "type": "string | undefined",
+          "description": "The id."
+        }
+      }
+    },
+    "dismiss": {
+      "description": "Remove one toast.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        }
+      }
+    },
+    "clear": {
+      "description": "Remove every toast."
+    },
+    "uiEvent": {
+      "description": "From the ui: a toast's close button.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target). With a selector, the data-* of the elements between the target and the matched one are added too, without overriding the matched one's: a click on <li data-index=\"2\"><input data-check></li> with selector \"li\" has { index: \"2\", check: \"\" }."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "inputType": {
+          "type": "string | undefined",
+          "description": "beforeinput and input: insertText, deleteContentBackward, insertParagraph, insertCompositionText, historyUndo, …"
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start",
+    "update"
+  ],
+  "tags": [
+    "ui",
+    "toast",
+    "notification",
+    "collaboration"
+  ]
+}

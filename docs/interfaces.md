@@ -25,6 +25,19 @@ Plays sounds in a scene: sources (clip, volume, pitch, loop, 3D position and rol
 - `getSource({ id: string; reply: Reply })` → `{ playing, time, gain, pan }` — Answer a source's state and its mix for the listener.
 - `getStats({ reply: Reply })` → `{ sources, playing, oneShots, reverb, running }` — Answer how many sources there are and play.
 
+## database
+
+A document store of named tables. Each table has a partition key and an optional sort key. Failed requests answer with { error }.
+
+- Implementations: `database-dynamodb`, `database-memory`
+
+- `put({ table: string; item: DatabaseItem; reply?: Reply })` → `{ item, error }` — Create or overwrite one item. The item must carry the table's key attributes.
+- `get({ table: string; key: DatabaseKey; reply: Reply })` → `{ item, error }` — Read one item by its key. A missing item answers item: null.
+- `delete({ table: string; key: DatabaseKey; reply?: Reply })` → `{ removed, error }` — Remove one item. Removing a missing item is not an error.
+- `query({ table: string; partition: string | number; sort?: string | number; sortTo?: string | number; sortOp?: DatabaseSortOp; limit?: number; startKey?: DatabaseKey; forward?: boolean; reply: Reply })` → `{ items, lastKey, error }` — Read items that share a partition key, optionally narrowed by the sort key.
+- `scan({ table: string; limit?: number; startKey?: DatabaseKey; reply: Reply })` → `{ items, lastKey, error }` — Read items of a table. Order is not part of the contract.
+- `batchWrite({ table: string; puts?: DatabaseItem[]; deletes?: DatabaseKey[]; reply?: Reply })` → `{ written, deleted, error }` — Put and delete several items of one table.
+
 ## http
 
 Sends one HTTP request and answers the response. Statuses such as 404 are responses; only failures without a response (bad URL, no connection, timeout) answer { error }.
@@ -103,7 +116,7 @@ Places panels (by id) in 3D space and shows them as a flat page, a scroll flight
 
 A flat key -> bytes store; read and write treat an entry as UTF-8 text. Keys are 1-200 characters of A-Z, a-z, 0-9, '.', '_' or '-', not starting with '.'. Failed requests answer with { error }.
 
-- Implementations: `storage-fs`, `storage-indexeddb`, `storage-memory`, `storage-opfs`
+- Implementations: `storage-fs`, `storage-indexeddb`, `storage-memory`, `storage-opfs`, `storage-s3`
 
 - `list({ prefix?: string; reply: Reply })` → `{ keys, error }` — List stored keys in ascending order, optionally only those starting with a prefix.
 - `read({ keys: string[]; reply: Reply })` → `{ entries, error }` — Read several keys at once. Missing keys are left out.

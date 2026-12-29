@@ -1,0 +1,150 @@
+{
+  "name": "avatar",
+  "class": "Avatar",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "A user or entity picture: the image when src is set, otherwise initials from the name, with an optional presence dot (online, busy, away, offline).",
+  "platform": "any",
+  "properties": {
+    "src": {
+      "type": "string",
+      "description": "Image URL. Empty shows initials.",
+      "default": ""
+    },
+    "name": {
+      "type": "string",
+      "description": "Name used for initials and the accessible label.",
+      "default": ""
+    },
+    "size": {
+      "type": "number",
+      "description": "Width and height in pixels.",
+      "default": 40
+    },
+    "presence": {
+      "type": "\"\" | \"online\" | \"busy\" | \"away\" | \"offline\"",
+      "description": "online, busy, away, offline, or \"\" for no indicator.",
+      "default": ""
+    },
+    "onClick": {
+      "type": "Handler | null",
+      "description": "Sent when the avatar is clicked: { sender }.",
+      "default": null
+    },
+    "ui": {
+      "type": "Address",
+      "description": "The ui.",
+      "default": {
+        "thing": "ui",
+        "component": "ui"
+      }
+    }
+  },
+  "actions": {
+    "setProps": {
+      "description": "Change any of src, name, size, and presence.",
+      "payload": {
+        "src": {
+          "type": "string | undefined",
+          "description": "The src."
+        },
+        "name": {
+          "type": "string | undefined",
+          "description": "The name."
+        },
+        "size": {
+          "type": "number | undefined",
+          "description": "The size."
+        },
+        "presence": {
+          "type": "\"\" | \"online\" | \"busy\" | \"away\" | \"offline\" | undefined",
+          "description": "The presence."
+        }
+      }
+    },
+    "uiEvent": {
+      "description": "From the ui: the avatar was clicked.",
+      "payload": {
+        "id": {
+          "type": "string",
+          "description": "The id.",
+          "required": true
+        },
+        "event": {
+          "type": "string",
+          "description": "The event.",
+          "required": true
+        },
+        "value": {
+          "type": "string | undefined",
+          "description": "Value of the form field involved (input, select, textarea), if any."
+        },
+        "checked": {
+          "type": "boolean | undefined",
+          "description": "The checked."
+        },
+        "key": {
+          "type": "string | undefined",
+          "description": "The key."
+        },
+        "editable": {
+          "type": "boolean | undefined",
+          "description": "Key events: typed in a text field (input, textarea, select, or editable content), where keys belong to the field."
+        },
+        "data": {
+          "type": "Record<string, string> | undefined",
+          "description": "data-* attributes of the element matched by the listen selector (or of the target). With a selector, the data-* of the elements between the target and the matched one are added too, without overriding the matched one's: a click on <li data-index=\"2\"><input data-check></li> with selector \"li\" has { index: \"2\", check: \"\" }."
+        },
+        "x": {
+          "type": "number | undefined",
+          "description": "The x."
+        },
+        "y": {
+          "type": "number | undefined",
+          "description": "The y."
+        },
+        "button": {
+          "type": "number | undefined",
+          "description": "The button."
+        },
+        "deltaY": {
+          "type": "number | undefined",
+          "description": "Wheel events: how far it scrolled, in px (positive: down / away)."
+        },
+        "inputType": {
+          "type": "string | undefined",
+          "description": "beforeinput and input: insertText, deleteContentBackward, insertParagraph, insertCompositionText, historyUndo, …"
+        },
+        "shift": {
+          "type": "boolean | undefined",
+          "description": "The shift."
+        },
+        "ctrl": {
+          "type": "boolean | undefined",
+          "description": "The ctrl."
+        },
+        "alt": {
+          "type": "boolean | undefined",
+          "description": "The alt."
+        },
+        "time": {
+          "type": "number | undefined",
+          "description": "Media elements: the playing position and length, in seconds."
+        },
+        "duration": {
+          "type": "number | undefined",
+          "description": "The duration."
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    "start"
+  ],
+  "tags": [
+    "ui",
+    "control",
+    "avatar",
+    "collaboration"
+  ]
+}
