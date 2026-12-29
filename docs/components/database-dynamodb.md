@@ -6,10 +6,11 @@ A document database stored in Amazon DynamoDB. Implements database. Requests are
 
 ```ts
 import { DatabaseDynamodb } from "vibe-prefab/components/database-dynamodb/index.js";
-use("database", DatabaseDynamodb, { /* properties */ })
+use("database", DatabaseDynamodb, { /* properties */ }) // on Thing "db"
 ```
 
 - platform: node · implements: database · tags: database, aws, dynamodb, node
+- Expected at Thing `db`, key `database` by: `auth-otp`
 
 **Properties**
 

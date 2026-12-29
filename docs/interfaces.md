@@ -38,6 +38,14 @@ A document store of named tables. Each table has a partition key and an optional
 - `scan({ table: string; limit?: number; startKey?: DatabaseKey; reply: Reply })` → `{ items, lastKey, error }` — Read items of a table. Order is not part of the contract.
 - `batchWrite({ table: string; puts?: DatabaseItem[]; deletes?: DatabaseKey[]; reply?: Reply })` → `{ written, deleted, error }` — Put and delete several items of one table.
 
+## email
+
+Sends one email with sendMail. Failed requests answer with { error }.
+
+- Implementations: `email-memory`, `email-ses`
+
+- `sendMail({ to: string | string[]; subject: string; text: string; html?: string; from?: string; replyTo?: string; reply?: Reply })` → `{ messageId, error }` — Send one message. Answers the provider's message id. Named sendMail because send is the Component method that posts a message.
+
 ## http
 
 Sends one HTTP request and answers the response. Statuses such as 404 are responses; only failures without a response (bad URL, no connection, timeout) answer { error }.

@@ -21,6 +21,8 @@ import { AudioSource } from "./components/audio-source/index.js";
 import audioSourceManifest from "./components/audio-source/component.json" with { type: "json" };
 import { AudioWebaudio } from "./components/audio-webaudio/index.js";
 import audioWebaudioManifest from "./components/audio-webaudio/component.json" with { type: "json" };
+import { AuthOtp } from "./components/auth-otp/index.js";
+import authOtpManifest from "./components/auth-otp/component.json" with { type: "json" };
 import { AuthSession } from "./components/auth-session/index.js";
 import authSessionManifest from "./components/auth-session/component.json" with { type: "json" };
 import { Avatar } from "./components/avatar/index.js";
@@ -85,6 +87,10 @@ import { Effect } from "./components/effect/index.js";
 import effectManifest from "./components/effect/component.json" with { type: "json" };
 import { Effector } from "./components/effector/index.js";
 import effectorManifest from "./components/effector/component.json" with { type: "json" };
+import { EmailMemory } from "./components/email-memory/index.js";
+import emailMemoryManifest from "./components/email-memory/component.json" with { type: "json" };
+import { EmailSes } from "./components/email-ses/index.js";
+import emailSesManifest from "./components/email-ses/component.json" with { type: "json" };
 import { EventSystem } from "./components/event-system/index.js";
 import eventSystemManifest from "./components/event-system/component.json" with { type: "json" };
 import { EventTrigger } from "./components/event-trigger/index.js";
@@ -322,6 +328,7 @@ export const catalog: Record<string, CatalogEntry> = {
   "audio-reverb-zone": { manifest: audioReverbZoneManifest as ComponentManifest, type: AudioReverbZone },
   "audio-source": { manifest: audioSourceManifest as ComponentManifest, type: AudioSource },
   "audio-webaudio": { manifest: audioWebaudioManifest as ComponentManifest, type: AudioWebaudio },
+  "auth-otp": { manifest: authOtpManifest as ComponentManifest, type: AuthOtp },
   "auth-session": { manifest: authSessionManifest as ComponentManifest, type: AuthSession },
   "avatar": { manifest: avatarManifest as ComponentManifest, type: Avatar },
   "blink-on-damage": { manifest: blinkOnDamageManifest as ComponentManifest, type: BlinkOnDamage },
@@ -354,6 +361,8 @@ export const catalog: Record<string, CatalogEntry> = {
   "edit": { manifest: editManifest as ComponentManifest, type: Edit },
   "effect": { manifest: effectManifest as ComponentManifest, type: Effect },
   "effector": { manifest: effectorManifest as ComponentManifest, type: Effector },
+  "email-memory": { manifest: emailMemoryManifest as ComponentManifest, type: EmailMemory },
+  "email-ses": { manifest: emailSesManifest as ComponentManifest, type: EmailSes },
   "event-system": { manifest: eventSystemManifest as ComponentManifest, type: EventSystem },
   "event-trigger": { manifest: eventTriggerManifest as ComponentManifest, type: EventTrigger },
   "file-download": { manifest: fileDownloadManifest as ComponentManifest, type: FileDownload },

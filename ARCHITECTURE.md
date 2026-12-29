@@ -125,6 +125,7 @@ An **interface** (`languages/typescript/src/interfaces/`) is a named set of acti
 |---|---|---|
 | `storage` | `list`, `read`, `write`, `remove`, `writeBytes` (replace or append), `readBytes` (a range), `stat`, `blob`, `space`, `persist` | `storage-memory`, `storage-fs`, `storage-indexeddb`, `storage-opfs`, `storage-s3` |
 | `database` | `put`, `get`, `delete`, `query`, `scan`, `batchWrite` (named tables with a partition key and an optional sort key) | `database-memory`, `database-dynamodb` |
+| `email` | `sendMail` (one message: to, subject, text, optional html / from / replyTo) | `email-memory`, `email-ses` |
 | `renderer` | `submit`, `setCamera`, `setLight`, `removeLight`, `setBackground` (draws in `update`), `pick` (the drawn object under a point of the view) | `renderer-three`, `renderer-memory` |
 | `input` | `read` (one snapshot per tick) | `input-keyboard`, `input-scripted` |
 | `stage` | `place`, `remove`, `setView`, `focus`, `get` (page panels in 3D space) | `stage-css3d` |

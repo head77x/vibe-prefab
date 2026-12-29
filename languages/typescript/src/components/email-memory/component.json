@@ -1,0 +1,97 @@
+{
+  "name": "email-memory",
+  "class": "EmailMemory",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Email that records every sendMail in memory instead of delivering it. Implements email; for tests, local development, and demo mode. list answers the recorded messages so a test can read an OTP.",
+  "platform": "any",
+  "implements": [
+    "email"
+  ],
+  "properties": {
+    "from": {
+      "type": "string",
+      "description": "Default sender when a send omits from.",
+      "default": "noreply@example.com"
+    }
+  },
+  "actions": {
+    "sendMail": {
+      "description": "Record one message and answer its id.",
+      "payload": {
+        "to": {
+          "type": "string | string[]",
+          "description": "The to.",
+          "required": true
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "html": {
+          "type": "string | undefined",
+          "description": "The html."
+        },
+        "from": {
+          "type": "string | undefined",
+          "description": "The from."
+        },
+        "replyTo": {
+          "type": "string | undefined",
+          "description": "The reply to."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "messageId": {
+          "type": "string",
+          "description": "The id of the recorded message."
+        }
+      }
+    },
+    "list": {
+      "description": "The messages recorded so far, oldest first.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "messages": {
+          "type": "EmailMessage[]",
+          "description": "Copies of the recorded messages."
+        }
+      }
+    },
+    "clear": {
+      "description": "Drop every recorded message.",
+      "payload": {
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "cleared": {
+          "type": "number",
+          "description": "How many messages were dropped."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "email",
+    "test"
+  ]
+}

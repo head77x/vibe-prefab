@@ -1,0 +1,94 @@
+{
+  "name": "email-ses",
+  "class": "EmailSes",
+  "version": "0.1.0",
+  "language": "typescript",
+  "description": "Email sent through Amazon SES v2. Implements email. Requests are signed with AWS Signature Version 4 and sent with fetch, so tests can point endpoint at a local mock. The sender identity must already be verified in SES.",
+  "platform": "node",
+  "implements": [
+    "email"
+  ],
+  "properties": {
+    "from": {
+      "type": "string",
+      "description": "Default sender when a send omits from. Must be a verified SES identity.",
+      "default": ""
+    },
+    "region": {
+      "type": "string",
+      "description": "AWS region of the SES endpoint.",
+      "default": "us-east-1"
+    },
+    "endpoint": {
+      "type": "string",
+      "description": "Empty uses the regional SES endpoint. Set this to a local mock in tests.",
+      "default": ""
+    },
+    "accessKeyId": {
+      "type": "string",
+      "description": "The access key id.",
+      "default": ""
+    },
+    "secretAccessKey": {
+      "type": "string",
+      "description": "The secret access key.",
+      "default": ""
+    },
+    "sessionToken": {
+      "type": "string",
+      "description": "The session token.",
+      "default": ""
+    }
+  },
+  "actions": {
+    "sendMail": {
+      "description": "Send one message through SES.",
+      "payload": {
+        "to": {
+          "type": "string | string[]",
+          "description": "The to.",
+          "required": true
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject.",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "The text.",
+          "required": true
+        },
+        "html": {
+          "type": "string | undefined",
+          "description": "The html."
+        },
+        "from": {
+          "type": "string | undefined",
+          "description": "The from."
+        },
+        "replyTo": {
+          "type": "string | undefined",
+          "description": "The reply to."
+        },
+        "reply": {
+          "type": "Reply | undefined",
+          "description": "The reply."
+        }
+      },
+      "replies": {
+        "messageId": {
+          "type": "string",
+          "description": "The SES message id."
+        }
+      }
+    }
+  },
+  "lifecycle": [],
+  "tags": [
+    "email",
+    "aws",
+    "ses",
+    "node"
+  ]
+}
