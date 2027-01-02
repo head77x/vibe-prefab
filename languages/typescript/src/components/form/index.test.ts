@@ -19,7 +19,7 @@ test("form: draws a title bar and lays children out below it", async () => {
   assert.equal(el?.attrs.class, "pc-form");
   assert.equal(el?.attrs.role, "dialog");
   assert.match(el?.text ?? "", /Settings/);
-  assert.equal(el?.container.padding?.top, 32);
+  assert.equal(el?.container.padding?.top, 44);
   await h.call("ok", "control", "getBounds", { reply: h.t.replyTo("b") });
   assert.deepEqual((h.handled("b")[0] as { bounds: unknown }).bounds, { left: 0, top: 170, width: 300, height: 30 });
 });
