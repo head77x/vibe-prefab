@@ -15,7 +15,7 @@ test("modal: open, drawer mode, backdrop, and Escape", async () => {
   let seen = await h.inspect("dlg");
   assert.equal(seen?.layout.visible, true);
   assert.equal(seen?.attrs["data-mode"], "dialog");
-  const heading = seen?.nodes?.[1] as { tag?: string; children?: { text?: string }[] } | undefined;
+  const heading = seen?.nodes?.[2] as { tag?: string; children?: { text?: string }[] } | undefined;
   assert.equal(heading?.tag, "header");
   assert.equal(heading?.children?.[0]?.text, "Share");
   await h.call("dlg", "modal", "close", { reason: "close" });
@@ -43,7 +43,7 @@ test("modal: child controls sit in the panel below the title bar", async () => {
   await h.t.program.whenIdle();
   const modal = await h.inspect("dlg");
   assert.equal(modal?.container.padding?.top, 56);
-  assert.equal((modal?.nodes?.[1] as { tag?: string } | undefined)?.tag, "header");
+  assert.equal((modal?.nodes?.[2] as { tag?: string } | undefined)?.tag, "header");
   await h.call("body", "control", "getBounds", { reply: h.t.replyTo("b") });
   const bounds = (h.handled("b")[0] as { bounds: { left: number; top: number; width: number; height: number } }).bounds;
   assert.equal(bounds.top, 56);

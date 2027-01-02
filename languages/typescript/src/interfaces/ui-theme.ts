@@ -227,10 +227,11 @@ export const DEFAULT_THEME = `
 :where(.pc-toast-item[data-severity="success"]){box-shadow:inset 3px 0 0 #3d9a5f,var(--vp-shadow-md)}
 :where(.pc-toast-item[data-severity="warning"]){box-shadow:inset 3px 0 0 #d4a017,var(--vp-shadow-md)}
 :where(.pc-toast-item[data-severity="error"]){box-shadow:inset 3px 0 0 var(--vp-danger),var(--vp-shadow-md)}
-:where(.pc-modal){z-index:1600;background:var(--vp-surface);box-shadow:var(--vp-shadow-lg);overflow:hidden}
+:where(.pc-modal){z-index:1600;background:var(--vp-surface);box-shadow:var(--vp-shadow-lg);overflow:visible}
 :where(.pc-modal[data-mode="dialog"]){border-radius:var(--vp-radius);max-width:min(640px,94vw);max-height:86vh}
 :where(.pc-modal[data-mode="drawer"]){border-radius:0;max-width:none;max-height:none}
-:where(.pc-modal-backdrop){position:fixed;inset:0;background:rgba(15,15,15,.45);z-index:0}
+:where(.pc-modal-backdrop){position:fixed;inset:0;background:rgba(15,15,15,.45);z-index:-1}
+:where(.pc-modal-fill){position:absolute;inset:0;background:var(--vp-surface);border-radius:inherit;z-index:0}
 :where(.pc-modal header){position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 0 16px;box-shadow:0 1px 0 var(--vp-border);background:var(--vp-surface);z-index:2}
 :where(.pc-modal>[data-ui-id]){z-index:1}
 :where(.pc-modal h2){margin:0;font-size:16px;font-weight:600}

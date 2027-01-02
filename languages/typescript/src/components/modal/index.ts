@@ -85,6 +85,7 @@ export class Modal extends Component {
     this.#ui.attrs({ "data-mode": this.mode, "data-side": this.mode === "drawer" ? this.side : null, "aria-label": this.title || "Dialog" });
     this.#ui.content([
       { tag: "div", attrs: { class: "pc-modal-backdrop", "data-backdrop": "" } },
+      { tag: "div", attrs: { class: "pc-modal-fill" } },
       {
         tag: "header",
         children: [
