@@ -3,7 +3,7 @@
   "class": "Modal",
   "version": "0.1.0",
   "language": "typescript",
-  "description": "An overlay dialog or a slide-over drawer. Child controls name this Thing as their parent. open shows it; close, the backdrop, or Escape hides it.",
+  "description": "An overlay dialog or a slide-over drawer. Child controls name this Thing as their parent and are laid out in the panel below the title bar. open shows it; close, the backdrop, or Escape hides it.",
   "platform": "any",
   "properties": {
     "title": {
@@ -76,6 +76,23 @@
           "type": "string",
           "description": "The title.",
           "required": true
+        }
+      }
+    },
+    "onViewport": {
+      "description": "From the ui: viewport size, used to place a drawer.",
+      "payload": {
+        "width": {
+          "type": "number | undefined",
+          "description": "The width."
+        },
+        "height": {
+          "type": "number | undefined",
+          "description": "The height."
+        },
+        "breakpoint": {
+          "type": "string | undefined",
+          "description": "The breakpoint."
         }
       }
     },

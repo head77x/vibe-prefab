@@ -3201,7 +3201,7 @@ use("message-dialog", MessageDialog, { /* properties */ })
 - `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined })` — From the ui: buttons, typing, and Enter / Escape.
 ## modal
 
-An overlay dialog or a slide-over drawer. Child controls name this Thing as their parent. open shows it; close, the backdrop, or Escape hides it.
+An overlay dialog or a slide-over drawer. Child controls name this Thing as their parent and are laid out in the panel below the title bar. open shows it; close, the backdrop, or Escape hides it.
 
 ```ts
 import { Modal } from "vibe-prefab/components/modal/index.js";
@@ -3233,6 +3233,7 @@ use("modal", Modal, { /* properties */ })
 - `open({ title?: string | undefined })` — Show the modal.
 - `close({ reason?: string | undefined })` — Hide the modal.
 - `setTitle({ title: string })` — set title.
+- `onViewport({ width?: number | undefined; height?: number | undefined; breakpoint?: string | undefined })` — From the ui: viewport size, used to place a drawer.
 - `uiEvent({ id: string; event: string; value?: string | undefined; checked?: boolean | undefined; key?: string | undefined; editable?: boolean | undefined; data?: Record<string, string> | undefined; x?: number | undefined; y?: number | undefined; button?: number | undefined; deltaY?: number | undefined; inputType?: string | undefined; shift?: boolean | undefined; ctrl?: boolean | undefined; alt?: boolean | undefined; time?: number | undefined; duration?: number | undefined })` — From the ui: backdrop, close button, and Escape.
 ## motion-sensor
 
