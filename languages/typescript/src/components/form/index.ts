@@ -67,7 +67,7 @@ export class Form extends Component {
         ? [{ tag: "div", attrs: { class: "pc-form-title" }, children: [{ tag: "span", text: this.caption }, ...(this.closable ? [{ tag: "button", attrs: { type: "button", "data-close": "", "aria-label": "Close" }, text: "✕" }] : [])] }]
         : [],
     );
-    this.#ui.container({ mode: "absolute", padding: { top: titled ? 32 : 0 } });
+    this.#ui.container({ mode: "absolute", padding: { top: titled ? 44 : 0 } });
   }
 
   #me(): ResolvedAddress {

@@ -57,6 +57,10 @@ The default ui-dom theme is a SaaS look (`--vp-*` tokens, `@layer vp-base`). `--
 
 `schedule-view` now also has a `3day` view, locale-aware toolbar labels, optional `calendars`, and built-in recurrence. Existing properties, actions, and stored events keep working. `onSelectEvent` still sends `{ sender, id }` and now also `occurrenceStart` and `occurrenceEnd`. Date-only `YYYY-MM-DD` values stay on that local calendar day; UTC and offset timestamps are converted with local `Date` math. Month `next` / `prev` clamp the day to the target month's last day. Set `showToolbar: false` when the app draws its own toolbar.
 
+`modal` now lays child controls out in the dialog or drawer panel, below the title bar (56 px of container padding). A drawer fills the viewport height; on the `sm` breakpoint it is full-bleed. Place children with `align: "client"` or with `left` / `top` relative to the area under the title, as with `form`. Do not offset children to clear a separate overlay header: that header is no longer a sibling of the children.
+
+`form` with `borderStyle: "dialog"` now keeps 44 px of top padding, matching the title bar height, so child controls no longer sit under the caption.
+
 ---
 
 ## v0.3.0 → v0.4.0: Word files from catalog parts
